@@ -5,7 +5,7 @@ import {configureAttestation,bookingAttestation} from './firebase-attestation.js
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js';
 import {getFirestore,onSnapshot,collection,doc,getDoc,getDocs,getDocFromServer,getDocsFromServer,writeBatch,updateDoc,arrayUnion,query,where,runTransaction,serverTimestamp,Timestamp} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
-import {dateKey,belgiumTime,lockIds,availableStarts,validateParty,partyDuration,bookingDuration} from './schedule.mjs?v=20261026b';
+import {dateKey,belgiumTime,lockIds,availableStarts,validateParty,partyDuration,bookingDuration} from './schedule.mjs?v=20261205party';
 export async function connectBooking(config,onUser){
  const app=initializeApp(config.firebase);configureAttestation(app,config);
  const auth=getAuth(app),db=getFirestore(app);
@@ -48,7 +48,7 @@ export async function connectBooking(config,onUser){
   if(typeof input.note!=='string'||input.note.length>1000||input.consent!==true)throw Error('Please check the notes and reservation policy.');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(input.date)||!Number.isInteger(input.hour)||input.hour<9||input.hour>19)throw Error('Please choose an available date and time.');
   if(input.date<=dateKey())throw Error('Please choose a date from tomorrow onwards.');
-  if(!validateParty(input.people))throw Error('Please check each person’s name and makeup service.');
+  if(!validateParty(input.people))throw Error('Please check each person’s makeup service.');
   const ref=doc(collection(db,'bookings')),start=belgiumTime(input.date,input.hour),durationMinutes=partyDuration(input.people),ids=lockIds(start,durationMinutes);
   await runTransaction(db,async t=>{
    const limitRef=doc(db,'bookingLimits',u.uid),limitSnap=await t.get(limitRef),limit=limitSnap.data(),now=Date.now();
@@ -57,7 +57,7 @@ export async function connectBooking(config,onUser){
    const closed=await t.get(doc(db,'closedDates',input.date));if(blockedBooking(closed.data(),{hour:input.hour,durationMinutes}))throw Error('This time is unavailable. Please choose another time.');
    const locks=await Promise.all(ids.map(id=>t.get(doc(db,'timeLocks',id))));if(locks.some(s=>s.exists()))throw Error('This time was just reserved. Please choose another time.');
    t.set(limitRef,{bookingId:ref.id,windowStart:freshWindow?serverTimestamp():limit.windowStart,lastAt:serverTimestamp(),count:freshWindow?1:limit.count+1});
-   t.set(ref,{...input,durationMinutes,uid:u.uid,email:u.email,status:'pending_payment',reservationFee:input.people.length*2000,currency:'eur',startAt:Timestamp.fromMillis(start),createdAt:serverTimestamp()});
+   t.set(ref,{...input,people:input.people.map(({makeup})=>({makeup})),durationMinutes,uid:u.uid,email:u.email,status:'pending_payment',reservationFee:input.people.length*2000,currency:'eur',startAt:Timestamp.fromMillis(start),createdAt:serverTimestamp()});
    ids.forEach(id=>t.set(doc(db,'timeLocks',id),{hour:Number(id),bookingId:ref.id}));
   });return {id:ref.id};
  },

@@ -1,3 +1,4 @@
+export function partySummary(people=[]){return ['guest','bridal'].map(kind=>{const count=people.filter(p=>p.makeup===kind).length;return count ? `${count} × ${kind==='bridal'?'Bridal Makeup':'Guest Makeup'}` : '';}).filter(Boolean).join('\n');}
 import {verifyAppCheck} from './app-check.mjs';
 import {boundedFormData,notificationFresh,RequestError} from './security.mjs';
 import {bookingDuration,durationLabel} from '../assets/schedule.mjs';
@@ -7,7 +8,7 @@ const row=(label,value)=>`<tr><td style="padding:12px 0;border-bottom:1px solid 
 export function bookingEmail(kind,b,id,env){
  const when=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Brussels',dateStyle:'full',timeStyle:'short'}).format(new Date(b.startAt));
  const fee=new Intl.NumberFormat('en-BE',{style:'currency',currency:'EUR'}).format(b.reservationFee/100);
- const people=b.people.map((p,i)=>`${i+1}. ${p.name} · ${p.makeup==='bridal'?'Bridal Makeup':'Guest Makeup'}`).join('\n');
+ const people=partySummary(b.people);
  const admin=kind==='admin',payment=kind==='request',confirmed=kind==='confirmed',reschedule=kind==='reschedule';
  const title=kind==='expired'?'Your reservation hold has expired.':reschedule?'Let’s find another time.':admin?'A new appointment request.':payment?'Your glam moment is calling!':confirmed?'You’re booked in girlll!':'Oops… your appointment has been cancelled.';
  const badge=reschedule?'LET’S PLAN YOUR VISIT':admin?'APPROVAL NEEDED':payment?'RESERVATION REQUEST':confirmed?'APPOINTMENT CONFIRMED':'APPOINTMENT UPDATE';
@@ -60,7 +61,7 @@ export async function calendarEvents(b,id,project) {
  const time=hours=>({dateTime:new Date(start+hours*3600000).toISOString(),timeZone:'Europe/Brussels'});
  const common={visibility:'private',transparency:'opaque',extendedProperties:{private:{chaimsBookingId:id,chaimsProject:project}},reminders:{useDefault:false}};
  return [
-  {...common,id:base+'a',summary:'CHAIMS · '+b.name,location:b.address||'',description:[`Booking reference: ${id}`,b.email,b.phone,(b.people||[]).map((p,i)=>`${i+1}. ${p.name}: ${p.makeup==='bridal'?'Bridal Makeup':'Guest Makeup'}`).join('\n'),b.note||''].filter(Boolean).join('\n\n'),start:time(0),end:time(bookingDuration(b)/60)}
+  {...common,id:base+'a',summary:'CHAIMS · '+b.name,location:b.address||'',description:[`Booking reference: ${id}`,b.email,b.phone,partySummary(b.people),b.note||''].filter(Boolean).join('\n\n'),start:time(0),end:time(bookingDuration(b)/60)}
  ];
 }
 export async function syncCalendar(b,id,env,accessToken) {

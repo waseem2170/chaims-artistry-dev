@@ -42,3 +42,6 @@
 .booking-complete .booking-new-intake{display:block;width:auto;margin:16px auto 0;padding:8px 12px;font-size:13px;min-height:40px;background:transparent;color:#d7b997;border:0;text-decoration:underline;text-underline-offset:4px;box-shadow:none}
 
 .booking-change-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0}.booking-selected{font-size:.9rem;color:var(--gold,#dfbb8d);text-align:left;flex:1;min-width:0}.booking-change-bar .text-link{flex:none}#signin-choices>.booking-google{margin-top:0}#signin-choices>.signin-divider{margin:24px 0}
+
+/* Inset dropdown chevrons consistently across browsers. */
+.booking-wizard select{appearance:none;-webkit-appearance:none;padding-right:48px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%23efd1aa' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 18px center;background-size:16px 16px;}

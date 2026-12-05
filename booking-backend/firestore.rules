@@ -51,7 +51,7 @@ service cloud.firestore {
    allow update: if admin();
    allow delete: if false;
    allow create: if customer() && validBooking(id);
-   function person(p) { return p is map && p.keys().hasOnly(['name','makeup']) && p.name is string && p.name.size() > 0 && p.name.size() <= 100 && (p.makeup == 'guest' || p.makeup == 'bridal'); }
+   function person(p) { return p is map && p.keys().hasOnly(['makeup']) && (p.makeup == 'guest' || p.makeup == 'bridal'); }
    function minutes(p) { return p.makeup == 'bridal' ? 90 : 60; }
    function held(hour,id) { return getAfter(/databases/$(database)/documents/timeLocks/$(string(hour))).data.bookingId == id; }
    // Belgium uses EU daylight saving: last Sunday of March/October, 01:00 UTC.

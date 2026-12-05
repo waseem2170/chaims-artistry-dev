@@ -8,7 +8,7 @@ const uid='customer',email='customer@example.test';
 const user=(id=uid,extra={})=>env.authenticatedContext(id,{email,email_verified:true,auth_time:Math.floor(Date.now()/1000),firebase:{sign_in_provider:'google.com'},...extra}).firestore();
 const day=new Date(Date.now()+7*86400000).toISOString().slice(0,10);
 function booking(db,id,hour=9,{overrides={},ledger=true,count=1,windowStart=serverTimestamp(),locks=true}={}){
- const batch=writeBatch(db),start=belgiumTime(day,hour),b={date:day,hour,name:'Test',phone:'+32470123456',address:'Test address',people:[{name:'Test',makeup:'guest'}],note:'',consent:true,uid,email,status:'pending_payment',reservationFee:2000,currency:'eur',startAt:Timestamp.fromMillis(start),createdAt:serverTimestamp(),durationMinutes:60,...overrides};
+ const batch=writeBatch(db),start=belgiumTime(day,hour),b={date:day,hour,name:'Test',phone:'+32470123456',address:'Test address',people:[{makeup:'guest'}],note:'',consent:true,uid,email,status:'pending_payment',reservationFee:2000,currency:'eur',startAt:Timestamp.fromMillis(start),createdAt:serverTimestamp(),durationMinutes:60,...overrides};
  batch.set(doc(db,'bookings',id),b);
  if(ledger)batch.set(doc(db,'bookingLimits',uid),{bookingId:id,windowStart,lastAt:serverTimestamp(),count});
  if(locks)for(const k of lockIds(start,b.durationMinutes||60))batch.set(doc(db,'timeLocks',k),{bookingId:id,hour:Number(k)});
