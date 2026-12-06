@@ -1,11 +1,11 @@
 import {createEmailSend,createEmailVerification} from './email-send.mjs';
-import {bookingSelection} from './email-return.mjs?v=20261207emailtap';
+import {bookingSelection,emailVerificationIssue} from './email-return.mjs?v=20261207explicit';
 import {normalisePhone,formatAddress} from './contact.mjs';
 import {locale,t} from './i18n.js?v=20261025h';
 import {withTimeout} from './vacation.mjs';
 import {appendInspiration} from './inspiration.mjs';
 import {bookingConfig} from './booking-config.js';
-import {sendBookingEmail} from './booking-email.js';
+import {sendBookingEmail} from './booking-email.js?v=20261207attested';
 import {dateKey,availableStarts,partyDuration,durationLabel} from './schedule.mjs?v=20261205party';
 const $=id=>document.getElementById(id),root=$('custom-booking');
 const demo=new URLSearchParams(location.search).has('bookingDemo');
@@ -81,7 +81,7 @@ $('email-send').onclick=async()=>{
  // Close the mobile keyboard only after activation has been captured.
  input.blur();scrollRevision++;
  try{if(await request){bookingStorage.setItem('chaimsResendUntil',String(emailDelivery.retryAt));emailSent(email,demo);}}
- catch(e){console.warn('Email sign-in failed:',e.code||'unknown');message(e.code==='auth/quota-exceeded'?'Please try Google login. Email sign-in is temporarily unavailable.':e.code==='auth/too-many-requests'?'Too many sign-in attempts. Please wait a while or continue with Google.':e.code==='auth/network-request-failed'?'Please check your connection and try again.':e.message?.startsWith('Sign-in is unavailable')?e.message:'We couldn’t send the sign-in link. Please try again, or continue with Google.');}
+ catch(e){console.warn('Email sign-in failed:',e.code||'unknown');message(emailVerificationIssue(e.code).reference==='SECURITY_CHECK'?'The sign-in security check could not finish. Please retry.':e.code==='auth/quota-exceeded'?'Please try Google login. Email sign-in is temporarily unavailable.':e.code==='auth/too-many-requests'?'Too many sign-in attempts. Please wait a while or continue with Google.':e.code==='auth/network-request-failed'?'Please check your connection and try again.':e.message?.startsWith('Sign-in is unavailable')?e.message:'We couldn’t send the sign-in link. Please try again, or continue with Google.');}
  finally{updateEmailButton();}
 };
 // Keep the tap target still while Safari dismisses its keyboard.
@@ -112,8 +112,10 @@ async function completeEmail(email){
   updateBookingUser(result.user);$('email-complete').hidden=true;$('email-send').hidden=false;show(slot?2:0);message('');
  }catch(e){
   console.warn('Email verification failed:',e.code||'unknown');
-  const network=e.code==='auth/network-request-failed';
-  message(network?'Please check your connection, then press Continue again.':e.code==='auth/expired-action-code'?'This link has expired. Send a new link below to continue.':'This link could not be verified. Check your email address or send a new link. If you requested several links, open the newest email.');
+
+  const issue=emailVerificationIssue(e.code);
+  $('booking-message').dataset.authError=e.code||'unknown';
+  message(issue.message+' Reference: '+issue.reference+'.');
   $('email-login').hidden=false;$('signin-choices').hidden=false;$('email-send').hidden=false;$('email-complete').hidden=false;
   $('email-help').textContent='Use the same email address that received this link. You can also send a new link.';
   $('email-send').dataset.resend='true';
@@ -121,14 +123,17 @@ async function completeEmail(email){
 }
 
 $('email-complete').onclick=()=>{const input=$('signin-email');input.value=input.value.trim();if(!input.reportValidity()||!input.value.trim())return message('Enter the same email address that received the link.');completeEmail(input.value.trim());};
-if(!demo){try{api=await(await import('./firebase-booking.js?v=20261207emailtap')).connectBooking(bookingConfig,updateBookingUser);api.watchClosedDates(dates=>{closedDates=dates;calendar();if(selectedDate&&dates.has(selectedDate)){slot=null;selectedDate='';if(step>0){show(0);message('This date is no longer available. Please choose another day.');}}else if(step===1&&selectedDate)times();},()=>{if(step===1)times();});resolveConnection();}catch{resolveConnection();message('Could not connect to booking. Please refresh and try again.');}}
+if(!demo){try{api=await(await import('./firebase-booking.js?v=20261207attested')).connectBooking(bookingConfig,updateBookingUser);api.watchClosedDates(dates=>{closedDates=dates;calendar();if(selectedDate&&dates.has(selectedDate)){slot=null;selectedDate='';if(step>0){show(0);message('This date is no longer available. Please choose another day.');}}else if(step===1&&selectedDate)times();},()=>{if(step===1)times();});resolveConnection();}catch{resolveConnection();message('Could not connect to booking. Please refresh and try again.');}}
 if(!demo&&api?.isEmailLink()){
  let savedSelection=null;try{savedSelection=bookingStorage.getItem('chaimsBookingSelection');}catch{}
  const saved=bookingSelection(location.href,savedSelection,today);if(saved){selectedDate=saved.date;slot={hour:saved.hour,label:String(saved.hour).padStart(2,'0')+':00'};}
  {
  root.classList.add('email-link-active');$('email-login').insertBefore($('email-complete'),$('email-send'));show(2);emailMode(true);$('booking-fields').hidden=true;$('booking-account').hidden=true;$('details-title').textContent='Confirm your email.';$('wizard-actions').hidden=true;$('email-help').textContent='Enter the email address you used to request this link, then select Continue.';$('signin-choices').hidden=false;$('email-login').hidden=false;$('email-send').hidden=true;$('email-complete').hidden=false;
  let email='';try{email=bookingStorage.getItem('chaimsEmailForSignIn')||'';}catch{}
- if(email){$('signin-email').value=email;await completeEmail(email);}else {$('signin-email').focus({preventScroll:true});message('Enter the email address you used for this sign-in link.');}
+ // Opening a link must never consume its one-time code. Only Continue does that.
+ if(email){$('signin-email').value=email;$('email-help').textContent='Your email is ready. Tap Continue to securely sign in.';}
+ else {$('email-help').textContent='Enter the email address that received this link, then tap Continue.';}
+ message('');
  }
 }
 

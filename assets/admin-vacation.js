@@ -1,5 +1,5 @@
 import {bookingConfig} from './booking-config.js';
-import {sendBookingEmail} from './booking-email.js';
+import {sendBookingEmail} from './booking-email.js?v=20261207attested';
 export function setupVacation({getApi,getUser,guard,refreshBookings}){
  const $=id=>document.getElementById(id);let savedPage=1;const report=message=>$('vacation-message').textContent=message;
  async function runJob(id){const api=getApi();await guard();report('Dates blocked. Cancelling affected appointments…');const ids=await api.vacationCancellations(id);for(const bookingId of ids){await guard();report(`Sending cancellation update ${ids.indexOf(bookingId)+1} of ${ids.length}…`);await sendBookingEmail(bookingConfig.emailEndpoint,getUser(),bookingId,'declined');await api.vacationNotified(id,bookingId);}await api.finishVacation(id);report('Vacation saved. Affected appointments are cancelled and their updates have been sent.');await refreshBookings();}

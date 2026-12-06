@@ -21,3 +21,13 @@ test('only the same verified account can continue without consuming a second ema
  assert.equal(matchingVerifiedEmail({email:'client@example.com',emailVerified:false},'client@example.com'),false);
  assert.equal(matchingVerifiedEmail(null,'client@example.com'),false);
 });
+
+test('verification failures distinguish invalid links from connection and security failures',async()=>{
+ const {emailVerificationIssue}=await import('./assets/email-return.mjs');
+ assert.equal(emailVerificationIssue('auth/invalid-action-code').reference,'LINK_INVALID');
+ assert.equal(emailVerificationIssue('auth/expired-action-code').reference,'LINK_EXPIRED');
+ assert.equal(emailVerificationIssue('auth/network-request-failed').reference,'CONNECTION');
+ assert.equal(emailVerificationIssue('auth/invalid-app-credential').reference,'SECURITY_CHECK');
+ assert.equal(emailVerificationIssue('auth/firebase-app-check-token-is-invalid.').reference,'SECURITY_CHECK');
+ assert.equal(emailVerificationIssue(undefined).reference,'SIGN_IN');
+});

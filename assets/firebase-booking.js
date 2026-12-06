@@ -1,8 +1,9 @@
-import {emailReturnURL,matchingVerifiedEmail} from './email-return.mjs?v=20261207emailtap';
+import {withAuthAttestation} from './auth-attestation.mjs';
+import {emailReturnURL,matchingVerifiedEmail} from './email-return.mjs?v=20261207explicit';
 import {normalisePhone} from './contact.mjs';
 import {vacationDates,affectedBookings,withTimeout,expiredVacation,vacationHours,blockedBooking,mergeClosure} from './vacation.mjs?v=20261029repeat';
 import {requireFreshAdmin} from './admin-session.mjs';
-import {configureAttestation,bookingAttestation} from './firebase-attestation.js';
+import {configureAttestation,bookingAttestation} from './firebase-attestation.js?v=20261207attested';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js';
 import {getFirestore,onSnapshot,collection,doc,getDoc,getDocs,getDocFromServer,getDocsFromServer,writeBatch,updateDoc,arrayUnion,query,where,runTransaction,serverTimestamp,Timestamp} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
@@ -21,11 +22,11 @@ export async function connectBooking(config,onUser){
  signIn:()=>{const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});return withTimeout(signInWithPopup(auth,provider),45000);},
  isEmailLink:()=>isSignInWithEmailLink(auth,emailSignInLink),
  sendEmailLink:async (email,selection)=>{
-  await sendSignInLinkToEmail(auth,email,{url:emailReturnURL(location.href,selection),handleCodeInApp:true});
+  await withAuthAttestation(()=>sendSignInLinkToEmail(auth,email,{url:emailReturnURL(location.href,selection),handleCodeInApp:true}),bookingAttestation);
   try{localStorage.setItem('chaimsEmailForSignIn',email);}catch{}
  },
  completeEmailLink:async email=>{
-  const result=matchingVerifiedEmail(auth.currentUser,email)?{user:auth.currentUser}:await signInWithEmailLink(auth,email,emailSignInLink);
+  const result=matchingVerifiedEmail(auth.currentUser,email)?{user:auth.currentUser}:await withAuthAttestation(()=>signInWithEmailLink(auth,email,emailSignInLink),bookingAttestation);
   try{localStorage.removeItem('chaimsEmailForSignIn');}catch{}
   history.replaceState(null,'',location.pathname+'?booking=1');
   return result;

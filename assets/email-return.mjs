@@ -1,3 +1,4 @@
+import {authErrorCode} from './auth-attestation.mjs';
 // Carry only the selected appointment across browsers, never the email or identity.
 export function bookingSelection(href, saved, today) {
  const url=new URL(href), sources=[url];
@@ -19,4 +20,26 @@ export function emailReturnURL(href,selection){
 // A current verified session already proves this same email address.
 export function matchingVerifiedEmail(user,email){
  return user?.emailVerified===true&&typeof user.email==='string'&&typeof email==='string'&&user.email.trim().toLowerCase()===email.trim().toLowerCase();
+}
+
+export function emailVerificationIssue(code){
+ code=authErrorCode(code);
+ const issues={
+  'auth/invalid-action-code':['This sign-in link is no longer valid. Send a new link, then open it and tap Continue.','LINK_INVALID'],
+  'auth/expired-action-code':['This sign-in link has expired. Send a new link to continue.','LINK_EXPIRED'],
+  'auth/invalid-email':['Check the email address, then tap Continue. Use the address that received this link.','EMAIL_ADDRESS'],
+  'auth/invalid-credential':['This link and email address could not be verified together. Check the email address or send a new link.','LINK_AND_EMAIL'],
+  'auth/network-request-failed':['The connection was interrupted. Check your connection, then tap Continue again.','CONNECTION'],
+  'auth/too-many-requests':['Sign-in is temporarily paused after several attempts. Please wait a little before trying again.','TRY_LATER'],
+  'auth/user-disabled':['Sign-in is unavailable for this account. Please contact CHAIMS.','ACCOUNT'],
+  'auth/operation-not-allowed':['Email sign-in is temporarily unavailable. Please use Google sign-in or contact CHAIMS.','EMAIL_SETUP'],
+  'auth/unauthorized-domain':['Email sign-in could not finish on this website. Please contact CHAIMS.','WEBSITE_SETUP'],
+  'auth/firebase-app-check-token-is-invalid':['The sign-in security check could not finish. Please retry.','SECURITY_CHECK'],
+  'auth/security-check-unavailable':['The sign-in security check could not finish. Please retry.','SECURITY_CHECK'],
+  'auth/invalid-app-credential':['The sign-in security check could not finish. Please retry or use Google sign-in.','SECURITY_CHECK'],
+  'auth/app-check-token-is-invalid':['The sign-in security check could not finish. Please retry or use Google sign-in.','SECURITY_CHECK']
+ };
+ const fallback=typeof code==='string'&&/^auth\/[a-z-]+$/.test(code)?code.slice(5).replaceAll('-','_').toUpperCase():'SIGN_IN';
+ const [message,reference]=issues[code]||['Sign-in could not finish. Please try again or contact CHAIMS.',fallback];
+ return {message,reference};
 }
