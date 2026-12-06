@@ -401,22 +401,7 @@ revealBookingCue();
  reducedMotion.addEventListener('change',schedule);schedule();
 })();
 
-// Highlight the nearest visible service on mobile only.
-(() => {
- const cards=[...document.querySelectorAll('.service-card')];let frame=0;
- function render(){
-   frame=0;let nearest=-1,distance=Infinity;
-   if(window.matchMedia('(max-width:700px)').matches){
-     const viewport=window.innerHeight;
-     cards.forEach((card,index)=>{const rect=card.getBoundingClientRect();
-       if(rect.bottom>0&&rect.top<viewport){const d=Math.abs(rect.top+rect.height/2-viewport/2);if(d<distance){distance=d;nearest=index;}}
-     });
-   }
-   cards.forEach((card,index)=>card.classList.toggle('service-current',index===nearest));
- }
- function schedule(){if(!frame)frame=requestAnimationFrame(render);}
- window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);schedule();
-})();
+// Service portraits remain static during scrolling; comparison controls own their motion.
 // Queue visible social tiles left to right; never replay a tile on return.
 (() => {
  const cards=[...document.querySelectorAll('.contact-card')];
@@ -434,33 +419,7 @@ revealBookingCue();
  },{threshold:.5});cards.forEach(card=>observer.observe(card));
 })();
 
-// Subtle reversible makeup parallax, with no continuous idle animation.
-(() => {
- const hero=document.querySelector('.editorial-hero');
- const texture=hero?.querySelector('.hero-makeup-texture');
- if(!texture)return;
- let frame=0,last=0,current=0,target=0,dirty=true;
- function render(now){
-  frame=0;
-  if(dirty){
-   const rect=hero.getBoundingClientRect();
-   const progress=Math.max(0,Math.min(1,-rect.top/Math.max(1,rect.height)));
-   target=reducedMotion.matches?0:progress*Math.min(65,rect.height*.07);
-   dirty=false;
-  }
-  const dt=last?Math.min(64,now-last):16;last=now;
-  current=reducedMotion.matches?target:current+(target-current)*(1-Math.exp(-dt/110));
-  const moving=Math.abs(target-current)>.05;
-  if(!moving)current=target;
-  texture.style.setProperty('--makeup-scroll-y',`${current.toFixed(2)}px`);
-  if(moving)frame=requestAnimationFrame(render);else last=0;
- }
- function schedule(){dirty=true;if(!frame)frame=requestAnimationFrame(render);}
- window.addEventListener('scroll',schedule,{passive:true});
- window.addEventListener('resize',schedule);
- reducedMotion.addEventListener('change',schedule);schedule();
-})();
-
+// Keep large hero artwork stationary while scrolling to avoid mobile layer flicker.
 // Let the mobile hero artwork continue behind the header; restore its backdrop on scroll.
 (() => {
  const hero=document.querySelector('.editorial-hero');
@@ -506,3 +465,5 @@ revealBookingCue();
  await Promise.allSettled(entrance.map(animation=>animation.finished));
  document.body.classList.add('hero-entrance-finished');
 })();
+
+document.querySelectorAll('a[href^="#"]').forEach(link=>link.addEventListener('click',()=>{if(link.hash!=='#appointments')document.documentElement.classList.remove('email-return');}));

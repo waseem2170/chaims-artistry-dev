@@ -1,3 +1,4 @@
+import {emailReturnURL} from './email-return.mjs';
 import {normalisePhone} from './contact.mjs';
 import {vacationDates,affectedBookings,withTimeout,expiredVacation,vacationHours,blockedBooking,mergeClosure} from './vacation.mjs?v=20261029repeat';
 import {requireFreshAdmin} from './admin-session.mjs';
@@ -19,13 +20,13 @@ export async function connectBooking(config,onUser){
  watchClosedDates:(next,error)=>onSnapshot(collection(db,'closedDates'),snapshot=>next(new Set(snapshot.docs.filter(d=>!Array.isArray(d.data().hours)||d.data().fullDay).map(d=>d.id))),error),
  signIn:()=>{const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});return withTimeout(signInWithPopup(auth,provider),45000);},
  isEmailLink:()=>isSignInWithEmailLink(auth,location.href),
- sendEmailLink:async email=>{
-  await sendSignInLinkToEmail(auth,email,{url:location.origin+location.pathname+'?emailSignIn=1',handleCodeInApp:true});
-  localStorage.setItem('chaimsEmailForSignIn',email);
+ sendEmailLink:async (email,selection)=>{
+  await sendSignInLinkToEmail(auth,email,{url:emailReturnURL(location.href,selection),handleCodeInApp:true});
+  try{localStorage.setItem('chaimsEmailForSignIn',email);}catch{}
  },
  completeEmailLink:async email=>{
   const result=await signInWithEmailLink(auth,email,location.href);
-  localStorage.removeItem('chaimsEmailForSignIn');
+  try{localStorage.removeItem('chaimsEmailForSignIn');}catch{}
   history.replaceState(null,'',location.pathname+'?booking=1');
   return result;
  },

@@ -696,3 +696,9 @@ html.intro-locked,html.intro-locked body{overflow:hidden;overscroll-behavior:non
 /* Preserve the hero title/subtitle gap without the decorative separator. */
 .editorial-hero .hero-title-spacing{display:block;flex-shrink:0;height:84px;margin:24px auto;}
 @media(max-width:700px){.editorial-hero .hero-title-spacing{height:clamp(40px,9svh,84px);margin:clamp(10px,2.3svh,24px) auto;}}
+
+/* Large transparent makeup layers stay in normal 2D paint after their entrance. */
+.editorial-hero .hero-makeup-texture{transform:none!important;will-change:auto;backface-visibility:visible}
+.editorial-hero .hero-makeup-wrap{overflow:hidden;contain:paint}
+.hero-bottom-swipe.swipe-visible img{opacity:1;transform:none;animation:bottom-swipe-arc 1.6s cubic-bezier(.16,.5,.3,1) backwards}
+.skip-intro .hero-bottom-swipe img{opacity:1!important;transform:none!important}

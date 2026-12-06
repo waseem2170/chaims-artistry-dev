@@ -64,3 +64,23 @@
 .service-options strong,.service-options small{display:block}.service-options small{margin-top:7px;color:#c5ab95}
 .service-picker summary:focus-visible,.service-options button:focus-visible{outline:2px solid #f1d2a4;outline-offset:-4px}
 @media(max-width:500px){.service-picker summary{padding:12px;gap:12px}.service-options .makeup-photo{width:68px}.service-picked-label,.service-options strong{font-size:16px}}
+
+/* Equal-size photo layers preserve facial proportions throughout the reveal. */
+.makeup-comparison{--reveal:50%;width:min(100%,320px);margin:24px auto;color:#efd1aa}
+.comparison-photo{position:relative;aspect-ratio:3/4;overflow:hidden;border-radius:16px;background:#a58970;touch-action:pan-y;cursor:ew-resize;isolation:isolate}
+.comparison-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.comparison-layer img{position:absolute;display:block;width:200%;height:200%;max-width:none;left:0;top:0;object-fit:fill;user-select:none;-webkit-user-drag:none}
+.comparison-after img{left:-100%}.comparison-bridal .comparison-layer img{top:-100%}
+.comparison-before{clip-path:inset(0 calc(100% - var(--reveal)) 0 0)}
+.comparison-label{position:absolute;top:12px;padding:3px 9px;border-radius:20px;background:#270407d9;color:#f7ece3;font-size:10px;letter-spacing:.08em;pointer-events:none}
+.comparison-before-label{left:10px}.comparison-after-label{right:10px}
+.comparison-handle{position:absolute;left:var(--reveal);top:0;bottom:0;width:2px;background:#efd1aa;pointer-events:none}
+.comparison-handle span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:36px;height:36px;display:grid;place-items:center;border:1px solid #efd1aa;border-radius:50%;background:#350b12;color:#efd1aa;font-size:18px;line-height:1;box-shadow:0 2px 6px #27040755}
+.makeup-comparison figcaption{display:flex;flex-direction:column;align-items:center;margin-top:8px;font-size:11px;letter-spacing:.08em}
+.makeup-comparison input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:32px;margin:0;background:transparent;cursor:ew-resize;accent-color:#efd1aa;touch-action:pan-y}
+.makeup-comparison input::-webkit-slider-runnable-track{height:2px;background:#dfb58e66}.makeup-comparison input::-moz-range-track{height:2px;background:#dfb58e66}
+.makeup-comparison input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border:2px solid #efd1aa;border-radius:50%;background:#350b12;margin-top:-7px}
+.makeup-comparison input::-moz-range-thumb{width:12px;height:12px;border:2px solid #efd1aa;border-radius:50%;background:#350b12}
+.makeup-comparison input:focus-visible{outline:2px solid #efd1aa;outline-offset:3px;border-radius:4px}
+/* Avoid scroll-triggered shadow repaints across large rounded images on iOS. */
+.services .service-card,.services .service-card.service-current{transform:none;transition:border-color .25s ease;box-shadow:none}
