@@ -31,10 +31,12 @@ A controlled live test verified a reschedule, cancellation, released locks and d
 
 Move an approved event to a future hourly start between 09:00 and 19:00 Belgium time, keeping its duration unchanged. Guest makeup takes 60 minutes and bridal 90 minutes per person; legacy bookings without a duration retain 180 minutes. Availability maintains one shared hour between appointments. Explicit cancellation releases the booking's locks. A missing/404 event is not interpreted as cancellation.
 
-Unrelated, recurring, all-day, resized, conflicting and vacation-overlapping moves are rejected. Google Calendar cannot prevent the original UI edit; rejected moves require manual correction. Errors are recorded in `calendarSyncErrors`. Arbitrary calendar entries are not imported, and unpaid requests are not approved by this Worker.
+Unrelated, recurring, all-day, resized, conflicting and vacation-overlapping moves are rejected. Google Calendar cannot prevent the original UI edit; rejected moves require manual correction. Errors are recorded in `calendarSyncErrors`. With `SYNC_BUSY_EVENTS=true`, unrelated Busy events (including expanded recurrence and all-day events) block new bookings for the next 366 days. Free, cancelled and declined events are ignored. Only anonymous blocked hours are stored publicly. The existing travel buffer is retained. Removing or changing an event updates its blocks without removing website vacation blocks. Personal events never cancel or email existing customers. Unpaid requests are not approved by this Worker.
 
 Booking changes, locks and email outbox are written together in a Firestore transaction. Emails use a saved appointment snapshot and a stable Resend idempotency key. Unchanged events do not resend emails. Retries older than 23 hours move to review rather than risk sending outside the provider's deduplication window. Inspect `calendarSyncOutbox` and `calendarSyncErrors` when troubleshooting.
 
 Run local checks with `node --test calendar-sync/*.test.mjs *.test.mjs email-worker/*.test.mjs`.
 
 Reference: https://firebase.google.com/docs/firestore/security/iam
+
+Busy availability must be enabled in the deployed Worker using `SYNC_BUSY_EVENTS=true` with `SYNC_MODE=bookings`. Use the connected CHAIMS Appointments calendar. A complete Calendar snapshot is required before replacing blocks; failed reads retain existing blocks.

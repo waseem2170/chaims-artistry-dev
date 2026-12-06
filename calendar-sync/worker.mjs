@@ -1,3 +1,5 @@
+import {busyDays,mergeBusy,fetchBusyEvents,BUSY_SOURCE} from './busy.mjs';
+import {dateKey} from '../assets/schedule.mjs';
 import {blockedBooking} from '../assets/vacation.mjs';
 import {expiredHold,holdQuery,holdCursor,expiryLocks} from './hold-expiry.mjs';
 import {bookingQuery,pendingQuery,nextCursor} from './discovery.mjs';
@@ -30,6 +32,30 @@ export async function run(env){
  async function request(url,options={}){const r=await fetch(url,{...options,headers:{Authorization:'Bearer '+dbToken,'Content-Type':'application/json'}});if(!r.ok)throw Error('Database operation failed '+r.status);return r.json();}
  async function read(path){const r=await fetch(base+'/'+path,{headers:{Authorization:'Bearer '+dbToken}});if(r.status===404)return null;if(!r.ok)throw Error('Database read failed');const d=await r.json();return {data:Object.fromEntries(Object.entries(d.fields||{}).map(([k,v])=>[k,decode(v)])),version:d.updateTime};}
  async function transactionalRead(paths,transaction){const response=await request(base+':batchGet',{method:'POST',body:JSON.stringify({documents:paths.map(name),transaction})});return new Map(response.map(d=>[d.found?.name||d.missing,d.found?Object.fromEntries(Object.entries(d.found.fields||{}).map(([k,v])=>[k,decode(v)])):null]));}
+
+ // Import busy periods independently of appointment rescheduling. Only complete
+ // Calendar reads may replace the previous snapshot; API failures retain blocks.
+ if(!testMode&&!expiryOnly&&env.SYNC_BUSY_EVENTS==='true'){
+  const from=dateKey(),until=dateKey(new Date(Date.now()+366*86400000));
+  const desired=busyDays(await fetchBusyEvents(env.GOOGLE_CALENDAR_ID,calToken,from,until),env.FIREBASE_PROJECT_ID,from,until);
+  const fingerprint=b64(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify({from,until,days:[...desired].sort(([a],[b])=>a.localeCompare(b))})))));
+  const previous=await read('calendarSyncHealth/busy');
+  if(previous?.data.fingerprint!==fingerprint){
+  const rows=await request(base+':runQuery',{method:'POST',body:JSON.stringify({structuredQuery:{from:[{collectionId:'closedDates'}]}})});
+  const existing=new Map(rows.filter(r=>r.document).map(r=>[r.document.name.split('/').at(-1),Object.fromEntries(Object.entries(r.document.fields||{}).map(([k,v])=>[k,decode(v)]))]));
+  const dates=[...new Set([...desired.keys(),...[...existing].filter(([,d])=>d.blocks?.[BUSY_SOURCE]).map(([date])=>date)])].filter(date=>JSON.stringify(existing.get(date)?.blocks?.[BUSY_SOURCE]||[])!==JSON.stringify(desired.get(date)||[]));
+  const encode=v=>Array.isArray(v)?{arrayValue:{values:v.map(encode)}}:v&&typeof v==='object'?{mapValue:{fields:Object.fromEntries(Object.entries(v).map(([k,x])=>[k,encode(x)]))}}:typeof v==='boolean'?{booleanValue:v}:typeof v==='number'?{integerValue:String(v)}:{stringValue:v};
+  for(let offset=0;offset<dates.length;offset+=400){
+   const batch=dates.slice(offset,offset+400),{transaction}=await request(base+':beginTransaction',{method:'POST',body:'{}'});
+   try{
+    const docs=await transactionalRead(batch.map(d=>'closedDates/'+d),transaction),writes=[];
+    for(const date of batch){const merged=mergeBusy(docs.get(name('closedDates/'+date)),desired.get(date));writes.push(merged?{update:{name:name('closedDates/'+date),fields:encode(merged).mapValue.fields}}:{delete:name('closedDates/'+date)});}
+    await request(base+':commit',{method:'POST',body:JSON.stringify({transaction,writes})});
+   }catch(error){await request(base+':rollback',{method:'POST',body:JSON.stringify({transaction})}).catch(()=>{});throw error;}
+  }
+  await request(base+'/calendarSyncHealth/busy',{method:'PATCH',body:JSON.stringify({fields:fields({updatedAt:new Date().toISOString(),through:until,days:desired.size,fingerprint})})});
+  }
+ }
  const cache=new Map();
  let cursorBefore=null,cursorAfter=null;
  if(!testMode&&!expiryOnly){

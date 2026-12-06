@@ -13,10 +13,10 @@ test('all-booking mode discovers unflagged bookings, moves locks, emails once, a
  const b={status:'confirmed',date:day,hour:9,startAt:start,durationMinutes:60,email:'test@example.test',name:'Test',address:'Test',people:[{name:'Test',makeup:'guest'}],reservationFee:2000};
  const docs=new Map();let revision=0;const save=(path,fields,merge=false)=>docs.set(base+path,{name:base+path,fields:merge?{...docs.get(base+path)?.fields,...fields}:fields,updateTime:String(++revision)});
  save('bookings/'+id,encodeFields(b));for(const k of lockIds(Date.parse(start),60))save('timeLocks/'+k,encodeFields({bookingId:id,hour:Number(k)}));
- let event={status:'confirmed',etag:'moved',start:{dateTime:moved},end:{dateTime:day+'T12:00:00.000Z'},extendedProperties:{private:{chaimsBookingId:id,chaimsProject:'p'}}};const mails=[];const original=globalThis.fetch;
+ let event={status:'confirmed',etag:'moved',start:{dateTime:moved},end:{dateTime:day+'T12:00:00.000Z'},extendedProperties:{private:{chaimsBookingId:id,chaimsProject:'p'}}};const mails=[];let personalEvents=[];const original=globalThis.fetch;
  globalThis.fetch=async(url,options={})=>{const u=String(url),body=options.body&&typeof options.body==='string'?JSON.parse(options.body):null;const ok=data=>new Response(JSON.stringify(data),{status:200});
  if(u.includes('oauth2.googleapis.com'))return ok({access_token:'fixture-token'});
- if(u.includes('www.googleapis.com/calendar/'))return ok(event);
+ if(u.includes('www.googleapis.com/calendar/'))return ok(u.includes('/events?')?{items:personalEvents}:event);
  if(u.includes('api.resend.com')){mails.push(body);return ok({id:'mail'});}
  if(u.endsWith(':runQuery')){const collection=body.structuredQuery.from[0].collectionId;return ok([...docs.values()].filter(d=>d.name.startsWith(base+collection+'/')&&(collection!=='calendarSyncOutbox'||d.fields.state.stringValue==='pending')).map(document=>({document})));}
  if(u.endsWith(':beginTransaction'))return ok({transaction:'transaction'});
@@ -45,5 +45,15 @@ test('all-booking mode discovers unflagged bookings, moves locks, emails once, a
  await run({...env,EXPIRE_UNPAID_HOLDS:'true',SYNC_TASK:'expire'});assert.equal(mails.length,3,'expiry never sends twice');
  save('bookings/recent',encodeFields({...unpaid,createdAt:new Date().toISOString()}));
  await run({...env,EXPIRE_UNPAID_HOLDS:'true',SYNC_TASK:'expire'});assert.equal(docs.get(base+'bookings/recent').fields.status.stringValue,'pending_payment');
+ const tomorrow=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
+ personalEvents=[{start:{date:tomorrow},end:{date:new Date(Date.parse(tomorrow+'T12:00:00Z')+86400000).toISOString().slice(0,10)}}];
+ save('closedDates/'+tomorrow,encodeFields({blocks:{manual:[9]},hours:[9],fullDay:false}));
+ await run({...env,SYNC_BUSY_EVENTS:'true'});
+ assert.equal(docs.get(base+'closedDates/'+tomorrow).fields.fullDay.booleanValue,true);
+ assert.ok(docs.get(base+'closedDates/'+tomorrow).fields.blocks.mapValue.fields.manual);
+ const snapshotVersion=docs.get(base+'closedDates/'+tomorrow).updateTime;
+ await run({...env,SYNC_BUSY_EVENTS:'true'});assert.equal(docs.get(base+'closedDates/'+tomorrow).updateTime,snapshotVersion,'unchanged calendar does not rewrite closures');
+ personalEvents=[];await run({...env,SYNC_BUSY_EVENTS:'true'});
+ assert.deepEqual(docs.get(base+'closedDates/'+tomorrow).fields.hours.arrayValue.values,[{integerValue:'9'}]);
  }finally{globalThis.fetch=original;}
 });

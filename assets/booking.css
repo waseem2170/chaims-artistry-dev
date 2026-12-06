@@ -45,3 +45,22 @@
 
 /* Inset dropdown chevrons consistently across browsers. */
 .booking-wizard select{appearance:none;-webkit-appearance:none;padding-right:48px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%23efd1aa' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 18px center;background-size:16px 16px;}
+
+/* Respect the existing two-second idle timer after mobile positioning overrides. */
+@media(max-width:700px){body.menu-idle .mobile-menu-root .menu-toggle{opacity:0;visibility:hidden;pointer-events:none;}body.menu-idle .mobile-menu-root:has(.menu-toggle:focus-visible) .menu-toggle,body.menu-idle .mobile-menu-root:has(#navigation.open) .menu-toggle{opacity:1;visibility:visible;pointer-events:auto;}}
+
+/* Shared approved portraits, cropped in layout to retain the original artwork. */
+.makeup-photo{display:block;background-image:url('makeup-examples.png');background-repeat:no-repeat;background-size:224% 140%;background-position:7.3% 11%;aspect-ratio:0.94;border-radius:16px;flex-shrink:0}
+.makeup-photo-bridal{background-position:93% 11%}
+.service-card>.makeup-photo{width:100%;margin:24px 0;max-height:420px}
+.makeup-example-note{font-size:12px;line-height:1.6;color:#c5ab95;text-align:center;margin:18px 0}
+.service-native{display:none!important}.service-native-label{margin-bottom:10px!important}
+.service-picker{border:1px solid #765547;border-radius:16px;background:#2c0b12;overflow:hidden}
+.service-picker summary{display:flex;align-items:center;gap:16px;padding:14px 20px;cursor:pointer;list-style:none;color:#f5e5d6}
+.service-picker summary::-webkit-details-marker{display:none}.service-picker summary .makeup-photo{width:64px}
+.service-chevron{margin-left:auto;padding-left:12px}.service-options{padding:10px;border-top:1px solid #765547}
+.service-options button{display:flex;width:100%;align-items:center;gap:16px;text-align:left;background:transparent;color:#f5e5d6;padding:12px;border:1px solid transparent;border-radius:12px;cursor:pointer}
+.service-options button[aria-pressed=true]{border-color:#d6b486;background:#43201d}.service-options .makeup-photo{width:86px}
+.service-options strong,.service-options small{display:block}.service-options small{margin-top:7px;color:#c5ab95}
+.service-picker summary:focus-visible,.service-options button:focus-visible{outline:2px solid #f1d2a4;outline-offset:-4px}
+@media(max-width:500px){.service-picker summary{padding:12px;gap:12px}.service-options .makeup-photo{width:68px}.service-picked-label,.service-options strong{font-size:16px}}

@@ -172,24 +172,22 @@ signatureIntro?.addEventListener('animationend', event => {
   motion.addEventListener('change', sync);
 })();
 
-// Center the booking heading and calendar together when there is room.
-function centerBooking(includeHeading = true) {
+// Place the calendar directly below the fixed brand header.
+function centerBooking() {
   const panel = document.querySelector('.calendar-frame');
-  const heading = document.querySelector('#appointments .center-heading');
-  const panelRect = panel.getBoundingClientRect();
-  const top = includeHeading ? heading.getBoundingClientRect().top : panelRect.top;
-  const height = panelRect.bottom - top;
-  const viewport = window.innerHeight;
-  const headerHeight = document.querySelector('.hero-nav').getBoundingClientRect().height;
-  const available = viewport - headerHeight;
-  const inset = height <= available - 32 ? headerHeight + (available - height) / 2 : headerHeight + 16;
-  window.scrollTo({top: Math.max(0, window.scrollY + top - inset), behavior: reducedMotion.matches ? 'instant' : 'smooth'});
+  if (!panel) return;
+  const fixedHeaders = [...document.querySelectorAll('header,.brand-header,.sticky-logo')].filter(el => {
+    const style=getComputedStyle(el),rect=el.getBoundingClientRect();
+    return ['fixed','sticky'].includes(style.position)&&rect.top<=1&&rect.bottom>0&&style.visibility!=='hidden'&&Number(style.opacity)>0;
+  });
+  const inset=Math.max(0,...fixedHeaders.map(el=>el.getBoundingClientRect().bottom))+12;
+  window.scrollTo({top:Math.max(0,window.scrollY+panel.getBoundingClientRect().top-inset),behavior:reducedMotion.matches?'instant':'smooth'});
 }
 document.querySelectorAll('a[href="#appointments"]').forEach(link => {
   link.addEventListener('click', event => {
     event.preventDefault();
     history.replaceState(null, '', '#appointments');
-    centerBooking(true);
+    centerBooking();
   });
 });
 
