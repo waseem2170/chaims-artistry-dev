@@ -13,3 +13,11 @@ test('expired or invalid selections are rejected and same-browser selection rema
  assert.equal(bookingSelection('https://example.com/?bookingDate=2026-12-20&bookingHour=99','invalid','2026-12-07'),null);
  assert.deepEqual(bookingSelection('https://example.com/',JSON.stringify({date:'2026-12-20',hour:9}),'2026-12-07'),{date:'2026-12-20',hour:9});
 });
+
+test('only the same verified account can continue without consuming a second email link',async()=>{
+ const {matchingVerifiedEmail}=await import('./assets/email-return.mjs');
+ assert.equal(matchingVerifiedEmail({email:'Client@example.com',emailVerified:true},' client@example.com '),true);
+ assert.equal(matchingVerifiedEmail({email:'other@example.com',emailVerified:true},'client@example.com'),false);
+ assert.equal(matchingVerifiedEmail({email:'client@example.com',emailVerified:false},'client@example.com'),false);
+ assert.equal(matchingVerifiedEmail(null,'client@example.com'),false);
+});

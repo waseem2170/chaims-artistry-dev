@@ -15,3 +15,8 @@ export function emailReturnURL(href,selection){
  if(selection){url.searchParams.set('bookingDate',selection.date);url.searchParams.set('bookingHour',String(selection.hour));}
  return url.href;
 }
+
+// A current verified session already proves this same email address.
+export function matchingVerifiedEmail(user,email){
+ return user?.emailVerified===true&&typeof user.email==='string'&&typeof email==='string'&&user.email.trim().toLowerCase()===email.trim().toLowerCase();
+}

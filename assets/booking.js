@@ -1,4 +1,5 @@
-import {bookingSelection} from './email-return.mjs';
+import {createEmailSend,createEmailVerification} from './email-send.mjs';
+import {bookingSelection} from './email-return.mjs?v=20261207emailtap';
 import {normalisePhone,formatAddress} from './contact.mjs';
 import {locale,t} from './i18n.js?v=20261025h';
 import {withTimeout} from './vacation.mjs';
@@ -9,7 +10,7 @@ import {dateKey,availableStarts,partyDuration,durationLabel} from './schedule.mj
 const $=id=>document.getElementById(id),root=$('custom-booking');
 const demo=new URLSearchParams(location.search).has('bookingDemo');
 const bookingStorage={getItem:key=>{try{return localStorage.getItem(key);}catch{return null;}},setItem:(key,value)=>{try{localStorage.setItem(key,value);}catch{}},removeItem:key=>{try{localStorage.removeItem(key);}catch{}}};
-let resendUntil=Number(bookingStorage.getItem('chaimsResendUntil')||0);
+const savedResendUntil=Number(bookingStorage.getItem('chaimsResendUntil')||0);
 let resolveConnection;const connectionReady=new Promise(resolve=>resolveConnection=resolve);
 let closedDates=new Set(),emailOnly=false;
 let api,user,selectedDate='',slot=null,step=0,loading=0,busy=false,savedBookingId=null,completed=false;const today=dateKey();let month=new Date(today+'T12:00:00');month.setDate(1);
@@ -19,7 +20,7 @@ ${demo?'<p class="booking-preview-note">Design preview · No booking, sign-in or
 <div class="booking-change-bar"><span id="booking-selected" class="booking-selected"></span><button type="button" id="booking-change" class="text-link" hidden>Change date &amp; time</button></div><form id="booking-form">
 <section class="wizard-step" data-step="0"><h3 tabindex="-1">Choose your date.</h3><p>Make room for a little beauty.</p><div class="booking-month"><button type="button" id="month-prev" class="booking-arrow" aria-label="Previous month">‹</button><h4 id="booking-month-title"></h4><button type="button" id="month-next" class="booking-arrow" aria-label="Next month">›</button></div><div class="booking-week" aria-hidden="true">${['M','T','W','T','F','S','S'].map(x=>`<span>${x}</span>`).join('')}</div><div class="booking-days" id="booking-days"></div></section>
 <section class="wizard-step" data-step="1" hidden><h3 tabindex="-1">Find your time.</h3><p id="time-date"></p><div class="booking-times" id="booking-times"></div></section>
-<section class="wizard-step" data-step="2" hidden><h3 id="details-title" tabindex="-1">Verify who you are.</h3><p id="signin-intro" class="booking-small">Sign in securely to finish your appointment request.</p><div id="signin-choices"><button type="button" id="signin-other" class="text-link" hidden>Choose another sign-in method</button><div id="email-login"><label for="signin-email">Email address</label><input id="signin-email" type="email" autocomplete="email" placeholder="you@example.com"><p id="email-help" class="booking-small">No password needed. We’ll email you a secure sign-in link.</p><button type="button" id="email-send" class="booking-submit">Send email</button><button type="button" id="email-complete" class="booking-google" hidden>Verify my email and continue</button><div id="email-sent-panel" class="email-sent-panel" role="status" aria-live="polite" hidden></div></div><div class="signin-divider"><span>or continue with</span></div><button type="button" class="booking-google" id="booking-google"><svg class="google-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.2c0-.7-.1-1.5-.2-2.2H12v4.2h6a5.1 5.1 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.2-4.7 3.2-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.4-2.8l-3.6-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14c-.4-1.3-.4-2.7 0-4V7.2H2a11 11 0 0 0 0 9.6z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3 .5 4.1 1.6l3.1-3.1A10.5 10.5 0 0 0 12 1 11 11 0 0 0 2 7.2L5.7 10c.9-2.6 3.4-4.6 6.3-4.6z"/></svg>Continue with Google</button></div><div id="booking-account" class="account-tile" hidden><span class="form-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><div><span>Signed in as</span><p class="booking-identity" id="booking-identity"></p></div><button type="button" id="booking-signout" class="text-link">Sign out</button></div>
+<section class="wizard-step" data-step="2" hidden><h3 id="details-title" tabindex="-1">Verify who you are.</h3><p id="signin-intro" class="booking-small">Sign in securely to finish your appointment request.</p><div id="signin-choices"><button type="button" id="signin-other" class="text-link" hidden>Choose another sign-in method</button><div id="email-login"><label for="signin-email">Email address</label><input id="signin-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com"><p id="email-help" class="booking-small">No password needed. We’ll email you a secure sign-in link.</p><button type="button" id="email-send" class="booking-submit">Send email</button><button type="button" id="email-complete" class="booking-google" hidden>Continue</button><div id="email-sent-panel" class="email-sent-panel" role="status" aria-live="polite" hidden></div></div><div class="signin-divider"><span>or continue with</span></div><button type="button" class="booking-google" id="booking-google"><svg class="google-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.2c0-.7-.1-1.5-.2-2.2H12v4.2h6a5.1 5.1 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.2-4.7 3.2-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.4-2.8l-3.6-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14c-.4-1.3-.4-2.7 0-4V7.2H2a11 11 0 0 0 0 9.6z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3 .5 4.1 1.6l3.1-3.1A10.5 10.5 0 0 0 12 1 11 11 0 0 0 2 7.2L5.7 10c.9-2.6 3.4-4.6 6.3-4.6z"/></svg>Continue with Google</button></div><div id="booking-account" class="account-tile" hidden><span class="form-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><div><span>Signed in as</span><p class="booking-identity" id="booking-identity"></p></div><button type="button" id="booking-signout" class="text-link">Sign out</button></div>
 <fieldset id="booking-fields" disabled hidden><div class="form-tile"><h4>Makeup for your group</h4><input id="booking-email" type="hidden"><label>Number of people receiving makeup<select id="booking-count"><option value="1">1 person</option><option value="2">2 people</option><option value="3">3 people</option></select></label></div><div class="form-tile"><h4>Contact information</h4><div class="booking-contact-grid"><label>Your name<input id="booking-name" autocomplete="name" maxlength="100" required></label><label>Phone number<input id="booking-phone" type="tel" autocomplete="tel" maxlength="30" placeholder="+32 470 12 34 56" required></label></div></div><div class="form-tile"><h4>Appointment address</h4><p class="booking-small">Where should we come for your appointment?</p><label>Street and house number<input id="booking-street" autocomplete="street-address" maxlength="180" required></label><div class="booking-contact-grid"><label>Postcode<input id="booking-postcode" autocomplete="postal-code" maxlength="8" required></label><label>City<input id="booking-city" autocomplete="address-level2" maxlength="100" required></label></div><label>Country<select id="booking-country" autocomplete="country"><option value="BE">Belgium</option><option value="NL">Netherlands</option></select></label></div><div id="booking-people"></div><label class="form-tile">Anything else? <span class="booking-small">Optional</span><textarea id="booking-note" maxlength="1000" rows="2"></textarea></label></fieldset></section>
 <section class="wizard-step" data-step="3" hidden><h3 tabindex="-1">Your appointment.</h3><div class="booking-summary" id="booking-review"></div><p class="booking-preview-note" ${bookingConfig.emailEndpoint?'hidden':''}>Email delivery is still being connected. No automatic bank-details or confirmation email will be sent in this development version.</p>${bookingConfig.recaptchaEnterpriseSiteKey&&! ['localhost','127.0.0.1','[::1]'].includes(location.hostname)?'<p class="booking-small">Protected by reCAPTCHA. Google’s <a href="https://policies.google.com/privacy">Privacy Policy</a> and <a href="https://policies.google.com/terms">Terms of Service</a> apply.</p>':''}<label class="booking-policy"><input type="checkbox" id="booking-consent"><span>I understand that my appointment is confirmed once the €20 per person reservation fee has been paid and verified.</span></label></section>
 <div id="booking-message" class="booking-message" role="status" aria-live="polite"></div>
@@ -31,7 +32,9 @@ function message(t){const el=$('booking-message');el.textContent=t;el.hidden=!t;
 function emailMode(only){emailOnly=only;$('signin-other').hidden=!only;$('booking-google').hidden=only||!!user;root.querySelector('.signin-divider').hidden=only;}
 function authNavigation(){const waiting=step===2&&!user;$('wizard-actions').hidden=waiting;$('signin-intro').hidden=!!user;$('signin-choices').hidden=!!user;$('email-login').hidden=!!user;$('details-title').textContent=user?'Your booking details.':'Verify who you are.';emailMode(emailOnly);}
 let scrollRevision=0;
-function scrollBookingStep(){const revision=++scrollRevision;const align=()=>{if(revision!==scrollRevision)return;const panel=root.querySelector('.booking-complete')||root.querySelector(`[data-step="${step}"]`);panel?.querySelector('h3')?.focus({preventScroll:true});const target=root.querySelector('.wizard-top')||root;target.scrollIntoView({behavior:'instant',block:'start'});};requestAnimationFrame(()=>requestAnimationFrame(align));setTimeout(align,350);}
+function scrollBookingStep(){const revision=++scrollRevision;const align=()=>{if(revision!==scrollRevision)return;const target=root.querySelector('.wizard-top')||root;target.scrollIntoView({behavior:'instant',block:'start'});};requestAnimationFrame(()=>requestAnimationFrame(align));}
+root.addEventListener('pointerdown',()=>scrollRevision++,{capture:true,passive:true});
+root.addEventListener('focusin',event=>{if(event.target.matches('input,textarea,select'))scrollRevision++;});
 function show(n){if(completed)return;$('booking-change').hidden=n===0;$('booking-selected').textContent=n>1&&slot?pretty(selectedDate)+' at '+slot.label:'';if(n===1)slot=null;if(n===0){loading++;calendar();}const back=n<step;step=n;document.querySelectorAll('.wizard-step').forEach(el=>{el.hidden=Number(el.dataset.step)!==n;el.classList.toggle('wizard-reverse',back);});$('wizard-progress').textContent=`${n+1} / 4`;root.querySelectorAll('[data-progress]').forEach(el=>el.classList.toggle('is-current',Number(el.dataset.progress)<=n));$('wizard-back').hidden=n===0;$('wizard-next').textContent=n===3?'Request appointment':'Continue';message('');authNavigation();const panel=root.querySelector(`[data-step="${n}"]`);panel.querySelector('h3').focus({preventScroll:true});scrollBookingStep();if(n===1)times();}
 function calendar(){const y=month.getFullYear(),m=month.getMonth();$('booking-month-title').textContent=new Intl.DateTimeFormat(locale(),{month:'long',year:'numeric'}).format(month);$('booking-days').replaceChildren();$('month-prev').disabled=month<=new Date(today.slice(0,7)+'-01T12:00:00');for(let i=0;i<(month.getDay()+6)%7;i++)$('booking-days').append(document.createElement('span'));for(let day=1;day<=new Date(y,m+1,0).getDate();day++){const d=`${y}-${String(m+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`,b=document.createElement('button');b.type='button';b.className='booking-day';b.textContent=day;b.disabled=d<=dateKey()||closedDates.has(d);b.setAttribute('aria-label',pretty(d));b.setAttribute('aria-pressed',String(d===selectedDate));b.onclick=()=>{selectedDate=d;slot=null;calendar();show(1);};$('booking-days').append(b);}}
 async function times(){const request=++loading;const date=selectedDate;$('time-date').textContent=pretty(date);const host=$('booking-times');host.textContent='Checking available times…';host.setAttribute('aria-busy','true');try{const slots=demo?availableStarts(date,new Set(),Date.now(),partyDuration(party())):await withTimeout((async()=>{if(!api)await connectionReady;if(!api)throw Error('Booking is not connected.');return api.availability(date,partyDuration(party()));})());if(request!==loading||date!==selectedDate)return;host.replaceChildren();if(!slots.length){const empty=document.createElement('p');empty.className='booking-times-empty';empty.textContent='No times available. Choose another day.';host.append(empty);}for(const s of slots){const b=document.createElement('button');b.type='button';b.className='booking-time';b.textContent=s.label;b.onclick=()=>{slot=s;show(2);};host.append(b);}}catch{if(request!==loading)return;host.replaceChildren();const note=document.createElement('p');note.textContent='We couldn’t check availability. Please check your connection and retry.';const retry=document.createElement('button');retry.type='button';retry.className='booking-google';retry.textContent='Retry available times';retry.onclick=times;host.append(note,retry);}finally{if(request===loading)host.removeAttribute('aria-busy');}}
@@ -50,21 +53,43 @@ $('wizard-next').onclick=async()=>{if(busy)return;if(step===0){if(!selectedDate)
 $('booking-form').onsubmit=e=>{e.preventDefault();if(step===2&&!user){(api?.isEmailLink()&&!$('email-complete').hidden?$('email-complete'):$('email-send')).click();return;}$('wizard-next').click();};
 $('booking-google').onclick=async()=>{if(demo){user={email:'preview@example.com'};$('booking-email').value=user.email;$('booking-fields').disabled=false;$('booking-fields').hidden=false;authNavigation();$('booking-account').hidden=false;$('booking-identity').textContent=user.email;$('booking-google').hidden=true;$('email-login').hidden=true;people();return show(2);}if(!api)return message('Sign-in is still loading.');const b=$('booking-google');b.disabled=true;try{await api.signIn();show(2);}catch(e){message(e.code==='auth/unauthorized-domain'?'Add '+location.hostname+' to Firebase authorised domains.':'Sign-in did not finish ('+(e.code||'unknown error')+'). Please try again.');}finally{b.disabled=false;}};
 $('booking-signout').onclick=()=>{if(demo){user=null;$('booking-fields').hidden=true;$('booking-account').hidden=true;$('booking-google').hidden=false;$('email-login').hidden=true;authNavigation();}else api?.signOut();};people();calendar();if(demo)$('booking-google').textContent='Preview the form · no sign-in';
-if(!demo){try{api=await(await import('./firebase-booking.js?v=20261207return')).connectBooking(bookingConfig,u=>{user=u;$('booking-google').hidden=!!u;$('email-login').hidden=true;$('booking-account').hidden=!u;$('booking-fields').disabled=!u;$('booking-fields').hidden=!u;$('booking-identity').textContent=u?u.email:'';$('booking-email').value=u?.email||'';if(u?.displayName&&!$('booking-name').value)$('booking-name').value=u.displayName;if(!u){for(const el of $('booking-fields').querySelectorAll('input:not([type=file]),textarea'))el.value='';$('booking-consent').checked=false;personFiles.clear();for(let i=0;i<3;i++){if($('person-files-'+i)){$('person-files-'+i).value='';$('person-previews-'+i).replaceChildren();$('person-clear-'+i).hidden=true;}}}people();authNavigation();if(u){message('');$('email-complete').hidden=true;$('email-sent-panel').hidden=true;if(step===2)scrollBookingStep();}});api.watchClosedDates(dates=>{closedDates=dates;calendar();if(selectedDate&&dates.has(selectedDate)){slot=null;selectedDate='';if(step>0){show(0);message('This date is no longer available. Please choose another day.');}}else if(step===1&&selectedDate)times();},()=>{if(step===1)times();});resolveConnection();}catch{resolveConnection();message('Could not connect to booking. Please refresh and try again.');}}
 
+
+function updateBookingUser(u){user=u;$('booking-google').hidden=!!u;$('email-login').hidden=true;$('booking-account').hidden=!u;$('booking-fields').disabled=!u;$('booking-fields').hidden=!u;$('booking-identity').textContent=u?u.email:'';$('booking-email').value=u?.email||'';if(u?.displayName&&!$('booking-name').value)$('booking-name').value=u.displayName;if(!u){for(const el of $('booking-fields').querySelectorAll('input:not([type=file]),textarea'))el.value='';$('booking-consent').checked=false;personFiles.clear();for(let i=0;i<3;i++){if($('person-files-'+i)){$('person-files-'+i).value='';$('person-previews-'+i).replaceChildren();$('person-clear-'+i).hidden=true;}}}people();authNavigation();if(u){message('');$('email-complete').hidden=true;$('email-sent-panel').hidden=true;if(step===2)scrollBookingStep();}}
 function rememberSelection(){if(selectedDate&&slot)bookingStorage.setItem('chaimsBookingSelection',JSON.stringify({date:selectedDate,hour:slot.hour}));}
+const emailVerification=createEmailVerification({verify:email=>api.completeEmailLink(email)});
+const emailDelivery=createEmailSend({
+ retryAt:savedResendUntil,
+ ready:async()=>{if(demo)return;if(!api)await withTimeout(connectionReady);if(!api)throw Error('Sign-in is unavailable. Please refresh and try again.');},
+ send:(email,selection)=>demo?Promise.resolve():api.sendEmailLink(email,selection)
+});
+function updateEmailButton(){
+ const button=$('email-send'),remaining=Math.ceil((emailDelivery.retryAt-Date.now())/1000);
+ button.disabled=emailDelivery.pending||emailVerification.pending||remaining>0;
+ button.classList.toggle('email-is-sending',emailDelivery.pending);
+ button.setAttribute('aria-busy',String(emailDelivery.pending));
+ button.textContent=emailDelivery.pending?'Sending your link…':remaining>0?'Resend in '+remaining+'s':$('email-sent-panel').hidden?button.dataset.resend?'Send new link':'Send email':'Send another link';
+}
 $('email-send').onclick=async()=>{
- if(Date.now()<resendUntil)return;
- const input=$('signin-email');if(!input.reportValidity()||!input.value.trim())return message('Enter your email address.');
- if(demo){emailSent(input.value.trim(),true);return;}
- if(!api)return message('Sign-in is still loading. Please try again.');
- const button=$('email-send');button.disabled=true;button.classList.add('email-is-sending');button.textContent='Sending your link…';$('email-sent-panel').hidden=true;
- try{resendUntil=Date.now()+30000;bookingStorage.setItem('chaimsResendUntil',String(resendUntil));rememberSelection();await api.sendEmailLink(input.value.trim(),selectedDate&&slot?{date:selectedDate,hour:slot.hour}:null);emailSent(input.value.trim());}
- catch(e){console.warn('Email sign-in failed:',e.code||'unknown');message(e.code==='auth/quota-exceeded'?'Please try Google login. Email sign-in is temporarily unavailable.':e.code==='auth/too-many-requests'?'Too many sign-in attempts. Please wait a while or continue with Google.':e.code==='auth/network-request-failed'?'Please check your connection and try again.':'We couldn’t send the sign-in link. Please try again later, or continue with Google.');}
- finally{button.disabled=Date.now()<resendUntil;button.classList.remove('email-is-sending');if($('email-sent-panel').hidden)button.textContent=t('Send email');}
+ if(emailVerification.pending)return;
+ const input=$('signin-email');input.value=input.value.trim();
+ if(!input.value){message('Enter your email address.');input.focus();return;}
+ if(!input.reportValidity())return;
+ const email=input.value,selection=selectedDate&&slot?{date:selectedDate,hour:slot.hour}:null;
+ rememberSelection();
+ const request=emailDelivery.submit(email,selection);updateEmailButton();
+ // Close the mobile keyboard only after activation has been captured.
+ input.blur();scrollRevision++;
+ try{if(await request){bookingStorage.setItem('chaimsResendUntil',String(emailDelivery.retryAt));emailSent(email,demo);}}
+ catch(e){console.warn('Email sign-in failed:',e.code||'unknown');message(e.code==='auth/quota-exceeded'?'Please try Google login. Email sign-in is temporarily unavailable.':e.code==='auth/too-many-requests'?'Too many sign-in attempts. Please wait a while or continue with Google.':e.code==='auth/network-request-failed'?'Please check your connection and try again.':e.message?.startsWith('Sign-in is unavailable')?e.message:'We couldn’t send the sign-in link. Please try again, or continue with Google.');}
+ finally{updateEmailButton();}
 };
+// Keep the tap target still while Safari dismisses its keyboard.
+for(const id of ['email-send','email-complete'])$(id).addEventListener('pointerdown',event=>{if(event.pointerType==='touch'&&document.activeElement===$('signin-email'))event.preventDefault();});
+updateEmailButton();
+
 function emailSent(email,preview=false){
- emailMode(true);
+ $('email-complete').hidden=true;emailMode(true);
  const panel=$('email-sent-panel');panel.replaceChildren();
  const icon=document.createElement('span');icon.className='email-sent-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 48 48" fill="none"><rect x="5" y="12" width="38" height="27" rx="5"/><path class="envelope-fold" d="m7 15 17 12 17-12"/><path class="email-check" d="m17 29 5 5 10-11"/></svg>';
  const title=document.createElement('strong');title.textContent=preview?'Preview: check your inbox':'Open your email to continue';
@@ -72,18 +97,36 @@ function emailSent(email,preview=false){
  const spam=document.createElement('p');spam.className='email-spam-note';spam.textContent='Can’t find it? Check your spam or junk folder.';
  panel.append(icon,title,copy,spam);panel.hidden=false;$('email-send').textContent='Send another link';message('');scrollRevision++;panel.tabIndex=-1;requestAnimationFrame(()=>{panel.focus({preventScroll:true});panel.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});});
 }
-async function completeEmail(email){
- const button=$('email-complete');button.disabled=true;
- try{await api.completeEmailLink(email);$('email-complete').hidden=true;$('email-send').hidden=false;show(slot?2:0);message('');}
- catch(e){message(e.code==='auth/network-request-failed'?'Please check your connection and try verifying again.':e.code==='auth/invalid-email'?'Enter the email address that received this link.':'We couldn’t verify this link. Check that you entered the same email address, or request a fresh link.');$('email-login').hidden=false;$('signin-choices').hidden=false;$('email-send').hidden=false;$('email-complete').hidden=false;}
- finally{button.disabled=false;}
+function updateVerificationButton(){
+ const button=$('email-complete'),pending=emailVerification.pending;
+ button.disabled=pending;button.textContent=pending?'Verifying…':'Continue';
+ button.classList.toggle('email-is-sending',pending);button.setAttribute('aria-busy',String(pending));
+ $('signin-email').readOnly=pending;$('signin-other').disabled=pending;updateEmailButton();
 }
-$('email-complete').onclick=()=>{const input=$('signin-email');if(!input.reportValidity()||!input.value.trim())return message('Enter the same email address that received the link.');completeEmail(input.value.trim());};
+async function completeEmail(email){
+ if(emailVerification.pending||!api)return;
+ const request=emailVerification.submit(email);updateVerificationButton();message('');
+ $('signin-email').blur();scrollRevision++;
+ try{
+  const result=await request;if(!result)return;
+  updateBookingUser(result.user);$('email-complete').hidden=true;$('email-send').hidden=false;show(slot?2:0);message('');
+ }catch(e){
+  console.warn('Email verification failed:',e.code||'unknown');
+  const network=e.code==='auth/network-request-failed';
+  message(network?'Please check your connection, then press Continue again.':e.code==='auth/expired-action-code'?'This link has expired. Send a new link below to continue.':'This link could not be verified. Check your email address or send a new link. If you requested several links, open the newest email.');
+  $('email-login').hidden=false;$('signin-choices').hidden=false;$('email-send').hidden=false;$('email-complete').hidden=false;
+  $('email-help').textContent='Use the same email address that received this link. You can also send a new link.';
+  $('email-send').dataset.resend='true';
+ }finally{updateVerificationButton();}
+}
+
+$('email-complete').onclick=()=>{const input=$('signin-email');input.value=input.value.trim();if(!input.reportValidity()||!input.value.trim())return message('Enter the same email address that received the link.');completeEmail(input.value.trim());};
+if(!demo){try{api=await(await import('./firebase-booking.js?v=20261207emailtap')).connectBooking(bookingConfig,updateBookingUser);api.watchClosedDates(dates=>{closedDates=dates;calendar();if(selectedDate&&dates.has(selectedDate)){slot=null;selectedDate='';if(step>0){show(0);message('This date is no longer available. Please choose another day.');}}else if(step===1&&selectedDate)times();},()=>{if(step===1)times();});resolveConnection();}catch{resolveConnection();message('Could not connect to booking. Please refresh and try again.');}}
 if(!demo&&api?.isEmailLink()){
  let savedSelection=null;try{savedSelection=bookingStorage.getItem('chaimsBookingSelection');}catch{}
  const saved=bookingSelection(location.href,savedSelection,today);if(saved){selectedDate=saved.date;slot={hour:saved.hour,label:String(saved.hour).padStart(2,'0')+':00'};}
  {
- show(2);emailMode(true);$('booking-fields').hidden=true;$('booking-account').hidden=true;$('details-title').textContent='Confirm your email.';$('wizard-actions').hidden=true;$('email-help').textContent='Enter the email address you used to request this link, then select Verify my email.';$('signin-choices').hidden=false;$('email-login').hidden=false;$('email-send').hidden=true;$('email-complete').hidden=false;
+ root.classList.add('email-link-active');$('email-login').insertBefore($('email-complete'),$('email-send'));show(2);emailMode(true);$('booking-fields').hidden=true;$('booking-account').hidden=true;$('details-title').textContent='Confirm your email.';$('wizard-actions').hidden=true;$('email-help').textContent='Enter the email address you used to request this link, then select Continue.';$('signin-choices').hidden=false;$('email-login').hidden=false;$('email-send').hidden=true;$('email-complete').hidden=false;
  let email='';try{email=bookingStorage.getItem('chaimsEmailForSignIn')||'';}catch{}
  if(email){$('signin-email').value=email;await completeEmail(email);}else {$('signin-email').focus({preventScroll:true});message('Enter the email address you used for this sign-in link.');}
  }
@@ -100,7 +143,7 @@ function bookingSent(id){
 
 
 
-setInterval(()=>{const button=$('email-send');if(!button||button.classList.contains('email-is-sending'))return;const remaining=Math.ceil((resendUntil-Date.now())/1000);if(remaining>0){button.disabled=true;button.textContent=t('Resend in '+remaining+'s');}else if(button.disabled){button.disabled=false;button.textContent=t('Send email');}},1000);
+setInterval(updateEmailButton,1000);
 
 
 const detailIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/></svg>';for(const heading of root.querySelectorAll('.form-tile h4,.booking-person h4')){heading.classList.add('form-heading');const icon=heading.textContent.includes('address')?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>':heading.textContent.includes('Contact')?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 18h4"/></svg>':detailIcon;heading.insertAdjacentHTML('afterbegin',icon);}

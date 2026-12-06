@@ -1,4 +1,4 @@
-import {emailReturnURL} from './email-return.mjs';
+import {emailReturnURL,matchingVerifiedEmail} from './email-return.mjs?v=20261207emailtap';
 import {normalisePhone} from './contact.mjs';
 import {vacationDates,affectedBookings,withTimeout,expiredVacation,vacationHours,blockedBooking,mergeClosure} from './vacation.mjs?v=20261029repeat';
 import {requireFreshAdmin} from './admin-session.mjs';
@@ -9,7 +9,7 @@ import {getFirestore,onSnapshot,collection,doc,getDoc,getDocs,getDocFromServer,g
 import {dateKey,belgiumTime,lockIds,availableStarts,validateParty,partyDuration,bookingDuration} from './schedule.mjs?v=20261205party';
 export async function connectBooking(config,onUser){
  const app=initializeApp(config.firebase);configureAttestation(app,config);
- const auth=getAuth(app),db=getFirestore(app);
+ const auth=getAuth(app),db=getFirestore(app),emailSignInLink=location.href;
  await auth.authStateReady();
  onUser(auth.currentUser);
  onAuthStateChanged(auth,onUser);
@@ -19,13 +19,13 @@ export async function connectBooking(config,onUser){
  verifyClient:bookingAttestation,
  watchClosedDates:(next,error)=>onSnapshot(collection(db,'closedDates'),snapshot=>next(new Set(snapshot.docs.filter(d=>!Array.isArray(d.data().hours)||d.data().fullDay).map(d=>d.id))),error),
  signIn:()=>{const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});return withTimeout(signInWithPopup(auth,provider),45000);},
- isEmailLink:()=>isSignInWithEmailLink(auth,location.href),
+ isEmailLink:()=>isSignInWithEmailLink(auth,emailSignInLink),
  sendEmailLink:async (email,selection)=>{
   await sendSignInLinkToEmail(auth,email,{url:emailReturnURL(location.href,selection),handleCodeInApp:true});
   try{localStorage.setItem('chaimsEmailForSignIn',email);}catch{}
  },
  completeEmailLink:async email=>{
-  const result=await signInWithEmailLink(auth,email,location.href);
+  const result=matchingVerifiedEmail(auth.currentUser,email)?{user:auth.currentUser}:await signInWithEmailLink(auth,email,emailSignInLink);
   try{localStorage.removeItem('chaimsEmailForSignIn');}catch{}
   history.replaceState(null,'',location.pathname+'?booking=1');
   return result;
