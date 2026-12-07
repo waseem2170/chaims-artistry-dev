@@ -98,3 +98,5 @@
 .booking-wizard [data-step="3"] #signin-intro{margin-top:28px}
 .booking-wizard [data-step="3"] #signin-choices{margin:20px 0 32px}
 .booking-wizard #wizard-next[hidden]{display:none}
+
+.booking-wizard #booking-review[hidden],.booking-wizard .booking-policy[hidden],.booking-wizard #booking-selected[hidden]{display:none!important}
