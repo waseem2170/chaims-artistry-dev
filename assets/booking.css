@@ -100,3 +100,9 @@
 .booking-wizard #wizard-next[hidden]{display:none}
 
 .booking-wizard #booking-review[hidden],.booking-wizard .booking-policy[hidden],.booking-wizard #booking-selected[hidden]{display:none!important}
+
+/* A quiet session action below the main booking controls. */
+.booking-wizard #booking-account.booking-session{display:flex;justify-content:flex-end;margin:6px 0 0;padding:0;border:0;background:none;box-shadow:none}
+.booking-wizard #booking-account.booking-session[hidden],.booking-security-note[hidden]{display:none!important}
+.booking-wizard #booking-account.booking-session #booking-signout{border:0;border-radius:0;background:none;padding:8px 2px;margin:0;min-height:36px;font-size:12px;line-height:20px;letter-spacing:0;color:#c7a9a0;text-decoration:underline;text-underline-offset:3px}
+.booking-wizard #booking-account.booking-session #booking-signout:hover{color:#efd1aa;background:none}
