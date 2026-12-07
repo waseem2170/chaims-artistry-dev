@@ -93,3 +93,8 @@
 .email-link-active #email-complete:not([hidden])+#email-send:not([hidden]){margin-top:12px;background:transparent;color:#efd1aa}
 #email-complete:disabled{opacity:.7;cursor:wait}
 #email-complete.email-is-sending:before{border-color:#30080e44;border-top-color:#30080e}
+
+/* Final-step sign-in has room to breathe beside the appointment review. */
+.booking-wizard [data-step="3"] #signin-intro{margin-top:28px}
+.booking-wizard [data-step="3"] #signin-choices{margin:20px 0 32px}
+.booking-wizard #wizard-next[hidden]{display:none}

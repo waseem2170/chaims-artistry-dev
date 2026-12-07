@@ -18,7 +18,7 @@ export async function connectBooking(config,onUser){
  const requireAdmin=async()=>{try{await requireFreshAdmin(auth.currentUser);}catch(e){await signOut(auth);throw e;}if(!await isAdmin())throw Error('Admin access is required. Please sign in with your authorised Google account.');};
  return {
  verifyClient:bookingAttestation,
- watchClosedDates:(next,error)=>onSnapshot(collection(db,'closedDates'),snapshot=>next(new Set(snapshot.docs.filter(d=>!Array.isArray(d.data().hours)||d.data().fullDay).map(d=>d.id))),error),
+ watchClosedDates:(next,error)=>onSnapshot(collection(db,'closedDates'),snapshot=>next(new Set(snapshot.docs.filter(d=>!Array.isArray(d.data().hours)||d.data().fullDay).map(d=>d.id)),new Map(snapshot.docs.map(d=>[d.id,d.data()]))),error),
  signIn:()=>{const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});return withTimeout(signInWithPopup(auth,provider),45000);},
  isEmailLink:()=>isSignInWithEmailLink(auth,emailSignInLink),
  sendEmailLink:async (email,selection)=>{

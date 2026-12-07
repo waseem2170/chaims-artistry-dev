@@ -702,3 +702,8 @@ html.intro-locked,html.intro-locked body{overflow:hidden;overscroll-behavior:non
 .editorial-hero .hero-makeup-wrap{overflow:hidden;contain:paint}
 .hero-bottom-swipe.swipe-visible img{opacity:1;transform:none;animation:bottom-swipe-arc 1.6s cubic-bezier(.16,.5,.3,1) backwards}
 .skip-intro .hero-bottom-swipe img{opacity:1!important;transform:none!important}
+
+/* Reveal each critical PNG only after decoding, rather than painting partial tiles. */
+.artwork-loading .intro-logo-image:not(.artwork-decoded),.artwork-loading .fixed-brand img:not(.artwork-decoded),.artwork-loading .hero-makeup-texture:not(.artwork-decoded),.artwork-loading .hero-bottom-swipe img:not(.artwork-decoded){visibility:hidden}
+.editorial-hero .hero-makeup-texture{animation:none!important;image-rendering:auto}
+.intro-logo-position{will-change:auto}
