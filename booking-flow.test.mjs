@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {validDraft} from './assets/booking-draft.mjs';
 import {closureHasStarts,unavailableDates} from './assets/calendar-closures.mjs';
 test('email return only restores an unexpired matching booking draft',()=>{
- const selection={date:'2026-12-20',hour:11},draft={...selection,version:1,savedAt:1000,people:[{makeup:'guest'}]};
+ const selection={date:'2026-12-20',hour:11},draft={...selection,version:1,savedAt:1000,fields:{name:'Customer',phone:'+32470123456',street:'Example Street 1',postcode:'2000',city:'Antwerp',country:'BE'},people:[{makeup:'guest'}]};
  assert.ok(validDraft(draft,selection,2000));
+ assert.equal(validDraft({...draft,fields:{...draft.fields,name:''}},selection,2000),false);
  assert.equal(validDraft(draft,{...selection,hour:12},2000),false);
  assert.equal(validDraft(draft,selection,1000+86400000),false);
  assert.equal(validDraft({...draft,people:[{makeup:'unknown'}]},selection,2000),false);
