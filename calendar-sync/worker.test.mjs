@@ -13,10 +13,10 @@ test('all-booking mode discovers unflagged bookings, moves locks, emails once, a
  const b={status:'confirmed',date:day,hour:9,startAt:start,durationMinutes:60,email:'test@example.test',name:'Test',address:'Test',people:[{name:'Test',makeup:'guest'}],reservationFee:2000};
  const docs=new Map();let revision=0;const save=(path,fields,merge=false)=>docs.set(base+path,{name:base+path,fields:merge?{...docs.get(base+path)?.fields,...fields}:fields,updateTime:String(++revision)});
  save('bookings/'+id,encodeFields(b));for(const k of lockIds(Date.parse(start),60))save('timeLocks/'+k,encodeFields({bookingId:id,hour:Number(k)}));
- let event={status:'confirmed',etag:'moved',start:{dateTime:moved},end:{dateTime:day+'T12:00:00.000Z'},extendedProperties:{private:{chaimsBookingId:id,chaimsProject:'p'}}};const mails=[];let personalEvents=[];const original=globalThis.fetch;
+ let event={status:'confirmed',etag:'moved',start:{dateTime:moved},end:{dateTime:day+'T12:00:00.000Z'},extendedProperties:{private:{chaimsBookingId:id,chaimsProject:'p'}}};const mails=[];let personalEvents=[],calendarFeedFails=false;const original=globalThis.fetch;
  globalThis.fetch=async(url,options={})=>{const u=String(url),body=options.body&&typeof options.body==='string'?JSON.parse(options.body):null;const ok=data=>new Response(JSON.stringify(data),{status:200});
  if(u.includes('oauth2.googleapis.com'))return ok({access_token:'fixture-token'});
- if(u.includes('www.googleapis.com/calendar/'))return ok(u.includes('/events?')?{items:personalEvents}:event);
+ if(u.includes('www.googleapis.com/calendar/')){if(calendarFeedFails&&u.includes('/events?'))return new Response('{}',{status:503});return ok(u.includes('/events?')?{items:personalEvents}:event);}
  if(u.includes('api.resend.com')){mails.push(body);return ok({id:'mail'});}
  if(u.endsWith(':runQuery')){const collection=body.structuredQuery.from[0].collectionId;return ok([...docs.values()].filter(d=>d.name.startsWith(base+collection+'/')&&(collection!=='calendarSyncOutbox'||d.fields.state.stringValue==='pending')).map(document=>({document})));}
  if(u.endsWith(':beginTransaction'))return ok({transaction:'transaction'});
@@ -55,5 +55,13 @@ test('all-booking mode discovers unflagged bookings, moves locks, emails once, a
  await run({...env,SYNC_BUSY_EVENTS:'true'});assert.equal(docs.get(base+'closedDates/'+tomorrow).updateTime,snapshotVersion,'unchanged calendar does not rewrite closures');
  personalEvents=[];await run({...env,SYNC_BUSY_EVENTS:'true'});
  assert.deepEqual(docs.get(base+'closedDates/'+tomorrow).fields.hours.arrayValue.values,[{integerValue:'9'}]);
+ const retryDay='2099-11-02',retryStart=retryDay+'T09:00:00.000Z',retryMoved=retryDay+'T12:00:00.000Z';
+ save('bookings/'+id,encodeFields({...b,date:retryDay,startAt:retryStart}));
+ event={status:'confirmed',etag:'after-import-failure',start:{dateTime:retryMoved},end:{dateTime:retryDay+'T13:00:00.000Z'},extendedProperties:{private:{chaimsBookingId:id,chaimsProject:'p'}}};
+ calendarFeedFails=true;const mailCount=mails.length;
+ await run({...env,SYNC_BUSY_EVENTS:'true'});
+ assert.equal(docs.get(base+'bookings/'+id).fields.startAt.timestampValue,retryMoved,'busy feed failure must not stop appointment rescheduling');
+ assert.equal(mails.length,mailCount+2,'customer and owner notifications still send');
+ assert.deepEqual(docs.get(base+'closedDates/'+tomorrow).fields.hours.arrayValue.values,[{integerValue:'9'}],'failed busy imports retain the previous blocks');
  }finally{globalThis.fetch=original;}
 });

@@ -10,7 +10,7 @@ export function planChange(booking,event,id,project,now=Date.now()){
  if(start===Date.parse(booking.startAt))return null;
  const local=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Brussels',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(start)).map(p=>[p.type,p.value]));
  const date=dateKey(new Date(start)),hour=Number(local.hour);
- if(date<=dateKey(new Date(now))||hour<9||hour>19||local.minute!=='00'||local.second!=='00'||start%1000)throw Error('Choose a future date and an hourly start from 09:00 to 19:00');
+ if(start<=now||hour<9||hour>19||local.minute!=='00'||local.second!=='00'||start%1000)throw Error('Choose a future time and an hourly start from 09:00 to 19:00');
  return {status:'confirmed',startAt:new Date(start).toISOString(),date,hour,oldLocks:lockIds(Date.parse(booking.startAt),bookingDuration(booking)),newLocks:lockIds(start,bookingDuration(booking))};
 }
 export async function processBooking(io,id,project,now){

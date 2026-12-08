@@ -132,3 +132,28 @@
 #booking-review .review-change-email:disabled{opacity:.5;cursor:wait}
 #booking-review .review-fee .review-value{font-size:21px;color:#efd1aa;line-height:1.2}
 @media(max-width:520px){.booking-wizard #booking-review{padding:6px 18px}#booking-review .review-row{grid-template-columns:76px minmax(0,1fr);gap:12px;padding:15px 0}#booking-review .review-value{font-size:14px}#booking-review .review-label{font-size:11px}}
+
+/* Submission covers the calendar; real work controls the state and completion. */
+.custom-booking{position:relative;isolation:isolate}
+.custom-booking .booking-wizard{transition:opacity .32s ease,filter .32s ease}
+.custom-booking.booking-working .booking-wizard{opacity:.12;filter:blur(3px);pointer-events:none;user-select:none}
+.booking-busy-cover{position:absolute;inset:0;z-index:40;padding:36px 22px;background:radial-gradient(ellipse at 50% 30%,#48131b88,#21060be8 65%);animation:booking-cover-in .3s ease both}
+.booking-busy-cover[hidden]{display:none}
+.booking-busy-card{position:sticky;top:calc(var(--header-height,100px) + 32px);max-width:460px;margin:40px auto;text-align:center;padding:32px 16px;outline:none}
+.booking-busy-mark{width:76px;height:76px;margin:0 auto 30px;color:#dfb58e}
+.booking-busy-mark svg{width:100%;height:100%;overflow:visible}
+.busy-orbit{stroke:currentColor;stroke-width:1;stroke-dasharray:92 90;transform-origin:center;animation:booking-orbit 3s linear infinite}
+.busy-star{fill:#efd1aa;animation:booking-glow 2.4s ease-in-out infinite}
+.booking-busy-card .eyebrow{font-size:10px;letter-spacing:.22em;color:#dfb58e}
+.custom-booking .booking-busy-card h3{font:400 clamp(29px,5vw,39px)/1.2 Georgia,serif;color:#f5e5d6;margin:18px 0}
+.booking-busy-card>p:not(.eyebrow){font-size:14px;line-height:1.75;color:#d9bfb5;max-width:340px;margin:0 auto}
+.booking-busy-line{display:block;position:relative;overflow:hidden;height:2px;width:150px;margin:30px auto 20px;background:#dfb58e22;border-radius:4px}
+.booking-busy-line:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,#efd1aa,transparent);animation:booking-sheen 1.8s ease-in-out infinite}
+.booking-busy-card>p.booking-busy-hint{font-size:12px;color:#bda29a}
+@keyframes booking-cover-in{from{opacity:0}to{opacity:1}}
+@keyframes booking-orbit{to{transform:rotate(360deg)}}
+@keyframes booking-glow{50%{opacity:.55;transform:scale(.92);transform-origin:center}}
+@keyframes booking-sheen{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.custom-booking .booking-wizard{transition:none}.booking-busy-cover,.busy-orbit,.busy-star,.booking-busy-line:after{animation:none}}
+
+.booking-busy-cover.is-leaving{animation:booking-cover-out .25s ease both;pointer-events:none}@keyframes booking-cover-out{to{opacity:0}}@media(prefers-reduced-motion:reduce){.booking-busy-cover.is-leaving{animation:none;opacity:0}}

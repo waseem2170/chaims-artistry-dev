@@ -38,6 +38,7 @@ export async function run(env){
  // Import busy periods independently of appointment rescheduling. Only complete
  // Calendar reads may replace the previous snapshot; API failures retain blocks.
  if(!testMode&&!expiryOnly&&env.SYNC_BUSY_EVENTS==='true'){
+  try{
   const from=dateKey(),until=dateKey(new Date(Date.now()+366*86400000));
   const desired=busyDays(await fetchBusyEvents(env.GOOGLE_CALENDAR_ID,calToken,from,until),env.FIREBASE_PROJECT_ID,from,until);
   const fingerprint=b64(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify({from,until,days:[...desired].sort(([a],[b])=>a.localeCompare(b))})))));
@@ -57,6 +58,7 @@ export async function run(env){
   }
   await request(base+'/calendarSyncHealth/busy',{method:'PATCH',body:JSON.stringify({fields:fields({updatedAt:new Date().toISOString(),through:until,days:desired.size,fingerprint})})});
   }
+  }catch{console.error('Busy calendar import failed; existing blocks retained and appointment sync continues');}
  }
  const cache=new Map();
  let cursorBefore=null,cursorAfter=null,changesThrough=null;
@@ -120,7 +122,7 @@ export async function run(env){
  await request(base+'/calendarSyncOutbox/'+id+'?currentDocument.updateTime='+encodeURIComponent(version)+'&updateMask.fieldPaths=state&updateMask.fieldPaths=sentAt',{method:'PATCH',body:JSON.stringify({fields:fields({state:'sent',sentAt:new Date().toISOString()})})});
  }
  let scanFailed=false;
- for(const id of ids){try{await deliver(id);const outcome=await processBooking(io,id,env.FIREBASE_PROJECT_ID,Date.now());console.info('Calendar sync booking '+id+': '+outcome);await deliver(id);}catch(error){scanFailed=true;console.error('Calendar sync failed for booking '+id);await io.report(id,'Sync failed; check credentials and retry. No automatic cancellation was inferred.');}}
+ for(const id of ids){try{await deliver(id);const outcome=await processBooking(io,id,env.FIREBASE_PROJECT_ID,Date.now());console.info('Calendar sync booking '+id+': '+outcome);if(outcome==='conflict')scanFailed=true;await deliver(id);}catch(error){scanFailed=true;console.error('Calendar sync failed for booking '+id);await io.report(id,'Sync failed; check credentials and retry. No automatic cancellation was inferred.');}}
  if(expiryOnly){
   const checkpoint=await read('calendarSyncHealth/holdExpiry');
   const result=await request(base+':runQuery',{method:'POST',body:JSON.stringify({structuredQuery:holdQuery(Date.now(),checkpoint?.data)})});
