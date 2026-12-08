@@ -157,3 +157,14 @@
 @media(prefers-reduced-motion:reduce){.custom-booking .booking-wizard{transition:none}.booking-busy-cover,.busy-orbit,.busy-star,.booking-busy-line:after{animation:none}}
 
 .booking-busy-cover.is-leaving{animation:booking-cover-out .25s ease both;pointer-events:none}@keyframes booking-cover-out{to{opacity:0}}@media(prefers-reduced-motion:reduce){.booking-busy-cover.is-leaving{animation:none;opacity:0}}
+
+/* Let the calendar contract to the loading content, then restore its next view. */
+.custom-booking{transition:height .4s cubic-bezier(.22,.7,.25,1);overflow:clip}
+.custom-booking.booking-working .booking-wizard{position:absolute;inset:0;opacity:0;filter:none}
+.booking-busy-cover{position:relative;inset:auto;padding:20px 12px;background:none}
+.booking-busy-card{position:static;max-width:460px;margin:0 auto;padding:24px 12px}
+.booking-busy-mark{width:64px;height:64px;margin-bottom:22px}
+.custom-booking .booking-busy-card h3{margin:0;font-size:clamp(28px,5vw,36px)}
+.booking-busy-line{margin:26px auto 18px}
+.booking-busy-cover.is-leaving{position:absolute;inset:0}
+@media(prefers-reduced-motion:reduce){.custom-booking{transition:none}}
