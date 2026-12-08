@@ -102,7 +102,20 @@
 .booking-wizard #booking-review[hidden],.booking-wizard .booking-policy[hidden],.booking-wizard #booking-selected[hidden]{display:none!important}
 
 /* A quiet session action below the main booking controls. */
-.booking-wizard #booking-account.booking-session{display:flex;justify-content:flex-end;margin:6px 0 0;padding:0;border:0;background:none;box-shadow:none}
+/* Compact account control stays beside progress, outside the form. */
+.booking-wizard .wizard-top{display:flex;align-items:center;gap:12px;position:relative;overflow:visible}
+.booking-wizard .wizard-top .eyebrow{flex:1;min-width:0}
+.booking-wizard #wizard-progress{white-space:nowrap;flex-shrink:0}
+.booking-wizard #booking-account.booking-session{display:block;position:relative;flex:0 0 42px;width:42px;padding:0;margin:0;border:0;background:none;box-shadow:none;z-index:10}
 .booking-wizard #booking-account.booking-session[hidden],.booking-security-note[hidden]{display:none!important}
-.booking-wizard #booking-account.booking-session #booking-signout{border:0;border-radius:0;background:none;padding:8px 2px;margin:0;min-height:36px;font-size:12px;line-height:20px;letter-spacing:0;color:#c7a9a0;text-decoration:underline;text-underline-offset:3px}
-.booking-wizard #booking-account.booking-session #booking-signout:hover{color:#efd1aa;background:none}
+.booking-session>summary{list-style:none;display:grid;place-items:center;width:42px;height:42px;border:1px solid #dfb58e88;border-radius:50%;background:#dfb58e15;color:#efd1aa;font:500 13px 'DM Sans',Arial,sans-serif;letter-spacing:.04em;cursor:pointer}
+.booking-session>summary::-webkit-details-marker{display:none}
+.booking-session>summary:hover,.booking-session[open]>summary{background:#dfb58e25;border-color:#dfb58e}
+.booking-session>summary:focus-visible{outline:2px solid #efd1aa;outline-offset:3px}
+.booking-wizard #booking-account .booking-account-menu{position:absolute;right:0;top:52px;width:min(280px,70vw);box-sizing:border-box;padding:18px;background:#310c13;border:1px solid #dfb58e55;border-radius:16px;box-shadow:0 16px 40px #0006;text-align:left}
+.booking-account-menu .account-caption{display:block;color:#c7a9a0;font-size:11px;letter-spacing:.06em;margin-bottom:7px}
+.booking-account-menu #booking-identity{display:block;overflow-wrap:anywhere;color:#f7ece3;font-size:13px;line-height:1.6}
+.booking-wizard #booking-account.booking-session #booking-signout{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-top:1px solid #dfb58e33;border-radius:0;background:none;padding:14px 0 0;margin:13px 0 0;min-height:44px;font-size:13px;letter-spacing:0;color:#efd1aa;text-decoration:none}
+.booking-wizard #booking-account.booking-session #booking-signout:hover{color:#fff;background:none}
+.booking-privacy-note a,.booking-security-note a{text-underline-offset:3px;color:#dfb58e}
+@media(max-width:520px){.booking-wizard .wizard-top{gap:9px}.booking-wizard .wizard-top .eyebrow{font-size:10px;letter-spacing:.15em}}

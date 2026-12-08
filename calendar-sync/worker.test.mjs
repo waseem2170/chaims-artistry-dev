@@ -28,9 +28,9 @@ test('all-booking mode discovers unflagged bookings, moves locks, emails once, a
  return docs.has(base+path)?ok(docs.get(base+path)):new Response('{}',{status:404});
  };
  const env={SYNC_ENABLED:'true',SYNC_MODE:'bookings',FIREBASE_PROJECT_ID:'p',FIRESTORE_SYNC_SERVICE_ACCOUNT:secret,GOOGLE_CALENDAR_SERVICE_ACCOUNT:secret,GOOGLE_CALENDAR_ID:'cal',RESEND_API_KEY:'fixture',FROM_EMAIL:'test@example.test',ADMIN_EMAIL:'admin@example.test',SITE_URL:'https://example.test'};
- try{await run(env);assert.equal(docs.get(base+'bookings/'+id).fields.hour.integerValue,'12');assert.equal(mails.length,1);assert.match(mails[0].subject,/rescheduled/);assert.equal(docs.get(base+'calendarSyncOutbox/'+id).fields.state.stringValue,'sent');for(const k of lockIds(Date.parse(start),60))assert.ok(!docs.has(base+'timeLocks/'+k));for(const k of lockIds(Date.parse(moved),60))assert.equal(docs.get(base+'timeLocks/'+k).fields.bookingId.stringValue,id);
- await run(env);assert.equal(mails.length,1,'unchanged schedules do not resend');
- event={status:'cancelled',etag:'deleted'};await run(env);assert.equal(docs.get(base+'bookings/'+id).fields.status.stringValue,'declined');assert.equal(mails.length,2);assert.match(mails[1].subject,/cancelled/);for(const k of lockIds(Date.parse(moved),60))assert.ok(!docs.has(base+'timeLocks/'+k));await run(env);assert.equal(mails.length,2);
+ try{await run(env);assert.equal(docs.get(base+'bookings/'+id).fields.hour.integerValue,'12');assert.equal(mails.length,2);assert.match(mails[0].subject,/rescheduled/);assert.equal(docs.get(base+'calendarSyncOutbox/'+id).fields.state.stringValue,'sent');for(const k of lockIds(Date.parse(start),60))assert.ok(!docs.has(base+'timeLocks/'+k));for(const k of lockIds(Date.parse(moved),60))assert.equal(docs.get(base+'timeLocks/'+k).fields.bookingId.stringValue,id);
+ await run(env);assert.equal(mails.length,2,'unchanged schedules do not resend');
+ event={status:'cancelled',etag:'deleted'};await run(env);assert.equal(docs.get(base+'bookings/'+id).fields.status.stringValue,'declined');assert.equal(mails.length,4);assert.match(mails[2].subject,/cancelled/);for(const k of lockIds(Date.parse(moved),60))assert.ok(!docs.has(base+'timeLocks/'+k));await run(env);assert.equal(mails.length,4);
 
  const unpaidId='unpaid';const unpaid={...b,status:'pending_payment',createdAt:new Date(Date.now()-49*3600000).toISOString()};
  save('bookings/'+unpaidId,encodeFields(unpaid));const held=lockIds(Date.parse(start),60);
@@ -41,8 +41,8 @@ test('all-booking mode discovers unflagged bookings, moves locks, emails once, a
  assert.equal(docs.get(base+'bookings/'+unpaidId).fields.cancellationReason.stringValue,'unpaid_hold_expired');
  assert.ok(!docs.has(base+'timeLocks/'+held[0]));
  assert.equal(docs.get(base+'timeLocks/'+held[1]).fields.bookingId.stringValue,'another-booking');
- assert.equal(mails.length,3);assert.match(mails[2].subject,/hold has expired/);assert.match(mails[2].text,/48-hour/);
- await run({...env,EXPIRE_UNPAID_HOLDS:'true',SYNC_TASK:'expire'});assert.equal(mails.length,3,'expiry never sends twice');
+ assert.equal(mails.length,5);assert.match(mails[4].subject,/hold has expired/);assert.match(mails[4].text,/48-hour/);
+ await run({...env,EXPIRE_UNPAID_HOLDS:'true',SYNC_TASK:'expire'});assert.equal(mails.length,5,'expiry never sends twice');
  save('bookings/recent',encodeFields({...unpaid,createdAt:new Date().toISOString()}));
  await run({...env,EXPIRE_UNPAID_HOLDS:'true',SYNC_TASK:'expire'});assert.equal(docs.get(base+'bookings/recent').fields.status.stringValue,'pending_payment');
  const tomorrow=new Date(Date.now()+2*86400000).toISOString().slice(0,10);

@@ -40,3 +40,9 @@ Run local checks with `node --test calendar-sync/*.test.mjs *.test.mjs email-wor
 Reference: https://firebase.google.com/docs/firestore/security/iam
 
 Busy availability must be enabled in the deployed Worker using `SYNC_BUSY_EVENTS=true` with `SYNC_MODE=bookings`. Use the connected CHAIMS Appointments calendar. A complete Calendar snapshot is required before replacing blocks; failed reads retain existing blocks.
+
+## December 2026 notification updates
+
+Appointment sync now runs every minute, including minutes when unpaid holds are checked separately. A complete Calendar `updatedMin` feed prioritises recently changed owned events before the rolling 20-booking scan. The feed overlaps the previous successful checkpoint by two minutes; the rolling scan remains a fallback, including cancelled events whose ownership metadata is absent. This is polling, not an instant push notification: normally detection is on the next minute, followed by provider/inbox delivery. Conflicts still require manual resolution and do not send a false success email.
+
+New Calendar changes create version-2 outbox records. Customer and owner notifications use distinct stable idempotency keys and persist each provider acceptance separately. Owner delivery retries do not resend accepted customer mail. Legacy pending notifications retain their original payload/key. A successful provider response is acceptance, not proof of inbox delivery; retries still stop for review after 23 hours. No new secrets or permissions are required.

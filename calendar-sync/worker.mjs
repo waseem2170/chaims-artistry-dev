@@ -1,10 +1,12 @@
+import {recentBookingChanges,scheduledTasks} from './changes.mjs';
+import {deliverNotifications} from './notifications.mjs';
 import {busyDays,mergeBusy,fetchBusyEvents,BUSY_SOURCE} from './busy.mjs';
 import {dateKey} from '../assets/schedule.mjs';
 import {blockedBooking} from '../assets/vacation.mjs';
 import {expiredHold,holdQuery,holdCursor,expiryLocks} from './hold-expiry.mjs';
 import {bookingQuery,pendingQuery,nextCursor} from './discovery.mjs';
 import {processBooking} from './core.mjs';
-import {calendarEvents,bookingEmail,customerCalendarFile} from '../email-worker/worker.mjs';
+import {calendarEvents} from '../email-worker/worker.mjs';
 const enc=new TextEncoder();
 const b64=b=>btoa(String.fromCharCode(...b)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
 async function token(json,scope){const key=JSON.parse(json),iat=Math.floor(Date.now()/1000),head=b64(enc.encode(JSON.stringify({alg:'RS256',typ:'JWT'}))),body=b64(enc.encode(JSON.stringify({iss:key.client_email,scope,aud:'https://oauth2.googleapis.com/token',iat,exp:iat+3600}))),pem=key.private_key.replace(/-----[^-]+-----|\s/g,'');const imported=await crypto.subtle.importKey('pkcs8',Uint8Array.from(atob(pem),c=>c.charCodeAt(0)),{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['sign']);const sig=b64(new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',imported,enc.encode(head+'.'+body))));const r=await fetch('https://oauth2.googleapis.com/token',{method:'POST',body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion:head+'.'+body+'.'+sig})});if(!r.ok)throw Error('Credential rejected');return (await r.json()).access_token;}
@@ -57,13 +59,18 @@ export async function run(env){
   }
  }
  const cache=new Map();
- let cursorBefore=null,cursorAfter=null;
+ let cursorBefore=null,cursorAfter=null,changesThrough=null;
  if(!testMode&&!expiryOnly){
   const checkpoint=await read('calendarSyncHealth/scan');cursorBefore=checkpoint?.data||null;
   const result=await request(base+':runQuery',{method:'POST',body:JSON.stringify({structuredQuery:bookingQuery(Date.now(),cursorBefore)})});
   const docs=result.filter(x=>x.document).map(x=>x.document);cursorAfter=nextCursor(docs);
   ids.length=0;
   for(const d of docs){const id=d.name.split('/').at(-1),data=Object.fromEntries(Object.entries(d.fields||{}).map(([k,v])=>[k,decode(v)]));if(data.status==='confirmed'){ids.push(id);cache.set(id,{data,version:d.updateTime});}}
+  try{
+   const checkpoint=await read('calendarSyncHealth/changes'),through=new Date().toISOString();
+   const changed=await recentBookingChanges(env.GOOGLE_CALENDAR_ID,calToken,env.FIREBASE_PROJECT_ID,checkpoint?.data.through);
+   ids.unshift(...changed.filter(id=>!ids.includes(id)));changesThrough=through;
+  }catch{console.error('Recent-change feed unavailable; rolling booking scan retained');}
   const pending=await request(base+':runQuery',{method:'POST',body:JSON.stringify({structuredQuery:pendingQuery()})});
   for(const item of pending){const id=item.document?.name.split('/').at(-1);if(id&&!ids.includes(id))ids.push(id);}
  }
@@ -82,7 +89,7 @@ export async function run(env){
  const writes=[{update:{name:name('bookings/'+id),fields:f},updateMask:{fieldPaths:[...Object.keys(update),'startAt']}}];
  for(const k of plan.oldLocks)if(!plan.newLocks.includes(k)&&docs.get(name('timeLocks/'+k))?.bookingId===id)writes.push({delete:name('timeLocks/'+k)});
  for(const k of plan.newLocks)writes.push({update:{name:name('timeLocks/'+k),fields:fields({bookingId:id,hour:Number(k)})}});
- writes.push({update:{name:name('calendarSyncOutbox/'+id),fields:fields({state:'pending',kind:plan.status==='declined'?'declined':'reschedule',key:crypto.randomUUID(),createdAt:new Date().toISOString(),snapshot:JSON.stringify({...current,...update,startAt:plan.startAt})})}});
+ writes.push({update:{name:name('calendarSyncOutbox/'+id),fields:fields({notificationVersion:2,previousStartAt:current.startAt,state:'pending',kind:plan.status==='declined'?'declined':'reschedule',key:crypto.randomUUID(),createdAt:new Date().toISOString(),snapshot:JSON.stringify({...current,...update,startAt:plan.startAt})})}});
  await request(base+':commit',{method:'POST',body:JSON.stringify({transaction,writes})});cache.delete(id);
  }catch(e){await request(base+':rollback',{method:'POST',body:JSON.stringify({transaction})}).catch(()=>{});throw e;}
  }
@@ -102,12 +109,18 @@ export async function run(env){
  }catch(e){await request(base+':rollback',{method:'POST',body:JSON.stringify({transaction})}).catch(()=>{});throw e;}
  }
  async function deliver(id){const out=await read('calendarSyncOutbox/'+id);if(!out||out.data.state!=='pending')return;const b=await io.readBooking(id);if(!b)return;const o=out.data;if(Date.now()-Date.parse(o.createdAt)>23*3600000){await io.report(id,'Email retry window expired; review delivery before retrying');await request(base+'/calendarSyncOutbox/'+id+'?currentDocument.updateTime='+encodeURIComponent(out.version)+'&updateMask.fieldPaths=state',{method:'PATCH',body:JSON.stringify({fields:fields({state:'review'})})});return;}
- const snapshot=o.snapshot?JSON.parse(o.snapshot):b;if(snapshot.email!==b.email)throw Error('Booking email changed; review pending delivery');const moved=o.kind==='reschedule';const content=bookingEmail(o.kind,{...snapshot,rescheduleMessage:'Your appointment has been rescheduled. Your updated date and time are shown below. Please reply if this time does not work for you.'},id,env);
- const attachments=moved?[{filename:'CHAIMS-appointment.ics',content:btoa(String.fromCharCode(...enc.encode(customerCalendarFile(snapshot,id)))),content_type:'text/calendar'}]:[];
- const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'calendar-sync-'+o.key},body:JSON.stringify({from:env.FROM_EMAIL,to:[b.email],reply_to:env.ADMIN_EMAIL,subject:moved?'CHAIMS · Your appointment has been rescheduled':o.kind==='expired'?'CHAIMS · Your reservation hold has expired':'CHAIMS · Oops… your appointment has been cancelled',...content,attachments})});if(!r.ok)throw Error('Email delivery failed');
- await request(base+'/calendarSyncOutbox/'+id+'?currentDocument.updateTime='+encodeURIComponent(out.version)+'&updateMask.fieldPaths=state',{method:'PATCH',body:JSON.stringify({fields:fields({state:'sent'})})});
+ let version=out.version;
+ await deliverNotifications(o,b,id,env,async(key,payload)=>{
+  const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify(payload)});
+  if(!r.ok)throw Error('Email provider rejected delivery');
+ },async(field)=>{
+  const saved=await request(base+'/calendarSyncOutbox/'+id+'?currentDocument.updateTime='+encodeURIComponent(version)+'&updateMask.fieldPaths='+field,{method:'PATCH',body:JSON.stringify({fields:fields({[field]:new Date().toISOString()})})});
+  version=saved.updateTime;
+ });
+ await request(base+'/calendarSyncOutbox/'+id+'?currentDocument.updateTime='+encodeURIComponent(version)+'&updateMask.fieldPaths=state&updateMask.fieldPaths=sentAt',{method:'PATCH',body:JSON.stringify({fields:fields({state:'sent',sentAt:new Date().toISOString()})})});
  }
- for(const id of ids){try{await deliver(id);const outcome=await processBooking(io,id,env.FIREBASE_PROJECT_ID,Date.now());console.info('Calendar sync booking '+id+': '+outcome);await deliver(id);}catch(error){console.error('Calendar sync failed for booking '+id);await io.report(id,'Sync failed; check credentials and retry. No automatic cancellation was inferred.');}}
+ let scanFailed=false;
+ for(const id of ids){try{await deliver(id);const outcome=await processBooking(io,id,env.FIREBASE_PROJECT_ID,Date.now());console.info('Calendar sync booking '+id+': '+outcome);await deliver(id);}catch(error){scanFailed=true;console.error('Calendar sync failed for booking '+id);await io.report(id,'Sync failed; check credentials and retry. No automatic cancellation was inferred.');}}
  if(expiryOnly){
   const checkpoint=await read('calendarSyncHealth/holdExpiry');
   const result=await request(base+':runQuery',{method:'POST',body:JSON.stringify({structuredQuery:holdQuery(Date.now(),checkpoint?.data)})});
@@ -115,6 +128,7 @@ export async function run(env){
   for(const d of docs){const id=d.name.split('/').at(-1);try{if(await expire(id))await deliver(id);}catch{await io.report(id,'Unpaid hold expiry failed; retry on next scan.');}}
   await request(base+'/calendarSyncHealth/holdExpiry',{method:'PATCH',body:JSON.stringify({fields:fields(holdCursor(docs))})});
  }
+ if(changesThrough&&!scanFailed)await request(base+'/calendarSyncHealth/changes',{method:'PATCH',body:JSON.stringify({fields:fields({through:changesThrough})})});
  if(cursorAfter&&(cursorAfter.name!==(cursorBefore?.name||'')||cursorAfter.startAt!==(cursorBefore?.startAt||'')))await request(base+'/calendarSyncHealth/scan',{method:'PATCH',body:JSON.stringify({fields:fields(cursorAfter)})});
 }
-export default {fetch:()=>new Response('Not found',{status:404}),scheduled:(controller,env,ctx)=>ctx.waitUntil(run({...env,SYNC_TASK:Math.floor(controller.scheduledTime/60000)%5===0?'expire':'sync'}))};
+export default {fetch:()=>new Response('Not found',{status:404}),scheduled:(controller,env,ctx)=>{for(const task of scheduledTasks(controller.scheduledTime)){if(task==='expire'&&env.EXPIRE_UNPAID_HOLDS!=='true')continue;ctx.waitUntil(run({...env,SYNC_TASK:task}));}}};

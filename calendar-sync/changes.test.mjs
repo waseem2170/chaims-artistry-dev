@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {recentBookingChanges,scheduledTasks} from './changes.mjs';
+const event=id=>({extendedProperties:{private:{chaimsProject:'project',chaimsBookingId:id}}});
+test('recent changes paginate, deduplicate and ignore personal events',async()=>{const urls=[];const ids=await recentBookingChanges('calendar','token','project','2026-12-08T10:00:00Z',Date.parse('2026-12-08T10:01:00Z'),async(url)=>{urls.push(new URL(url));return {ok:true,json:async()=>urls.length===1?{items:[event('a'),{}],nextPageToken:'next'}:{items:[event('a'),event('b'),event('invalid/id')]}};});assert.deepEqual(ids,['a','b']);assert.equal(urls[0].searchParams.get('updatedMin'),'2026-12-08T09:58:00.000Z');assert.equal(urls[1].searchParams.get('pageToken'),'next');assert.equal(urls[0].searchParams.get('showDeleted'),'true');});
+test('partial calendar responses fail instead of advancing the checkpoint',async()=>{await assert.rejects(recentBookingChanges('calendar','token','project',null,Date.now(),async()=>({ok:false})),/unavailable/);});
+test('appointment sync runs even on the fifth minute',()=>{assert.deepEqual(scheduledTasks(5*60000),['sync','expire']);assert.deepEqual(scheduledTasks(6*60000),['sync']);});
