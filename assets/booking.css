@@ -119,3 +119,16 @@
 .booking-wizard #booking-account.booking-session #booking-signout:hover{color:#fff;background:none}
 .booking-privacy-note a,.booking-security-note a{text-underline-offset:3px;color:#dfb58e}
 @media(max-width:520px){.booking-wizard .wizard-top{gap:9px}.booking-wizard .wizard-top .eyebrow{font-size:10px;letter-spacing:.15em}}
+
+/* Compact, labelled appointment summary. */
+.booking-wizard #booking-review{padding:10px 24px;margin:20px 0;border-radius:18px}
+#booking-review .review-row{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;padding:17px 0;border-bottom:1px solid #dfb58e1c;align-items:start}
+#booking-review .review-row:last-child{border:0}
+#booking-review .review-label{font-size:12px;line-height:1.6;color:#c7a9a0}
+#booking-review .review-value{min-width:0;font-size:15px;line-height:1.55;color:#f5e5d6;overflow-wrap:anywhere}
+#booking-review .review-value small{display:block;color:#c7a9a0;font-size:12px;margin-top:3px}
+#booking-review .review-change-email{display:block;appearance:none;border:0;border-radius:0;padding:4px 0;margin:3px 0 0;background:none;color:#dfb58e;font:inherit;font-size:12px;line-height:1.5;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:32px}
+#booking-review .review-change-email:hover{color:#fff}
+#booking-review .review-change-email:disabled{opacity:.5;cursor:wait}
+#booking-review .review-fee .review-value{font-size:21px;color:#efd1aa;line-height:1.2}
+@media(max-width:520px){.booking-wizard #booking-review{padding:6px 18px}#booking-review .review-row{grid-template-columns:76px minmax(0,1fr);gap:12px;padding:15px 0}#booking-review .review-value{font-size:14px}#booking-review .review-label{font-size:11px}}
