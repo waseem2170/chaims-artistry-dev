@@ -707,3 +707,13 @@ html.intro-locked,html.intro-locked body{overflow:hidden;overscroll-behavior:non
 .artwork-loading .intro-logo-image:not(.artwork-decoded),.artwork-loading .fixed-brand img:not(.artwork-decoded),.artwork-loading .hero-makeup-texture:not(.artwork-decoded),.artwork-loading .hero-bottom-swipe img:not(.artwork-decoded){visibility:hidden}
 .editorial-hero .hero-makeup-texture{animation:none!important;image-rendering:auto}
 .intro-logo-position{will-change:auto}
+
+/* The intro remains opaque until visual assets are ready, including on Skip. */
+html.page-loading,html.page-loading body{overflow:hidden;overscroll-behavior:none}
+.page-loading .signature-intro.logo-intro{display:block!important;background:#150406;animation-play-state:paused!important}
+.page-loading .intro-shutter,.page-loading .intro-logo-position{animation-play-state:paused!important}
+.page-loading .intro-logo-image{animation:none!important;clip-path:none!important;opacity:1!important;transform:none!important}
+.page-loading :is(#main,footer,.hero-nav,.fixed-brand,.mobile-menu-root){visibility:hidden!important}
+.page-loading #main *,.page-loading #main *::before,.page-loading #main *::after,.page-loading .hero-nav,.page-loading .fixed-brand,.page-loading .mobile-menu-root{animation-play-state:paused!important}
+.intro-load-status{position:absolute;left:24px;right:24px;bottom:45px;text-align:center;color:#dfb58e;font:400 12px/1.6 'DM Sans',Arial,sans-serif;letter-spacing:.04em}
+.artwork-unavailable{visibility:hidden!important}

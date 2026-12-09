@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {requestTime,requestAge} from './assets/admin-time.mjs';
+const now=Date.parse('2026-12-09T12:00:00Z');
+test('request times accept Firestore timestamps, strings and milliseconds without guessing missing dates',()=>{assert.equal(requestTime({toMillis:()=>now}),now);assert.equal(requestTime({seconds:now/1000}),now);assert.equal(requestTime(new Date(now).toISOString()),now);assert.equal(requestTime(now),now);assert.equal(requestTime(null),null);assert.equal(requestTime('invalid'),null);assert.equal(requestTime({seconds:0}),0);});
+test('request age crosses minute, hour and day boundaries and tolerates clock skew',()=>{assert.equal(requestAge(now-59000,now),'now');assert.match(requestAge(now-5*60000,now),/5 min.*ago/);assert.match(requestAge(now-15*60000,now),/15 min.*ago/);assert.match(requestAge(now-2*86400000,now),/2 days ago/);assert.equal(requestAge(now+10000,now),'now');assert.equal(requestAge(null,now),'New request');});

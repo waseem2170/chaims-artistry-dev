@@ -109,6 +109,7 @@ updatePrepProgress();
 // Remove the finished fullscreen intro from painting and hit testing entirely.
 const signatureIntro = document.querySelector('.signature-intro');
 if(document.documentElement.classList.contains('skip-intro')){signatureIntro?.remove();document.body.classList.add('intro-complete');}
+else if(reducedMotion.matches)window.pageVisualsReady.then(()=>{signatureIntro?.remove();document.documentElement.classList.remove('intro-locked');document.body.classList.add('intro-complete');});
 signatureIntro?.addEventListener('animationend', event => {
   if (event.target === signatureIntro && ['signature-exit', 'logo-intro-finish'].includes(event.animationName)) {
     signatureIntro.remove();
@@ -192,8 +193,9 @@ document.querySelectorAll('a[href="#appointments"]').forEach(link => {
 });
 
 // Speed up the same animation timeline: no jump or alternate exit transition.
-document.querySelector('.intro-skip')?.addEventListener('click', event => {
+document.querySelector('.intro-skip')?.addEventListener('click', async event => {
   event.currentTarget.disabled = true;
+  await window.pageVisualsReady;
   document.getAnimations().forEach(animation => {
     const target = animation.effect?.target;
     const timing = animation.effect?.getTiming();

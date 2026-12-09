@@ -168,3 +168,5 @@
 .booking-busy-line{margin:26px auto 18px}
 .booking-busy-cover.is-leaving{position:absolute;inset:0}
 @media(prefers-reduced-motion:reduce){.custom-booking{transition:none}}
+
+.booking-wizard>.booking-message{margin:0 0 22px}.booking-wizard>.booking-message[hidden]{display:none!important}
