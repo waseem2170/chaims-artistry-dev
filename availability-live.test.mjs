@@ -16,8 +16,3 @@ test('month stream waits for both sources and immediately reflects new occupied 
  listeners[1].next({docs:[]});assert.equal(availableStarts(date,emitted.at(-1).occupied,now,60).length,11);
  stop();assert.deepEqual(stopped,[0,1]);
 });
-test('sent sound is silent until a user gesture and tolerates unavailable audio',async()=>{
- const {createSentSound}=await import('./assets/sent-sound.mjs');let contexts=0,tones=0;
- class Audio{constructor(){contexts++;this.state='running';this.currentTime=0;}createGain(){return {connect(){},gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}}};}createOscillator(){tones++;return {frequency:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){},start(){},stop(){}};}}
- const sound=createSentSound(Audio);sound.play();assert.equal(contexts,0);sound.unlock();sound.play();assert.equal(contexts,1);assert.equal(tones,1);createSentSound(null).unlock();
-});

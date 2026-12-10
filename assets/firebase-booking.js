@@ -3,7 +3,7 @@ import {emailReturnURL,matchingVerifiedEmail} from './email-return.mjs?v=2026120
 import {normalisePhone} from './contact.mjs';
 import {vacationDates,affectedBookings,withTimeout,expiredVacation,vacationHours,blockedBooking,mergeClosure} from './vacation.mjs?v=20261029repeat';
 import {requireFreshAdmin} from './admin-session.mjs';
-import {configureAttestation,bookingAttestation} from './firebase-attestation.js?v=20261207attested';
+import {configureAttestation,bookingAttestation} from './firebase-attestation.js?v=20261210recovery';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js';
 import {getFirestore,onSnapshot,collection,doc,getDoc,getDocs,getDocFromServer,getDocsFromServer,writeBatch,updateDoc,arrayUnion,query,where,runTransaction,serverTimestamp,Timestamp} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
@@ -27,14 +27,17 @@ export async function connectBooking(config,onUser){
   return ()=>{close();locks();};
  },
  watchClosedDates:(next,error)=>onSnapshot(collection(db,'closedDates'),snapshot=>next(new Set(snapshot.docs.filter(d=>!Array.isArray(d.data().hours)||d.data().fullDay).map(d=>d.id)),new Map(snapshot.docs.map(d=>[d.id,d.data()]))),error),
- signIn:()=>{const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});return withTimeout(signInWithPopup(auth,provider),45000);},
+ signIn:()=>{const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});return signInWithPopup(auth,provider);},
  isEmailLink:()=>isSignInWithEmailLink(auth,emailSignInLink),
+ verifiedEmail:()=>auth.currentUser?.emailVerified?auth.currentUser.email:'',
  sendEmailLink:async (email,selection)=>{
   await withAuthAttestation(()=>sendSignInLinkToEmail(auth,email,{url:emailReturnURL(location.href,selection),handleCodeInApp:true}),bookingAttestation);
   try{localStorage.setItem('chaimsEmailForSignIn',email);}catch{}
  },
  completeEmailLink:async email=>{
-  const result=matchingVerifiedEmail(auth.currentUser,email)?{user:auth.currentUser}:await withAuthAttestation(()=>signInWithEmailLink(auth,email,emailSignInLink),bookingAttestation);
+  let result;
+  try{result=matchingVerifiedEmail(auth.currentUser,email)?{user:auth.currentUser}:await withAuthAttestation(()=>signInWithEmailLink(auth,email,emailSignInLink),bookingAttestation);}
+  catch(error){if(matchingVerifiedEmail(auth.currentUser,email))result={user:auth.currentUser};else throw error;}
   try{localStorage.removeItem('chaimsEmailForSignIn');}catch{}
   history.replaceState(null,'',location.pathname+'?booking=1');
   return result;
@@ -50,7 +53,7 @@ export async function connectBooking(config,onUser){
  book:async input=>{
   const u=auth.currentUser;if(!u)throw Error('Please sign in with Google or an email link.');
   await bookingAttestation();
-  await u.getIdToken(true);
+  await withAuthAttestation(()=>u.getIdToken(true),bookingAttestation);
   if(!u.emailVerified)throw Error('Please verify your email using the sign-in link first.');
   if(typeof input.name!=='string'||!input.name.trim()||input.name.trim().length>100)throw Error('Please enter your name.');
   input.phone=normalisePhone(input.phone);

@@ -712,14 +712,14 @@ html.intro-locked,html.intro-locked body{overflow:hidden;overscroll-behavior:non
 html.page-loading,html.page-loading body{overflow:hidden;overscroll-behavior:none}
 .page-loading .signature-intro.logo-intro{display:block!important;background:#150406;animation-play-state:paused!important}
 .page-loading .intro-shutter,.page-loading .intro-logo-position{animation-play-state:paused!important}
-.page-loading .intro-logo-image{animation:none!important;clip-path:none!important;opacity:1!important;transform:none!important}
+.intro-logo-image:not(.artwork-decoded){animation:none!important}
+.intro-logo-image.artwork-decoded{animation:logo-reveal 1.1s cubic-bezier(.25,.6,.3,1) .15s both}
 .page-loading :is(#main,footer,.hero-nav,.fixed-brand,.mobile-menu-root){visibility:hidden!important}
 .page-loading #main *,.page-loading #main *::before,.page-loading #main *::after,.page-loading .hero-nav,.page-loading .fixed-brand,.page-loading .mobile-menu-root{animation-play-state:paused!important}
 .intro-load-status{position:absolute;left:24px;right:24px;bottom:45px;text-align:center;color:#dfb58e;font:400 12px/1.6 'DM Sans',Arial,sans-serif;letter-spacing:.04em}
 .artwork-unavailable{visibility:hidden!important}
 
-/* Keep the decoded intro logo continuous while the shutters open. */
-.page-visuals-ready .intro-logo-image{animation:none!important;clip-path:none;opacity:1;transform:none}
+/* The decoded logo reveals once; page readiness does not restart its animation. */
 .email-auth-loading #custom-booking .booking-wizard{visibility:hidden}
 .email-auth-loading #custom-booking:empty::before{content:'Signing you in…'}
 

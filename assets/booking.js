@@ -1,22 +1,18 @@
 import {saveDraft,loadDraft,clearDraft} from './booking-draft.mjs?v=20261207complete';
 import {blockedBooking} from './vacation.mjs';
-import {createSentSound} from './sent-sound.mjs';
 import {unavailableDates} from './calendar-closures.mjs';
 import {createEmailSend,createEmailVerification} from './email-send.mjs';
-import {bookingSelection,emailVerificationIssue} from './email-return.mjs?v=20261207explicit';
+import {googleSignInIssue,bookingSelection,emailVerificationIssue} from './email-return.mjs?v=20261210recovery';
 import {normalisePhone,formatAddress} from './contact.mjs';
 import {locale,t} from './i18n.js?v=20261025h';
 import {withTimeout} from './vacation.mjs';
 import {appendInspiration} from './inspiration.mjs';
 import {bookingConfig} from './booking-config.js';
-import {sendBookingEmail} from './booking-email.js?v=20261207attested';
+import {sendBookingEmail} from './booking-email.js?v=20261210recovery';
 import {dateKey,availableStarts,partyDuration,durationLabel} from './schedule.mjs?v=20261205party';
 const $=id=>document.getElementById(id),root=$('custom-booking');
 const demo=new URLSearchParams(location.search).has('bookingDemo');
 const emailReturning=document.documentElement.classList.contains('email-return');
-const sentSound=createSentSound();
-root.addEventListener('pointerdown',()=>sentSound.unlock(),{passive:true});
-root.addEventListener('keydown',()=>sentSound.unlock(),{passive:true});
 const bookingStorage={getItem:key=>{try{return localStorage.getItem(key);}catch{return null;}},setItem:(key,value)=>{try{localStorage.setItem(key,value);}catch{}},removeItem:key=>{try{localStorage.removeItem(key);}catch{}}};
 const savedResendUntil=Number(bookingStorage.getItem('chaimsResendUntil')||0);
 let resolveConnection;const connectionReady=new Promise(resolve=>resolveConnection=resolve);
@@ -92,9 +88,9 @@ async function changeEmail(button){
 $('booking-change').onclick=()=>{if(busy||savedBookingId)return;slot=null;show(0);};
 $('month-retry').onclick=()=>{monthWatch='';calendar();};
 $('month-prev').onclick=()=>{month.setMonth(month.getMonth()-1);calendar();};$('month-next').onclick=()=>{month.setMonth(month.getMonth()+1);calendar();};$('booking-count').onchange=()=>{people();refreshClosedDates();};root.addEventListener('change',event=>{if(event.target.classList.contains('service-native'))refreshClosedDates();});$('wizard-back').onclick=()=>show(Math.max(0,step-1));
-$('wizard-next').onclick=async()=>{if(busy)return;if(step===0){if(!selectedDate)return message('Choose your appointment date.');return show(1);}if(step===1){if(!slot)return message('Choose an available time.');return show(2);}if(step===2){for(const el of $('booking-fields').querySelectorAll('input,textarea,select')){if(!el.disabled&&!el.reportValidity())return;}try{normalisePhone($('booking-phone').value,$('booking-country').value);addressValue();}catch(e){return message(e.message);}if(!demo){busy=true;$('wizard-next').disabled=true;try{if(!api)await connectionReady;if(!api)throw Error('Booking unavailable');const current=await api.availability(selectedDate,partyDuration(party()));if(!current.some(s=>s.hour===slot.hour)){show(1);message('Your group needs more time than this slot allows. Please choose another time.');return;}}catch{message('We couldn’t check this time. Please try again.');return;}finally{busy=false;$('wizard-next').disabled=false;}}detailsReady=true;review();return show(3);}if(!user?.emailVerified)return message('Sign in with Google or an email link to request your appointment.');if(!$('booking-consent').checked)return message('Please accept the reservation policy.');if(demo){busy=true;bookingLoading(true);try{await new Promise(resolve=>setTimeout(resolve,4000));}finally{busy=false;bookingLoading(false);}$('wizard-next').focus({preventScroll:true});return message('Design preview only. No appointment has been submitted.');}if(!bookingConfig.emailEndpoint&&[...personFiles.entries()].some(([i,files])=>i<party().length&&files.length))return message('Image email delivery is not connected yet. Remove the selected files to test a booking without images; they will never be silently discarded.');busy=true;$('booking-change').disabled=true;bookingLoading(true);$('wizard-next').disabled=true;try{const result=savedBookingId?{id:savedBookingId}:await api.book({date:selectedDate,hour:slot.hour,name:$('booking-name').value.trim(),phone:normalisePhone($('booking-phone').value,$('booking-country').value),address:addressValue(),people:party(),note:$('booking-note').value.trim(),consent:true});savedBookingId=result.id;if(bookingConfig.emailEndpoint){bookingLoading(true,'Preparing your email.');const images=[...personFiles.entries()].filter(([i])=>i<party().length).flatMap(([person,files])=>files.map(file=>({person,file})));await sendBookingEmail(bookingConfig.emailEndpoint,user,result.id,'request',images);sentSound.play();personFiles.clear();bookingSent(result.id);return;}else message('Your time is held. Reference: '+result.id+'. Automatic email is not connected yet; contact CHAIMS for bank details.');$('wizard-next').hidden=true;$('wizard-back').hidden=true;}catch(e){if(savedBookingId){message('Your time is already held. Email delivery failed; press Retry email to try again. Reference: '+savedBookingId);$('wizard-next').textContent='Retry email';$('wizard-back').hidden=true;}else message(e.code==='permission-denied'?'Your booking could not be saved because the booking details or sign-in did not pass the calendar checks. Please check your details and sign in again. If it continues, contact CHAIMS.':e.message||'Could not submit your request.');}finally{busy=false;$('booking-change').disabled=!!savedBookingId;bookingLoading(false);if($('wizard-next')){$('wizard-next').disabled=false;if(!completed)$('wizard-next').focus({preventScroll:true});}}};
+$('wizard-next').onclick=async()=>{if(busy)return;if(step===0){if(!selectedDate)return message('Choose your appointment date.');return show(1);}if(step===1){if(!slot)return message('Choose an available time.');return show(2);}if(step===2){for(const el of $('booking-fields').querySelectorAll('input,textarea,select')){if(!el.disabled&&!el.reportValidity())return;}try{normalisePhone($('booking-phone').value,$('booking-country').value);addressValue();}catch(e){return message(e.message);}if(!demo){busy=true;$('wizard-next').disabled=true;try{if(!api)await connectionReady;if(!api)throw Error('Booking unavailable');const current=await api.availability(selectedDate,partyDuration(party()));if(!current.some(s=>s.hour===slot.hour)){show(1);message('Your group needs more time than this slot allows. Please choose another time.');return;}}catch{message('We couldn’t check this time. Please try again.');return;}finally{busy=false;$('wizard-next').disabled=false;}}detailsReady=true;review();return show(3);}if(!user?.emailVerified)return message('Sign in with Google or an email link to request your appointment.');if(!$('booking-consent').checked)return message('Please accept the reservation policy.');if(demo){busy=true;bookingLoading(true);try{await new Promise(resolve=>setTimeout(resolve,4000));}finally{busy=false;bookingLoading(false);}$('wizard-next').focus({preventScroll:true});return message('Design preview only. No appointment has been submitted.');}if(!bookingConfig.emailEndpoint&&[...personFiles.entries()].some(([i,files])=>i<party().length&&files.length))return message('Image email delivery is not connected yet. Remove the selected files to test a booking without images; they will never be silently discarded.');busy=true;$('booking-change').disabled=true;bookingLoading(true);$('wizard-next').disabled=true;try{const result=savedBookingId?{id:savedBookingId}:await api.book({date:selectedDate,hour:slot.hour,name:$('booking-name').value.trim(),phone:normalisePhone($('booking-phone').value,$('booking-country').value),address:addressValue(),people:party(),note:$('booking-note').value.trim(),consent:true});savedBookingId=result.id;if(bookingConfig.emailEndpoint){bookingLoading(true,'Preparing your email.');const images=[...personFiles.entries()].filter(([i])=>i<party().length).flatMap(([person,files])=>files.map(file=>({person,file})));await sendBookingEmail(bookingConfig.emailEndpoint,user,result.id,'request',images);personFiles.clear();bookingSent(result.id);return;}else message('Your time is held. Reference: '+result.id+'. Automatic email is not connected yet; contact CHAIMS for bank details.');$('wizard-next').hidden=true;$('wizard-back').hidden=true;}catch(e){if(savedBookingId){message('Your time is already held. Email delivery failed; press Retry email to try again. Reference: '+savedBookingId);$('wizard-next').textContent='Retry email';$('wizard-back').hidden=true;}else message(e.code==='permission-denied'?'Your booking could not be saved because the booking details or sign-in did not pass the calendar checks. Please check your details and sign in again. If it continues, contact CHAIMS.':e.message||'Could not submit your request.');}finally{busy=false;$('booking-change').disabled=!!savedBookingId;bookingLoading(false);if($('wizard-next')){$('wizard-next').disabled=false;if(!completed)$('wizard-next').focus({preventScroll:true});}}};
 $('booking-form').onsubmit=e=>{e.preventDefault();if(step===3&&!user){(api?.isEmailLink()&&!$('email-complete').hidden?$('email-complete'):$('email-send')).click();return;}$('wizard-next').click();};
-$('booking-google').onclick=async()=>{if(demo){updateBookingUser({email:'preview@example.com',emailVerified:true});review();return show(3);}if(!api)return message('Sign-in is still loading.');rememberSelection();const b=$('booking-google');b.disabled=true;b.setAttribute('aria-busy','true');try{const result=await api.signIn();updateBookingUser(result.user);if(detailsReady||draftRestored){review();show(3);}else show(slot?2:0);}catch(e){message(e.code==='auth/unauthorized-domain'?'Add '+location.hostname+' to Firebase authorised domains.':'Sign-in did not finish ('+(e.code||'unknown error')+'). Please try again.');}finally{b.disabled=false;b.removeAttribute('aria-busy');}};
+$('booking-google').onclick=async()=>{if(demo){updateBookingUser({email:'preview@example.com',emailVerified:true});review();return show(3);}if(!api)return message('Sign-in is still loading.');rememberSelection();const b=$('booking-google');b.disabled=true;b.setAttribute('aria-busy','true');try{const request=api.signIn();bookingLoading(true,'Signing you in…');const result=await request;updateBookingUser(result.user);if(detailsReady||draftRestored){review();show(3);}else show(slot?2:0);}catch(e){const issue=googleSignInIssue(e.code);message(issue.message+' Reference: '+issue.reference+'.');}finally{bookingLoading(false);b.disabled=false;b.removeAttribute('aria-busy');}};
 document.addEventListener('pointerdown',e=>{if(!$('booking-account').contains(e.target))$('booking-account').open=false;});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('booking-account').open){$('booking-account').open=false;$('booking-account').querySelector('summary').focus();}});
 $('booking-signout').onclick=()=>{$('booking-account').open=false;if(demo)updateBookingUser(null);else api?.signOut();};people();calendar();if(demo)$('booking-google').textContent='Preview sign-in · no account needed';
@@ -105,7 +101,7 @@ function updateBookingUser(u){user=u;const parts=(u?.displayName||$('booking-nam
 const draftFields=['name','phone','street','postcode','city','country','note'];
 function rememberSelection(){if(selectedDate&&slot)bookingStorage.setItem('chaimsBookingSelection',JSON.stringify({date:selectedDate,hour:slot.hour}));}
 function snapshotDraft(){return {date:selectedDate,hour:slot?.hour,fields:Object.fromEntries(draftFields.map(key=>[key,$('booking-'+key).value])),people:party(),files:[...personFiles.entries()].map(([i,files])=>[i,[...files]])};}
-let pendingDraft=null;
+let pendingDraft=null,emailQuotaReached=false;
 async function restoreDraft(selection){try{const draft=await withTimeout(loadDraft(selection),5000);if(!draft)return false;for(const key of draftFields)if(typeof draft.fields?.[key]==='string')$('booking-'+key).value=draft.fields[key];$('booking-count').value=String(draft.people.length);people();draft.people.forEach((person,i)=>{$('person-makeup-'+i).value=person.makeup;});people();for(const [i,files] of draft.files||[]){if(Number.isInteger(i)&&i>=0&&i<3&&Array.isArray(files)){personFiles.set(i,files);renderInspiration(i);}}return true;}catch{return false;}}
 function renderInspiration(i){const previews=$('person-previews-'+i),files=personFiles.get(i)||[];previews.replaceChildren();$('person-clear-'+i).hidden=!files.length;for(const file of files){const item=document.createElement('div');item.className='inspo-item';const img=document.createElement('img');img.alt=file.name;img.src=URL.createObjectURL(file);img.onload=()=>URL.revokeObjectURL(img.src);const remove=document.createElement('button');remove.type='button';remove.className='inspo-remove';remove.textContent='×';remove.setAttribute('aria-label','Remove '+file.name);remove.onclick=()=>{personFiles.set(i,files.filter(f=>f!==file));renderInspiration(i);};item.append(img,remove);previews.append(item);}}
 function refreshClosedDates(){monthSlotCache.clear();closedDates=unavailableDates(closures,partyDuration(party()));calendar();}
@@ -117,13 +113,13 @@ const emailDelivery=createEmailSend({
 });
 function updateEmailButton(){
  const button=$('email-send'),remaining=Math.ceil((emailDelivery.retryAt-Date.now())/1000);
- button.disabled=emailDelivery.pending||emailVerification.pending||remaining>0;
+ button.disabled=emailQuotaReached||emailDelivery.pending||emailVerification.pending||remaining>0;
  button.classList.toggle('email-is-sending',emailDelivery.pending);
  button.setAttribute('aria-busy',String(emailDelivery.pending));
- button.textContent=emailDelivery.pending?'Sending your link…':remaining>0?'Resend in '+remaining+'s':$('email-sent-panel').hidden?button.dataset.resend?'Send new link':'Send email':'Send another link';
+ button.textContent=emailQuotaReached?'Email limit reached':emailDelivery.pending?'Sending your link…':remaining>0?'Resend in '+remaining+'s':$('email-sent-panel').hidden?button.dataset.resend?'Send new link':'Send email':'Send another link';
 }
 $('email-send').onclick=async()=>{
- if(emailVerification.pending)return;
+ if(emailVerification.pending||emailQuotaReached)return;
  const input=$('signin-email');input.value=input.value.trim();
  if(!input.value){message('Enter your email address.');input.focus();return;}
  if(!input.reportValidity())return;
@@ -132,8 +128,13 @@ $('email-send').onclick=async()=>{
  if(!emailDelivery.pending)pendingDraft=snapshotDraft();const request=emailDelivery.submit(email,selection);updateEmailButton();
  // Close the mobile keyboard only after activation has been captured.
  input.blur();scrollRevision++;
- try{if(await request){if(!demo)sentSound.play();bookingStorage.setItem('chaimsResendUntil',String(emailDelivery.retryAt));emailSent(email,demo);}}
- catch(e){console.warn('Email sign-in failed:',e.code||'unknown');message(emailVerificationIssue(e.code).reference==='SECURITY_CHECK'?'The sign-in security check could not finish. Please retry.':e.code==='auth/quota-exceeded'?'Please try Google login. Email sign-in is temporarily unavailable.':e.code==='auth/too-many-requests'?'Too many sign-in attempts. Please wait a while or continue with Google.':e.code==='auth/network-request-failed'?'Please check your connection and try again.':(e.message?.startsWith('Sign-in is unavailable')||e.message?.startsWith('Your browser could not save'))?e.message:'We couldn’t send the sign-in link. Please try again, or continue with Google.');}
+ try{if(await request){bookingStorage.setItem('chaimsResendUntil',String(emailDelivery.retryAt));emailSent(email,demo);}}
+ catch(e){
+  console.warn('Email sign-in failed:',e.code||'unknown');
+  const issue=emailVerificationIssue(e.code);
+  if(e.code==='auth/quota-exceeded'){emailQuotaReached=true;emailMode(false);$('email-complete').hidden=true;$('email-help').textContent='You can continue securely with Google.';$('email-sent-panel').hidden=true;message('Today’s sign-in email limit has been reached. Continue with Google to finish your booking. Reference: EMAIL_QUOTA.');}
+  else message(issue.message+' Reference: '+issue.reference+'.');
+ }
  finally{updateEmailButton();}
 };
 // Keep the tap target still while Safari dismisses its keyboard.
@@ -157,6 +158,7 @@ function updateVerificationButton(){
 }
 async function completeEmail(email){
  if(emailVerification.pending||!api)return;
+ if(!api.isEmailLink()&&!user?.emailVerified){$('email-send').hidden=false;return message('This link is incomplete. Send a new link and open the newest email. Reference: LINK_INCOMPLETE.');}
  bookingLoading(true,'Signing you in…');
  const request=emailVerification.submit(email);updateVerificationButton();message('');
  $('signin-email').blur();scrollRevision++;
@@ -177,18 +179,20 @@ async function completeEmail(email){
 
 $('email-complete').onclick=()=>{const input=$('signin-email');input.value=input.value.trim();if(!input.reportValidity()||!input.value.trim())return message('Enter the same email address that received the link.');completeEmail(input.value.trim());};
 if(emailReturning)bookingLoading(true,'Signing you in…');
-if(!demo){try{api=await(await import('./firebase-booking.js?v=20261210availability')).connectBooking(bookingConfig,updateBookingUser);watchMonth();calendar();resolveConnection();}catch{resolveConnection();message('Could not connect to booking. Please refresh and try again.');}}
-if(!demo&&api?.isEmailLink()){
+if(!demo){try{api=await(await import('./firebase-booking.js?v=20261210recovery')).connectBooking(bookingConfig,updateBookingUser);watchMonth();calendar();resolveConnection();}catch{resolveConnection();message('Could not connect to booking. Please refresh and try again.');}}
+if(!demo&&api&&emailReturning){
  let savedSelection=null;try{savedSelection=bookingStorage.getItem('chaimsBookingSelection');}catch{}
  const saved=bookingSelection(location.href,savedSelection,today);if(saved){selectedDate=saved.date;slot={hour:saved.hour,label:String(saved.hour).padStart(2,'0')+':00'};}
  {
  draftRestored=saved?await restoreDraft(saved):false;if(draftRestored)review();else $('booking-review').textContent='Sign in, then complete your booking details on this browser.';root.classList.add('email-link-active');$('email-login').insertBefore($('email-complete'),$('email-send'));show(3);emailMode(true);$('booking-account').hidden=true;finalPanel.querySelector('h3').textContent='Confirm your email.';$('wizard-next').hidden=true;$('email-help').textContent='Enter the email address you used to request this link, then select Continue.';$('signin-choices').hidden=false;$('email-login').hidden=false;$('email-send').hidden=true;$('email-complete').hidden=false;
  let email='';try{email=bookingStorage.getItem('chaimsEmailForSignIn')||'';}catch{}
+ if(!email)email=api.verifiedEmail?.()||'';
  // Only trust the email saved locally when this browser requested the link.
  // A different browser asks for the email; never take identity from the URL.
  message('');
  if(email.trim()){$('signin-email').value=email.trim();if($('signin-email').checkValidity()){finalPanel.querySelector('h3').textContent='Signing you in…';$('email-help').textContent='Verifying your secure link. Your appointment will open shortly.';await completeEmail(email.trim());if(!user?.emailVerified)finalPanel.querySelector('h3').textContent='Confirm your email.';}}
  else {$('email-help').textContent='Enter the email address that received this link, then tap Continue.';bookingLoading(false);document.documentElement.classList.remove('email-auth-loading');}
+ if(!api.isEmailLink()&&!user?.emailVerified){$('email-complete').hidden=true;$('email-send').hidden=false;$('email-send').dataset.resend='true';emailMode(false);$('email-help').textContent='Request a fresh sign-in link, or continue with Google.';finalPanel.querySelector('h3').textContent='Sign in to continue.';message('This link is incomplete. Send a new link and open the newest email. Reference: LINK_INCOMPLETE.');}
  }
 }
 

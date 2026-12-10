@@ -1,5 +1,5 @@
 import {requireFreshAdmin} from './admin-session.mjs';
-import {bookingAttestation} from './firebase-attestation.js?v=20261207attested';
+import {bookingAttestation} from './firebase-attestation.js?v=20261210recovery';
 // Files travel directly to the configured mail processor; no images are stored in Firestore.
 export async function sendBookingEmail(endpoint,user,id,kind,images=[],options={}){
  if(kind!=='request')await requireFreshAdmin(user);

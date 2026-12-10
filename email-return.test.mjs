@@ -31,3 +31,12 @@ test('verification failures distinguish invalid links from connection and securi
  assert.equal(emailVerificationIssue('auth/firebase-app-check-token-is-invalid.').reference,'SECURITY_CHECK');
  assert.equal(emailVerificationIssue(undefined).reference,'SIGN_IN');
 });
+
+test('Google popup errors and email quota have specific recovery instructions',async()=>{
+ const {googleSignInIssue,emailVerificationIssue}=await import('./assets/email-return.mjs');
+ assert.equal(googleSignInIssue('auth/popup-blocked').reference,'POPUP_BLOCKED');
+ assert.match(googleSignInIssue('auth/popup-blocked').message,/Allow pop-ups/);
+ assert.equal(googleSignInIssue('auth/popup-closed-by-user').reference,'POPUP_CLOSED');
+ assert.equal(emailVerificationIssue('auth/quota-exceeded').reference,'EMAIL_QUOTA');
+ assert.match(emailVerificationIssue('auth/quota-exceeded').message,/Google/);
+});
