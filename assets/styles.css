@@ -717,3 +717,10 @@ html.page-loading,html.page-loading body{overflow:hidden;overscroll-behavior:non
 .page-loading #main *,.page-loading #main *::before,.page-loading #main *::after,.page-loading .hero-nav,.page-loading .fixed-brand,.page-loading .mobile-menu-root{animation-play-state:paused!important}
 .intro-load-status{position:absolute;left:24px;right:24px;bottom:45px;text-align:center;color:#dfb58e;font:400 12px/1.6 'DM Sans',Arial,sans-serif;letter-spacing:.04em}
 .artwork-unavailable{visibility:hidden!important}
+
+/* Keep the decoded intro logo continuous while the shutters open. */
+.page-visuals-ready .intro-logo-image{animation:none!important;clip-path:none;opacity:1;transform:none}
+.email-auth-loading #custom-booking .booking-wizard{visibility:hidden}
+.email-auth-loading #custom-booking:empty::before{content:'Signing you in…'}
+
+.email-opening{display:none}.email-return .email-opening{display:block;text-align:center;padding:56px 20px;color:#dfb58e}.email-opening h3{font:400 36px Georgia,serif;color:#f5e5d6;margin:22px 0}.email-opening p{font-size:12px;color:#bda29a}.email-opening-orbit{display:block;font-size:44px;animation:email-opening-pulse 1.8s ease-in-out infinite alternate}@keyframes email-opening-pulse{to{opacity:.5;transform:scale(.9)}}@media(prefers-reduced-motion:reduce){.email-opening-orbit{animation:none}}

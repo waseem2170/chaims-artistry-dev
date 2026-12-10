@@ -18,6 +18,14 @@ export async function connectBooking(config,onUser){
  const requireAdmin=async()=>{try{await requireFreshAdmin(auth.currentUser);}catch(e){await signOut(auth);throw e;}if(!await isAdmin())throw Error('Admin access is required. Please sign in with your authorised Google account.');};
  return {
  verifyClient:bookingAttestation,
+ watchMonthAvailability:(month,next,error)=>{
+  const [year,index]=month.split('-').map(Number),last=new Date(Date.UTC(year,index,0)).getUTCDate();
+  const start=belgiumTime(month+'-01',0)/3600000,end=belgiumTime(month+'-'+String(last).padStart(2,'0'),23)/3600000+8;
+  let closures=null,occupied=null;const emit=()=>{if(closures&&occupied)next(closures,occupied);};
+  const close=onSnapshot(collection(db,'closedDates'),snapshot=>{closures=new Map(snapshot.docs.map(d=>[d.id,d.data()]));emit();},error);
+  const locks=onSnapshot(query(collection(db,'timeLocks'),where('hour','>=',start),where('hour','<',end)),snapshot=>{occupied=new Set(snapshot.docs.map(d=>d.id));emit();},error);
+  return ()=>{close();locks();};
+ },
  watchClosedDates:(next,error)=>onSnapshot(collection(db,'closedDates'),snapshot=>next(new Set(snapshot.docs.filter(d=>!Array.isArray(d.data().hours)||d.data().fullDay).map(d=>d.id)),new Map(snapshot.docs.map(d=>[d.id,d.data()]))),error),
  signIn:()=>{const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});return withTimeout(signInWithPopup(auth,provider),45000);},
  isEmailLink:()=>isSignInWithEmailLink(auth,emailSignInLink),
