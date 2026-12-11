@@ -724,3 +724,5 @@ html.page-loading,html.page-loading body{overflow:hidden;overscroll-behavior:non
 .email-auth-loading #custom-booking:empty::before{content:'Signing you in…'}
 
 .email-opening{display:none}.email-return .email-opening{display:block;text-align:center;padding:56px 20px;color:#dfb58e}.email-opening h3{font:400 36px Georgia,serif;color:#f5e5d6;margin:22px 0}.email-opening p{font-size:12px;color:#bda29a}.email-opening-orbit{display:block;font-size:44px;animation:email-opening-pulse 1.8s ease-in-out infinite alternate}@keyframes email-opening-pulse{to{opacity:.5;transform:scale(.9)}}@media(prefers-reduced-motion:reduce){.email-opening-orbit{animation:none}}
+
+.intro-skip[hidden]{display:none!important}
