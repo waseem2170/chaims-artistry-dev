@@ -260,28 +260,6 @@ if (experienceSection && 'IntersectionObserver' in window && !reducedMotion.matc
   experienceObserver.observe(experienceSection);
 }
 
-// Tie the corner strokes to scroll position so upward scrolling undraws them.
-(() => {
- if(!experienceSection)return;
- let frame=0;
- function update(){
-  frame=0;
-  const height=window.innerHeight||document.documentElement.clientHeight;
-  const top=experienceSection.getBoundingClientRect().top;
-  const progress=reducedMotion.matches?1:Math.max(0,Math.min(1,(height*.88-top)/(height*.4)));
-  const eased=progress*progress*(3-2*progress);
-  experienceSection.style.setProperty('--experience-progress',eased.toFixed(4));
- }
- function schedule(){if(!frame)frame=requestAnimationFrame(update);}
- experienceSection.classList.add('experience-scroll');
- window.addEventListener('scroll',schedule,{passive:true});
- window.addEventListener('resize',schedule);
- window.addEventListener('pageshow',schedule);
- reducedMotion.addEventListener('change',schedule);
- window.pageVisualsReady?.then(schedule);
- update();
-})();
-
 // Smooth scroll-following car; interpolate transforms until the car settles.
 (() => {
   const tile = document.querySelector('.travel-note');
