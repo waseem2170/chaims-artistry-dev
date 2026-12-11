@@ -110,6 +110,11 @@ updatePrepProgress();
 const signatureIntro = document.querySelector('.signature-intro');
 if(document.documentElement.classList.contains('skip-intro')){signatureIntro?.remove();document.body.classList.add('intro-complete');}
 else if(reducedMotion.matches)window.pageVisualsReady.then(()=>{signatureIntro?.remove();document.documentElement.classList.remove('intro-locked');document.body.classList.add('intro-complete');});
+signatureIntro?.addEventListener('animationstart', event => {
+  if (['logo-open-top','logo-open-bottom'].includes(event.animationName)) {
+    const skip=signatureIntro.querySelector('.intro-skip');if(skip)skip.hidden=true;
+  }
+});
 signatureIntro?.addEventListener('animationend', event => {
   if (event.target === signatureIntro && ['signature-exit', 'logo-intro-finish'].includes(event.animationName)) {
     signatureIntro.remove();
@@ -184,18 +189,30 @@ function centerBooking() {
   const inset=Math.max(0,...fixedHeaders.map(el=>el.getBoundingClientRect().bottom))+12;
   window.scrollTo({top:Math.max(0,window.scrollY+panel.getBoundingClientRect().top-inset),behavior:reducedMotion.matches?'instant':'smooth'});
 }
+function openFocusedBooking(){
+  const html=document.documentElement,frame=document.querySelector('.calendar-frame');
+  const entering=!html.classList.contains('booking-focus')&&!html.classList.contains('email-return');
+  html.classList.add('booking-focus');
+  history.replaceState(null,'','#appointments');
+  requestAnimationFrame(()=>{
+    centerBooking();
+    if(entering&&!reducedMotion.matches)frame?.animate([{opacity:.25,transform:'translateY(14px)'},{opacity:1,transform:'translateY(0)'}],{duration:380,easing:'cubic-bezier(.22,.7,.25,1)'});
+  });
+}
+window.addEventListener('bookingfocus',openFocusedBooking);
 document.querySelectorAll('a[href="#appointments"]').forEach(link => {
   link.addEventListener('click', event => {
     event.preventDefault();
     history.replaceState(null, '', '#appointments');
-    centerBooking();
+    openFocusedBooking();
   });
 });
 
 // Speed up the same animation timeline: no jump or alternate exit transition.
 document.querySelector('.intro-skip')?.addEventListener('click', async event => {
-  event.currentTarget.disabled = true;
+  const button=event.currentTarget;button.disabled=true;
   await window.pageVisualsReady;
+  button.hidden=true;
   document.getAnimations().forEach(animation => {
     const target = animation.effect?.target;
     const timing = animation.effect?.getTiming();
@@ -468,4 +485,4 @@ revealBookingCue();
  document.body.classList.add('hero-entrance-finished');
 })();
 
-document.querySelectorAll('a[href^="#"]').forEach(link=>link.addEventListener('click',()=>{if(link.hash!=='#appointments')document.documentElement.classList.remove('email-return');}));
+document.querySelectorAll('a[href^="#"]').forEach(link=>link.addEventListener('click',()=>{if(link.hash!=='#appointments')document.documentElement.classList.remove('email-return','booking-focus');}));

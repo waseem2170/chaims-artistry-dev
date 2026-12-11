@@ -170,3 +170,6 @@
 @media(prefers-reduced-motion:reduce){.custom-booking{transition:none}}
 
 .booking-wizard>.booking-message{margin:0 0 22px}.booking-wizard>.booking-message[hidden]{display:none!important}
+
+:is(.booking-focus,.email-return) .calendar-frame{scroll-margin-top:calc(var(--intro-header-height,140px) + 12px)}
+:is(.booking-focus,.email-return) .wizard-step{min-height:0}
