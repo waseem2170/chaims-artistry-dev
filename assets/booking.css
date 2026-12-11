@@ -173,3 +173,10 @@
 
 :is(.booking-focus,.email-return) .calendar-frame{scroll-margin-top:calc(var(--intro-header-height,140px) + 12px)}
 :is(.booking-focus,.email-return) .wizard-step{min-height:0}
+
+.booking-exit{display:none;border:0;background:transparent;color:#efd1aa;font:400 12px/1.4 'DM Sans',Arial,sans-serif;letter-spacing:0;padding:8px 0 8px 12px;min-height:36px;cursor:pointer;white-space:nowrap}
+:is(.booking-focus,.email-return) .booking-exit{display:inline-flex;align-items:center}
+:is(.booking-focus,.email-return) .calendar-top>span:nth-child(2){display:none}
+.booking-exit:hover{text-decoration:underline;text-underline-offset:4px}.booking-exit:focus-visible{outline:2px solid #efd1aa;outline-offset:4px;border-radius:4px}
+
+.calendar-top{align-items:center;gap:12px}

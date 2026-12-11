@@ -189,9 +189,11 @@ function centerBooking() {
   const inset=Math.max(0,...fixedHeaders.map(el=>el.getBoundingClientRect().bottom))+12;
   window.scrollTo({top:Math.max(0,window.scrollY+panel.getBoundingClientRect().top-inset),behavior:reducedMotion.matches?'instant':'smooth'});
 }
+let bookingReturnPosition=null;
 function openFocusedBooking(){
   const html=document.documentElement,frame=document.querySelector('.calendar-frame');
   const entering=!html.classList.contains('booking-focus')&&!html.classList.contains('email-return');
+  if(entering)bookingReturnPosition={y:window.scrollY,hash:location.hash};
   html.classList.add('booking-focus');
   history.replaceState(null,'','#appointments');
   requestAnimationFrame(()=>{
@@ -199,6 +201,16 @@ function openFocusedBooking(){
     if(entering&&!reducedMotion.matches)frame?.animate([{opacity:.25,transform:'translateY(14px)'},{opacity:1,transform:'translateY(0)'}],{duration:380,easing:'cubic-bezier(.22,.7,.25,1)'});
   });
 }
+document.querySelector('.booking-exit')?.addEventListener('click',()=>{
+  const previous=bookingReturnPosition;bookingReturnPosition=null;
+  document.documentElement.classList.remove('booking-focus','email-return');
+  history.replaceState(null,'',location.pathname+location.search+(previous?.hash||'#home'));
+  requestAnimationFrame(()=>{
+    window.scrollTo({top:previous?.y||0,behavior:'instant'});
+    const target=previous?.y>200?document.querySelector('#appointments .center-heading h2'):document.querySelector('#home h1');
+    if(target){target.setAttribute('tabindex','-1');target.focus({preventScroll:true});}
+  });
+});
 window.addEventListener('bookingfocus',openFocusedBooking);
 document.querySelectorAll('a[href="#appointments"]').forEach(link => {
   link.addEventListener('click', event => {
