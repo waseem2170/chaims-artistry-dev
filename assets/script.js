@@ -433,21 +433,16 @@ revealBookingCue();
 })();
 
 // Service portraits remain static during scrolling; comparison controls own their motion.
-// Queue visible social tiles left to right; never replay a tile on return.
+// A single gentle entrance for each contact link; never replay on scroll.
 (() => {
- const cards=[...document.querySelectorAll('.contact-card')];
- if(reducedMotion.matches||!('IntersectionObserver' in window))return;
- let nextStart=0;
+ const section=document.querySelector('.contact'),cards=[...document.querySelectorAll('.contact-card')];
+ if(!section||reducedMotion.matches||!('IntersectionObserver' in window))return;
  const observer=new IntersectionObserver(entries=>{
-   const incoming=entries.filter(e=>e.isIntersecting && e.target.dataset.zoomPlayed !== 'true').sort((a,b)=>cards.indexOf(a.target)-cards.indexOf(b.target));
-   incoming.forEach(entry=>{
-     entry.target.dataset.zoomPlayed = 'true';
-     const now=performance.now();const start=Math.max(now,nextStart);nextStart=start+850;
-     entry.target.style.animationDelay=`${start-now}ms`;
-     entry.target.classList.add('contact-zoom');observer.unobserve(entry.target);
-     entry.target.addEventListener('animationend',()=>{entry.target.classList.remove('contact-zoom');entry.target.style.removeProperty('animation-delay');},{once:true});
-   });
- },{threshold:.5});cards.forEach(card=>observer.observe(card));
+   for(const entry of entries)if(entry.isIntersecting){entry.target.classList.add('is-visible');observer.unobserve(entry.target);}
+ },{threshold:.15});
+ cards.forEach((card,index)=>{card.style.setProperty('--contact-delay',`${index*90}ms`);observer.observe(card);});
+ section.classList.add('contact-motion-ready');
+ reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches){section.classList.remove('contact-motion-ready');observer.disconnect();}},{once:true});
 })();
 
 // Keep large hero artwork stationary while scrolling to avoid mobile layer flicker.
