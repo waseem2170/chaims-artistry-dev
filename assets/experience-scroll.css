@@ -1,0 +1,5 @@
+/* Scroll-linked corner strokes: the page content keeps its existing reveal. */
+@media(prefers-reduced-motion:no-preference){
+ #welcome.experience-scroll .experience-corner::before{transform:scaleX(var(--experience-progress,0));transition:none}
+ #welcome.experience-scroll .experience-corner::after{transform:scaleY(var(--experience-progress,0));transition:none}
+}
