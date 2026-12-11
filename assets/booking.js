@@ -7,11 +7,12 @@ import {normalisePhone,formatAddress} from './contact.mjs';
 import {locale,t} from './i18n.js?v=20261025h';
 import {withTimeout} from './vacation.mjs';
 import {appendInspiration} from './inspiration.mjs';
-import {bookingConfig} from './booking-config.js';
+import {bookingConfig} from './booking-config.js?v=20261211emailpause';
 import {sendBookingEmail} from './booking-email.js?v=20261210recovery';
 import {dateKey,availableStarts,partyDuration,durationLabel} from './schedule.mjs?v=20261205party';
 const $=id=>document.getElementById(id),root=$('custom-booking');
 const demo=new URLSearchParams(location.search).has('bookingDemo');
+const emailRequestsEnabled=bookingConfig.emailLinkSignInEnabled!==false;
 const emailReturning=document.documentElement.classList.contains('email-return');
 const bookingStorage={getItem:key=>{try{return localStorage.getItem(key);}catch{return null;}},setItem:(key,value)=>{try{localStorage.setItem(key,value);}catch{}},removeItem:key=>{try{localStorage.removeItem(key);}catch{}}};
 const savedResendUntil=Number(bookingStorage.getItem('chaimsResendUntil')||0);
@@ -30,7 +31,7 @@ ${demo?'<p class="booking-preview-note">Design preview · No booking, sign-in or
 <div class="wizard-actions" id="wizard-actions"><button type="button" id="wizard-back" class="booking-google" hidden>Back</button><button type="button" id="wizard-next" class="booking-submit">Continue</button></div>
 </form></div><div id="booking-busy-cover" class="booking-busy-cover" hidden><div class="booking-busy-card" tabindex="-1" role="status" aria-live="polite"><div class="booking-busy-mark" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><circle class="busy-orbit" cx="32" cy="32" r="29"/><path class="busy-star" d="M32 17c0 10-5 15-15 15 10 0 15 5 15 15 0-10 5-15 15-15-10 0-15-5-15-15Z"/></svg></div><h3 id="booking-busy-title">Reserving your time.</h3><span class="booking-busy-line" aria-hidden="true"></span><p class="booking-busy-hint">Please keep this page open.</p></div></div>`;
 const finalPanel=root.querySelector('[data-step="3"]');for(const id of ['signin-intro','signin-choices'])finalPanel.insertBefore($(id),root.querySelector('.booking-policy'));root.querySelector('.wizard-top').append($('booking-account'));$('details-title').textContent='Your booking details.';$('booking-fields').disabled=false;$('booking-fields').hidden=false;
-const choices=$('signin-choices');choices.insertBefore($('booking-google'),$('email-login'));choices.insertBefore(root.querySelector('.signin-divider'),$('email-login'));
+const choices=$('signin-choices');choices.insertAdjacentHTML('beforeend','<p id="email-unavailable" class="booking-small" role="status" hidden>Email sign-in is temporarily unavailable. Please continue with Google.</p>');choices.insertBefore($('booking-google'),$('email-login'));choices.insertBefore(root.querySelector('.signin-divider'),$('email-login'));
 const pretty=d=>new Intl.DateTimeFormat(locale(),{weekday:'long',day:'numeric',month:'short',year:'numeric'}).format(new Date(d+'T12:00:00'));
 function message(t){const el=$('booking-message');el.textContent=t;el.hidden=!t;if(t)scrollBookingStep();}
 let loadingLayoutRevision=0;
@@ -46,7 +47,16 @@ function bookingLoading(active,title='Reserving your time.'){
  if(active){message('');scrollBookingStep();cover.querySelector('.booking-busy-card').focus({preventScroll:true});}
 }
 
-function emailMode(only){emailOnly=only;$('signin-other').hidden=!only;$('booking-google').hidden=only||!!user;root.querySelector('.signin-divider').hidden=only;}
+function emailMode(only){
+ const unavailable=!emailRequestsEnabled||emailQuotaReached;
+ const verifying=!!api?.isEmailLink()&&root.classList.contains('email-link-active')&&!user?.emailVerified;
+ emailOnly=only&&(!unavailable||verifying);
+ $('signin-other').hidden=!emailOnly;
+ $('booking-google').hidden=emailOnly||!!user;
+ $('email-login').hidden=!!user?.emailVerified||(unavailable&&!verifying);
+ root.querySelector('.signin-divider').hidden=emailOnly||unavailable;
+ $('email-unavailable').hidden=!unavailable||!!user?.emailVerified||verifying;
+}
 function authNavigation(){const verified=!!user?.emailVerified,summary=verified&&(detailsReady||draftRestored);const waiting=step===3&&!summary;$('wizard-actions').hidden=false;$('wizard-next').hidden=waiting;$('signin-intro').hidden=verified;$('signin-choices').hidden=verified;$('email-login').hidden=verified;$('booking-account').hidden=!verified;$('booking-review').hidden=!summary;for(const el of finalPanel.querySelectorAll('.booking-policy,.booking-preview-note,.booking-security-note'))el.hidden=!summary||el.classList.contains('booking-preview-note')&&!!bookingConfig.emailEndpoint;$('booking-consent').disabled=!summary;if(!summary)$('booking-consent').checked=false;finalPanel.querySelector('h3').textContent=summary?'Your appointment.':'Sign in to continue.';$('booking-selected').hidden=step===3&&summary;emailMode(emailOnly);}
 let monthWatch='',stopMonthWatch=null,monthOccupied=null;const monthSlotCache=new Map();
 function monthSlots(date){const minutes=partyDuration(party()),key=date+':'+minutes;if(!monthSlotCache.has(key))monthSlotCache.set(key,availableStarts(date,monthOccupied||new Set(),Date.now(),minutes).filter(s=>!blockedBooking(closures.get(date),{hour:s.hour,durationMinutes:minutes})));return monthSlotCache.get(key);}
@@ -121,13 +131,13 @@ const emailDelivery=createEmailSend({
 });
 function updateEmailButton(){
  const button=$('email-send'),remaining=Math.ceil((emailDelivery.retryAt-Date.now())/1000);
- button.disabled=emailQuotaReached||emailDelivery.pending||emailVerification.pending||remaining>0;
+ button.disabled=!emailRequestsEnabled||emailQuotaReached||emailDelivery.pending||emailVerification.pending||remaining>0;
  button.classList.toggle('email-is-sending',emailDelivery.pending);
  button.setAttribute('aria-busy',String(emailDelivery.pending));
- button.textContent=emailQuotaReached?'Email limit reached':emailDelivery.pending?'Sending your link…':remaining>0?'Resend in '+remaining+'s':$('email-sent-panel').hidden?button.dataset.resend?'Send new link':'Send email':'Send another link';
+ button.textContent=(!emailRequestsEnabled||emailQuotaReached)?'Email sign-in unavailable':emailDelivery.pending?'Sending your link…':remaining>0?'Resend in '+remaining+'s':$('email-sent-panel').hidden?button.dataset.resend?'Send new link':'Send email':'Send another link';
 }
 $('email-send').onclick=async()=>{
- if(emailVerification.pending||emailQuotaReached)return;
+ if(emailVerification.pending||!emailRequestsEnabled||emailQuotaReached)return;
  const input=$('signin-email');input.value=input.value.trim();
  if(!input.value){message('Enter your email address.');input.focus();return;}
  if(!input.reportValidity())return;
@@ -140,7 +150,7 @@ $('email-send').onclick=async()=>{
  catch(e){
   console.warn('Email sign-in failed:',e.code||'unknown');
   const issue=emailVerificationIssue(e.code);
-  if(e.code==='auth/quota-exceeded'){emailQuotaReached=true;emailMode(false);$('email-complete').hidden=true;$('email-help').textContent='You can continue securely with Google.';$('email-sent-panel').hidden=true;message('Today’s sign-in email limit has been reached. Continue with Google to finish your booking. Reference: EMAIL_QUOTA.');}
+  if(e.code==='auth/quota-exceeded'){emailQuotaReached=true;emailMode(false);$('email-complete').hidden=true;$('email-help').textContent='You can continue securely with Google.';$('email-sent-panel').hidden=true;message('');emailMode(false);}
   else message(issue.message+' Reference: '+issue.reference+'.');
  }
  finally{updateEmailButton();}
@@ -204,7 +214,7 @@ if(!demo&&api&&emailReturning){
  }
 }
 
-if(emailReturning){bookingLoading(false);document.documentElement.classList.remove('email-auth-loading');}
+if(emailReturning){bookingLoading(false);document.documentElement.classList.remove('email-auth-loading');emailMode(emailOnly);}
 function bookingSent(id){
  message('');completed=true;loading++;clearDraft().catch(()=>{});bookingStorage.removeItem('chaimsBookingSelection');$('booking-change').hidden=true;const form=$('booking-form');form.hidden=true;const panel=document.createElement('section');panel.className='booking-complete';
  const badge=document.createElement('button');badge.type='button';badge.className='booking-verified';badge.disabled=true;badge.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></svg> Email sent';

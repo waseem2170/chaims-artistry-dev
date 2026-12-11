@@ -30,7 +30,7 @@ export function emailVerificationIssue(code){
   'auth/invalid-email':['Check the email address, then tap Continue. Use the address that received this link.','EMAIL_ADDRESS'],
   'auth/invalid-credential':['This link and email address could not be verified together. Check the email address or send a new link.','LINK_AND_EMAIL'],
   'auth/network-request-failed':['The connection was interrupted. Check your connection, then tap Continue again.','CONNECTION'],
-  'auth/quota-exceeded':['The sign-in email limit has been reached. Please continue with Google or try again later.','EMAIL_QUOTA'],
+  'auth/quota-exceeded':['Email sign-in is temporarily unavailable. Please continue with Google.','EMAIL_QUOTA'],
   'auth/too-many-requests':['Sign-in is temporarily paused after several attempts. Please wait a little before trying again.','TRY_LATER'],
   'auth/user-disabled':['Sign-in is unavailable for this account. Please contact CHAIMS.','ACCOUNT'],
   'auth/operation-not-allowed':['Email sign-in is temporarily unavailable. Please use Google sign-in or contact CHAIMS.','EMAIL_SETUP'],
