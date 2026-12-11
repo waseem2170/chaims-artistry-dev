@@ -433,14 +433,17 @@ revealBookingCue();
 })();
 
 // Service portraits remain static during scrolling; comparison controls own their motion.
-// A single gentle entrance for each contact link; never replay on scroll.
+// Reveal social links as they enter; reset only once fully outside the view.
 (() => {
  const section=document.querySelector('.contact'),cards=[...document.querySelectorAll('.contact-card')];
  if(!section||reducedMotion.matches||!('IntersectionObserver' in window))return;
  const observer=new IntersectionObserver(entries=>{
-   for(const entry of entries)if(entry.isIntersecting){entry.target.classList.add('is-visible');observer.unobserve(entry.target);}
- },{threshold:.15});
- cards.forEach((card,index)=>{card.style.setProperty('--contact-delay',`${index*90}ms`);observer.observe(card);});
+   for(const entry of entries){
+     if(entry.isIntersecting&&entry.intersectionRatio>=.22)entry.target.classList.add('is-visible');
+     else if(!entry.isIntersecting&&(entry.boundingClientRect.bottom<=0||entry.boundingClientRect.top>=(entry.rootBounds?.bottom||window.innerHeight)))entry.target.classList.remove('is-visible');
+   }
+ },{threshold:[0,.22],rootMargin:'0px 0px -24px 0px'});
+ cards.forEach((card,index)=>{card.style.setProperty('--contact-delay',`${index*110}ms`);observer.observe(card);});
  section.classList.add('contact-motion-ready');
  reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches){section.classList.remove('contact-motion-ready');observer.disconnect();}},{once:true});
 })();
