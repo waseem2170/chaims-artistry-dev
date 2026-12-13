@@ -5,7 +5,7 @@ export async function recordPaymentReport(request,env,getToken){
  const input=new URL(request.url),expires=Number(input.searchParams.get('expires'));
  if(!/^\w{1,100}$/.test(input.searchParams.get('booking')||'')||!Number.isSafeInteger(expires)||expires<=Date.now()||expires>Date.now()+48*3600000||!/^[\w-]{43}$/.test(input.searchParams.get('signature')||''))return reply('PAYMENT_SIGNATURE',403);
  const verify=new URL('https://chaims-booking-email.waseem-malik1999.workers.dev/payment-link/verify');verify.search=input.search;
- const checked=await fetch(verify.href,{method:'POST',redirect:'error'}).catch(()=>null);
+ const checked=await fetch(verify.href,{method:'POST',redirect:'manual'}).catch(()=>null);
  if(checked?.status!==204)return reply(checked?.status===403?'PAYMENT_SIGNATURE':'PAYMENT_LINK_VERIFIER',checked?.status===403?403:503);
  if(!env.FIRESTORE_SYNC_SERVICE_ACCOUNT||!env.FIREBASE_PROJECT_ID)return reply('PAYMENT_DATABASE_SETUP',503);
  const id=new URL(request.url).searchParams.get('booking');
