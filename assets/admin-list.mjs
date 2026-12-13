@@ -1,4 +1,4 @@
-export const bucket=b=>b.status==='confirmed'?'approved':b.adminReviewedAt?'queued':'new';
+export const bucket=b=>b.status==='confirmed'?'approved':(b.adminReviewedAt||b.paymentReportedAt)?'queued':'new';
 export function bookingPage(bookings,tab,search='',page=1,formatDate=String){
  const q=search.trim().toLowerCase();
  const matched=bookings.filter(b=>bucket(b)===tab).filter(b=>(JSON.stringify(b)+' '+formatDate(b.start)+' '+(b.reservationFee/100)).toLowerCase().includes(q));

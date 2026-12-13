@@ -1,3 +1,4 @@
+import {recordPaymentReport} from './payment-report.mjs';
 import {recentBookingChanges,scheduledTasks} from './changes.mjs';
 import {deliverNotifications} from './notifications.mjs';
 import {busyDays,mergeBusy,fetchBusyEvents,BUSY_SOURCE} from './busy.mjs';
@@ -133,4 +134,4 @@ export async function run(env){
  if(changesThrough&&!scanFailed)await request(base+'/calendarSyncHealth/changes',{method:'PATCH',body:JSON.stringify({fields:fields({through:changesThrough})})});
  if(cursorAfter&&(cursorAfter.name!==(cursorBefore?.name||'')||cursorAfter.startAt!==(cursorBefore?.startAt||'')))await request(base+'/calendarSyncHealth/scan',{method:'PATCH',body:JSON.stringify({fields:fields(cursorAfter)})});
 }
-export default {fetch:()=>new Response('Not found',{status:404}),scheduled:(controller,env,ctx)=>{for(const task of scheduledTasks(controller.scheduledTime)){if(task==='expire'&&env.EXPIRE_UNPAID_HOLDS!=='true')continue;ctx.waitUntil(run({...env,SYNC_TASK:task}));}}};
+export default {fetch:(request,env)=>new URL(request.url).pathname==='/payment-report'?recordPaymentReport(request,env,token):new Response('Not found',{status:404}),scheduled:(controller,env,ctx)=>{for(const task of scheduledTasks(controller.scheduledTime)){if(task==='expire'&&env.EXPIRE_UNPAID_HOLDS!=='true')continue;ctx.waitUntil(run({...env,SYNC_TASK:task}));}}};

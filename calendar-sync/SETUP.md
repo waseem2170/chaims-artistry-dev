@@ -1,6 +1,6 @@
 # Google Calendar → booking sync
 
-This separate scheduled Cloudflare Worker complements the booking email Worker, which writes approved appointments to Google Calendar. No public endpoint accepts sync changes.
+This separate scheduled Cloudflare Worker complements the booking email Worker, which writes approved appointments to Google Calendar. No public endpoint accepts calendar sync changes. The signed payment-report endpoint can only add an unverified payment report to an existing pending reservation.
 
 ## Modes and deployment
 
@@ -50,3 +50,9 @@ New Calendar changes create version-2 outbox records. Customer and owner notific
 ### Rescheduling reliability update (8 December 2026)
 
 Owner moves may use a future time today. Whole-hour starts (09:00–19:00), unchanged service duration and conflict checks remain required. A failed busy-period import retains existing availability blocks and no longer prevents appointment reconciliation. A conflicting appointment keeps the recent-change checkpoint from advancing, so it is retried. These changes require deploying the calendar-sync Worker bundle with its existing environment and secrets preserved; a GitHub Pages deployment alone does not activate the Worker.
+
+## Customer payment reports
+
+Deploy the updated email Worker and calendar-sync Worker together. On the email Worker set `PAYMENT_REPORT_ENDPOINT=https://chaims-calendar-sync-dev.waseem-malik1999.workers.dev/payment-report` (use the actual calendar-sync Worker URL if different). Both Workers must use the same existing `RESEND_API_KEY`, which signs and verifies short-lived payment-report links. Do not copy any service-account key into the email Worker.
+
+The email Worker first asks the calendar-sync Worker to record `paymentReportedAt`, then notifies the owner. The route validates the signed booking reference and expiry, reads the pending reservation, and uses the document version to avoid overwriting concurrent approval/cancellation. It never writes payment confirmation or booking status. The admin snapshot moves reported requests into Queued with a Payment reported label; manual review remains available. Existing 48-hour reservation expiry is unchanged.

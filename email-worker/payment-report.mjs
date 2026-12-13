@@ -21,8 +21,15 @@ export async function paymentReport(request,env){
  if(!await validPaymentLink(url,env.RESEND_API_KEY))return page('This link has expired.','<p>Please reply to your booking email to tell us about your transfer.</p>',410);
  const id=url.searchParams.get('booking');
  if(request.method==='GET')return page('Have you made the transfer?',`<p>Tell us once you’ve sent your reservation payment. We’ll verify the transfer before confirming your appointment.</p><form method="post"><button type="submit">I’ve paid</button></form><p>Reference: ${escape(id)}</p>`);
+ // Persist first, so success always means the request is visible in the admin queue.
+ if(!env.PAYMENT_REPORT_ENDPOINT)return page('Please reply to your booking email.','<p>Payment reporting is being connected. Your appointment has not been changed.</p>',503);
+ const endpoint=new URL(env.PAYMENT_REPORT_ENDPOINT);
+ if(endpoint.protocol!=='https:')return page('Please try again.','',503);
+ endpoint.search=url.search;
+ const queued=await fetch(endpoint.href,{method:'POST'}).catch(()=>null);
+ if(!queued?.ok)return page('Please contact CHAIMS.','<p>We couldn’t update this request. Please reply to your booking email so we can check your transfer.</p>',503);
  // Email scanners opening GET links cannot report payment. POST is explicit customer action.
  const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':id+'-customer-payment-report'},body:JSON.stringify({from:env.FROM_EMAIL,to:[env.ADMIN_EMAIL],subject:'CHAIMS · Customer reports reservation payment',text:`A customer clicked “I’ve paid” for booking ${id}.\n\nThis is a customer report, not proof of payment. Check the bank transfer before confirming the appointment.\n\nReview: ${env.ADMIN_URL||'https://waseem2170.github.io/chaims-artistry-dev/admin.html'}`})});
- if(!response.ok)return page('Please try again.','<p>Your update could not be sent. Please try again or reply to your booking email.</p>',502);
+ if(!response.ok)return page('Your update is saved.','<p>Your payment report is in our review queue. The email notification could not be sent; you can also reply to your booking email.</p>');
  return page('Thank you.','<p>CHAIMS has been notified. Your appointment will be confirmed after we verify your transfer.</p>');
 }
