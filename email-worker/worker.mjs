@@ -1,4 +1,4 @@
-import {paymentLink,paymentReport} from './payment-report.mjs';
+import {paymentLink,paymentReport,verifyPaymentReport} from './payment-report.mjs';
 export function partySummary(people=[]){return ['guest','bridal'].map(kind=>{const count=people.filter(p=>p.makeup===kind).length;return count ? `${count} × ${kind==='bridal'?'Bridal Makeup':'Guest Makeup'}` : '';}).filter(Boolean).join('\n');}
 import {verifyAppCheck} from './app-check.mjs';
 import {boundedFormData,notificationFresh,RequestError} from './security.mjs';
@@ -96,6 +96,7 @@ export async function syncCalendar(b,id,env,accessToken) {
 }
 
 export default {async fetch(request,env){
+ if(new URL(request.url).pathname==='/payment-link/verify')return verifyPaymentReport(request,env);
  if(new URL(request.url).pathname==='/payment-report')return paymentReport(request,env);
  const origin=request.headers.get('Origin'),allowed=(env.ALLOWED_ORIGINS||'').split(',');
  if(!allowed.includes(origin))return new Response('Origin denied',{status:403});
