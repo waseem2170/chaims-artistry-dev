@@ -1,6 +1,6 @@
 // Public Firebase web configuration. Backend credentials stay in Secret Manager.
 export const bookingConfig = {
- emailLinkSignInEnabled: false, // Pause new email links; existing links can still be verified.
+ emailLinkSignInEnabled: true, // Hide only after a quota failure during this page visit.
  firebase: {
   apiKey: 'AIzaSyA4CkcrzVjaDlDEIEOQbRJsJIzcBWK9ou4',
   authDomain: 'chaims-artistry.firebaseapp.com',

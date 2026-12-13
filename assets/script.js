@@ -194,6 +194,7 @@ function openFocusedBooking(){
   const html=document.documentElement,frame=document.querySelector('.calendar-frame');
   const entering=!html.classList.contains('booking-focus')&&!html.classList.contains('email-return');
   if(entering)bookingReturnPosition={y:window.scrollY,hash:location.hash};
+  document.body.classList.add('hero-return-ready');
   html.classList.add('booking-focus');
   history.replaceState(null,'','#appointments');
   requestAnimationFrame(()=>{

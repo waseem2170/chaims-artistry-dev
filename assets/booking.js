@@ -7,7 +7,7 @@ import {normalisePhone,formatAddress} from './contact.mjs';
 import {locale,t} from './i18n.js?v=20261025h';
 import {withTimeout} from './vacation.mjs';
 import {appendInspiration} from './inspiration.mjs';
-import {bookingConfig} from './booking-config.js?v=20261211emailpause';
+import {bookingConfig} from './booking-config.js?v=20261213handoff';
 import {sendBookingEmail} from './booking-email.js?v=20261210recovery';
 import {dateKey,availableStarts,partyDuration,durationLabel} from './schedule.mjs?v=20261205party';
 const $=id=>document.getElementById(id),root=$('custom-booking');
@@ -30,14 +30,17 @@ ${demo?'<p class="booking-preview-note">Design preview · No booking, sign-in or
 <section class="wizard-step" data-step="3" hidden><h3 tabindex="-1">Your appointment.</h3><div class="booking-summary" id="booking-review"></div><p class="booking-preview-note" ${bookingConfig.emailEndpoint?'hidden':''}>Email delivery is still being connected. No automatic bank-details or confirmation email will be sent in this development version.</p>${bookingConfig.recaptchaEnterpriseSiteKey&&! ['localhost','127.0.0.1','[::1]'].includes(location.hostname)?'<p class="booking-small booking-security-note"><a href="privacy.html#security" target="_blank" rel="noopener">How we protect your booking</a>. Protected by reCAPTCHA. Google’s <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.</p>':''}<label class="booking-policy"><input type="checkbox" id="booking-consent"><span>I understand that my appointment is confirmed once the €20 per person reservation fee has been paid and verified.</span></label></section>
 <div class="wizard-actions" id="wizard-actions"><button type="button" id="wizard-back" class="booking-google" hidden>Back</button><button type="button" id="wizard-next" class="booking-submit">Continue</button></div>
 </form></div><div id="booking-busy-cover" class="booking-busy-cover" hidden><div class="booking-busy-card" tabindex="-1" role="status" aria-live="polite"><div class="booking-busy-mark" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><circle class="busy-orbit" cx="32" cy="32" r="29"/><path class="busy-star" d="M32 17c0 10-5 15-15 15 10 0 15 5 15 15 0-10 5-15 15-15-10 0-15-5-15-15Z"/></svg></div><h3 id="booking-busy-title">Reserving your time.</h3><span class="booking-busy-line" aria-hidden="true"></span><p class="booking-busy-hint">Please keep this page open.</p></div></div>`;
+if(emailReturning){root.classList.add('booking-working');root.querySelector('.booking-wizard').inert=true;root.querySelector('.booking-wizard').setAttribute('aria-busy','true');$('booking-busy-cover').hidden=false;$('booking-busy-title').textContent='Signing you in…';}
 const finalPanel=root.querySelector('[data-step="3"]');for(const id of ['signin-intro','signin-choices'])finalPanel.insertBefore($(id),root.querySelector('.booking-policy'));root.querySelector('.wizard-top').append($('booking-account'));$('details-title').textContent='Your booking details.';$('booking-fields').disabled=false;$('booking-fields').hidden=false;
 const choices=$('signin-choices');choices.insertAdjacentHTML('beforeend','<p id="email-unavailable" class="booking-small" role="status" hidden>Email sign-in is temporarily unavailable. Please continue with Google.</p>');choices.insertBefore($('booking-google'),$('email-login'));choices.insertBefore(root.querySelector('.signin-divider'),$('email-login'));
 const pretty=d=>new Intl.DateTimeFormat(locale(),{weekday:'long',day:'numeric',month:'short',year:'numeric'}).format(new Date(d+'T12:00:00'));
 function message(t){const el=$('booking-message');el.textContent=t;el.hidden=!t;if(t)scrollBookingStep();}
-let loadingLayoutRevision=0;
+let loadingLayoutRevision=0,emailHandoffPending=emailReturning;
+function finishEmailHandoff(){emailHandoffPending=false;document.documentElement.classList.remove('email-auth-loading');bookingLoading(false);}
 function bookingLoading(active,title='Reserving your time.'){
+ if(!active&&emailHandoffPending)return;
  const wizard=root.querySelector('.booking-wizard'),cover=$('booking-busy-cover');if(!cover)return;
- const wasActive=root.classList.contains('booking-working');$('booking-busy-title').textContent=title;
+ const wasActive=root.classList.contains('booking-working');if(active)$('booking-busy-title').textContent=title;
  if(active===wasActive)return;
  const revision=++loadingLayoutRevision,startHeight=root.getBoundingClientRect().height;
  root.classList.toggle('booking-working',active);wizard.inert=active;wizard.setAttribute('aria-busy',String(active));cover.classList.toggle('is-leaving',!active);if(active)cover.hidden=false;
@@ -192,7 +195,7 @@ async function completeEmail(email){
   $('email-login').hidden=false;$('signin-choices').hidden=false;$('email-send').hidden=false;$('email-complete').hidden=false;
   $('email-help').textContent='Use the same email address that received this link. You can also send a new link.';
   $('email-send').dataset.resend='true';
- }finally{bookingLoading(false);document.documentElement.classList.remove('email-auth-loading');updateVerificationButton();}
+ }finally{if(!emailHandoffPending)bookingLoading(false);updateVerificationButton();}
 }
 
 $('email-complete').onclick=()=>{const input=$('signin-email');input.value=input.value.trim();if(!input.reportValidity()||!input.value.trim())return message('Enter the same email address that received the link.');completeEmail(input.value.trim());};
@@ -209,12 +212,12 @@ if(!demo&&api&&emailReturning){
  // A different browser asks for the email; never take identity from the URL.
  message('');
  if(email.trim()){$('signin-email').value=email.trim();if($('signin-email').checkValidity()){finalPanel.querySelector('h3').textContent='Signing you in…';$('email-help').textContent='Verifying your secure link. Your appointment will open shortly.';await completeEmail(email.trim());if(!user?.emailVerified)finalPanel.querySelector('h3').textContent='Confirm your email.';}}
- else {$('email-help').textContent='Enter the email address that received this link, then tap Continue.';bookingLoading(false);document.documentElement.classList.remove('email-auth-loading');}
+ else {$('email-help').textContent='Enter the email address that received this link, then tap Continue.';}
  if(!api.isEmailLink()&&!user?.emailVerified){$('email-complete').hidden=true;$('email-send').hidden=false;$('email-send').dataset.resend='true';emailMode(false);$('email-help').textContent='Request a fresh sign-in link, or continue with Google.';finalPanel.querySelector('h3').textContent='Sign in to continue.';message('This link is incomplete. Send a new link and open the newest email. Reference: LINK_INCOMPLETE.');}
  }
 }
 
-if(emailReturning){bookingLoading(false);document.documentElement.classList.remove('email-auth-loading');emailMode(emailOnly);}
+if(emailReturning){emailMode(emailOnly);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));finishEmailHandoff();}
 function bookingSent(id){
  message('');completed=true;loading++;clearDraft().catch(()=>{});bookingStorage.removeItem('chaimsBookingSelection');$('booking-change').hidden=true;const form=$('booking-form');form.hidden=true;const panel=document.createElement('section');panel.className='booking-complete';
  const badge=document.createElement('button');badge.type='button';badge.className='booking-verified';badge.disabled=true;badge.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></svg> Email sent';

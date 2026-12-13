@@ -1,0 +1,9 @@
+/* Returning home must not replay the intro delay after display:none. */
+body.hero-return-ready .editorial-hero .hero-makeup-wrap,
+body.hero-return-ready .hero-bottom-swipe.swipe-visible img,
+body.hero-return-ready .hero-inner,
+body.hero-return-ready .hero-nav{animation:none!important;opacity:1}
+body.hero-return-ready .editorial-hero .hero-makeup-wrap{transform:none}
+/* Hide intermediate auth steps until the restored booking is ready. */
+.email-auth-loading .custom-booking .booking-wizard{visibility:hidden!important}
+.email-auth-loading .custom-booking .booking-busy-cover{animation:none}
