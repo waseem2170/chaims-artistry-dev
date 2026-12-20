@@ -1,7 +1,8 @@
-import {canvas,photo,detect} from './photo.js'
-import {paint} from './paint.js'
-import {collections,preset} from './looks.js'
-import {resetZoom,output} from './preview.js'
+import {match} from './inspiration.js?v=atelier21'
+import {canvas,photo,detect} from './photo.js?v=atelier21'
+import {paint} from './paint.js?v=atelier21'
+import {collections,preset} from './looks.js?v=atelier21'
+import {resetZoom,output} from './preview.js?v=atelier21'
 const $=id=>document.getElementById(id)
 const disclaimer='Virtual previews are illustrative. Final makeup results may vary depending on skin, lighting and application.'
 document.querySelector('.disclaimer').textContent=disclaimer
@@ -91,7 +92,7 @@ function thumbnail(parent,s,action,selected,portfolio){
   const scale=180/Math.max(source.width,source.height)
   const c=canvas(Math.round(source.width*scale),Math.round(source.height*scale))
   paint(source,face,s,c)
-  if(thumbs.size>24)thumbs.clear()
+  if(thumbs.size>40)thumbs.clear()
   thumbs.set(key,c.toDataURL('image/jpeg',.91))
  }
  img.src=portfolio||thumbs.get(key);b.prepend(img)
@@ -118,12 +119,23 @@ function choices(parent,key,values){
  for(const [label,value] of Object.entries(values))button(row,label,()=>change({...look,[key]:value}),look[key]===value)
 }
 function colours(parent,key,label){
- el(parent,'small',label)
+ const names={'#bd7362':'Rosewood','#e39180':'Peach','#bb5267':'Berry','#a22b40':'Cherry','#731730':'Wine','#b88553':'Caramel','#714336':'Mocha','#492638':'Plum','#231315':'Espresso','#101016':'Black','#243951':'Navy','#16584b':'Emerald'}
+ const title=el(parent,'small')
  const row=el(parent,'div','','strip')
- for(const colour of new Set([base()[key],look[key],'#bd7362','#e39180','#bb5267','#a22b40','#731730','#b88553','#714336','#492638','#231315'])){
-  const b=button(row,'',()=>change({...look,[key]:colour}),look[key]===colour)
-  b.className='swatch';b.style.setProperty('--c',colour);b.setAttribute('aria-label',label+' '+colour)
+ const colours=[...new Set([base()[key],...Object.keys(names),look[key]])]
+ function select(){
+  title.textContent=label+' · '+(names[look[key]]||(base()[key]===look[key]?'Preset':'Inspo'))
+  for(const [i,b] of Array.from(row.children).entries())b.setAttribute('aria-pressed',String(colours[i]===look[key]))
  }
+ for(const colour of colours){
+  const b=button(row,'',()=>{
+   if(look[key]!==colour)change({...look,[key]:colour},true,false)
+   select()
+  })
+  b.className='swatch';b.style.setProperty('--c',colour)
+  b.setAttribute('aria-label',label+' '+(names[colour]||colour))
+ }
+ select()
 }
 function products(parent){
  if(tab==='Lips'){
@@ -133,10 +145,11 @@ function products(parent){
  }else if(tab==='Eyes'){
   colours(parent,'shadow','Eyeshadow');range(parent,'shade','Shadow')
   choices(parent,'shimmer',{Matte:false,Shimmer:true})
+  if(look.service==='bridal')button(parent.lastElementChild,look.glitter&&look.shimmer?'Glitter on':'Glitter off',()=>change({...look,shimmer:true,glitter:look.glitter&&look.shimmer?false:base().glitter||'#ffedc8'}),!!(look.glitter&&look.shimmer))
   if(advanced){
    colours(parent,'liner','Eyeliner');range(parent,'width','Thickness')
-   choices(parent,'wing',{Classic:false,Winged:true})
-   range(parent,'lashAmount','Lashes');choices(parent,'lashes',{Natural:'Natural',Medium:'Medium',Dramatic:'Dramatic'})
+   choices(parent,'shape',Object.fromEntries(['Classic','Kitten','Wing','Pointed','Cat eye','Siren'].map(v=>[v,v])))
+   range(parent,'lashAmount','Lashes');choices(parent,'lashes',{Natural:'Natural',Medium:'Medium',Dramatic:'Dramatic',XL:'XL'})
    range(parent,'brow','Brows')
   }
  }else{
@@ -148,7 +161,7 @@ function controls(){
  for(const id of ['guest','bridal'])$(id).setAttribute('aria-pressed',look.service===id)
  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.textContent===tab)
  const parent=advanced?options:tools
- const y=parent.scrollTop,x=parent.querySelector('.strip')?.scrollLeft||0
+ const y=parent.scrollTop,x=Array.from(parent.querySelectorAll('.strip'),r=>r.scrollLeft)
  parent.replaceChildren()
  if(tab==='Looks'){
   const strip=el(parent,'div','','strip')
@@ -158,45 +171,80 @@ function controls(){
   })
   range(parent,'strength','Intensity')
  }else{
-  if(!advanced)button(parent,'More adjustments',()=>{advanced=true;modal(tab);controls()}).className='adjust'
+  if(!advanced)button(parent,tab==='Eyes'?'Liner & lashes':'More adjustments',()=>{advanced=true;modal(tab);controls()}).className='adjust'
   products(parent)
  }
  parent.scrollTop=y
- if(parent.querySelector('.strip'))parent.querySelector('.strip').scrollLeft=x
+ parent.querySelectorAll('.strip').forEach((r,i)=>{
+  r.scrollLeft=x[i]||0
+  const active=r.querySelector('[aria-pressed=true]')
+  if(active){
+   const delta=active.getBoundingClientRect().left-r.getBoundingClientRect().left
+   if(delta<0||delta+active.offsetWidth>r.clientWidth)r.scrollLeft+=delta-(r.clientWidth-active.offsetWidth)/2
+  }
+ })
 }
 for(const name of ['Looks','Lips','Eyes','Face'])button($('tabs'),name,()=>{tab=name;tools.replaceChildren();controls()})
+$('reset').onclick=()=>{resetZoom();change(base());notice('Preset restored. Undo to bring back your edits.',2200)}
+$('inspo').onclick=()=>inspiration()
+$('privacy').onclick=()=>{
+ modal('Your photos')
+ el(options,'p','Your photos are processed in this tab. Closing the studio keeps them here until you clear them or reload the page.')
+ el(options,'p','Book Now adds only your makeup preferences to the notes. Photos are shared only if you choose to share or attach them. Downloads remain on your device.')
+ el(options,'p',disclaimer,'fine')
+ button(options,'Clear photos & close',()=>send('clear'))
+}
+function applyMatch(index){
+ const ref=references[index]
+ if(!ref.settings)return notice('Choose a clear, front-facing photo with one face.')
+ change({...look,...ref.settings,name:'Inspo mix',strength:90})
+ resetZoom();sheet.close()
+ notice('Inspo colours applied. Tap Undo to go back.',2600)
+}
 function pin(index){
  $('pin')?.remove()
  if(index===undefined)return
  const b=button($('preview'),'',()=>inspiration(index))
  b.id='pin';b.setAttribute('aria-label','View inspiration photo')
- el(b,'img').src=references[index]
+ el(b,'img').src=references[index].url
 }
 function inspiration(index){
  modal('Bring Your Inspiration')
  if(index!==undefined){
-  el(options,'img').src=references[index]
+  el(options,'img').src=references[index].url
+  button(options,'Apply colours',()=>applyMatch(index))
   button(options,'Show beside my look',()=>{pin(index);sheet.close()})
   button(options,'Replace photo',()=>{replaceAt=index;$('refs').click()})
   button(options,'Remove photo',()=>{references.splice(index,1);pin();inspiration()})
   button(options,'All photos',()=>inspiration())
   return
  }
+ el(options,'p','Choose one clear face per photo. The first photo applies an approximate lip, cheek and eye palette. Tap another to switch. Lighting affects the match.','fine')
  const strip=el(options,'div','','strip')
- references.forEach((url,i)=>{el(button(strip,'Photo '+(i+1),()=>inspiration(i)),'img').src=url})
+ references.forEach((url,i)=>{el(button(strip,'Photo '+(i+1),()=>inspiration(i)),'img').src=url.url})
  if(references.length<3)button(options,'Choose photos · '+references.length+' / 3',()=>{replaceAt=null;$('refs').click()})
  if($('pin'))button(options,'Hide reference',()=>{pin();sheet.close()})
 }
 $('refs').onchange=async e=>{
  const files=Array.from(e.target.files);e.target.value=''
+ if(!files.length||busy)return
+ busy=true
+ const first=replaceAt??references.length
+ notice('Matching makeup colours…',0)
  try{
   for(const f of files.slice(0,replaceAt===null?3-references.length:1)){
-   const i=replaceAt??references.length
-   references[i]=(await photo(f,'reference')).toDataURL('image/jpeg',.9)
-   pin(i)
+   const c=await photo(f,'reference')
+   const settings=await match(c).catch(()=>null)
+   references[replaceAt??references.length]={url:c.toDataURL('image/jpeg',.9),settings}
   }
-  inspiration()
+  pin()
+  if(sheet.open){
+   inspiration()
+   if(references[first]?.settings)applyMatch(first)
+   else notice('No clear match. Use a single front-facing portrait or view the reference manually.')
+  }
  }catch(err){notice(err.message)}
+ finally{busy=false}
 }
 async function download(pair,share){
  render()
@@ -216,5 +264,5 @@ $('more').onclick=()=>{
 }
 $('book').onclick=()=>{
  const s=look
- send('book',['Atelier · '+s.service+' · '+s.name,'Intensity '+s.strength+'%','Lips '+s.lip+' '+s.finish+' '+s.lipAmount+'%','Lip liner '+s.edgeColor+' '+s.edge+'%','Shadow '+s.shadow+' '+(s.shimmer?'shimmer':'matte')+' '+s.shade+'%','Liner '+s.liner+' '+(s.wing?'winged':'classic')+' '+s.width+'%','Lashes '+s.lashes+' '+s.lashAmount+'%','Brows '+s.brow+'%','Coverage '+s.coverage+'%','Blush '+s.blush+' '+s.cheeks+'%','Bronzer '+s.bronze+'%','Contour '+s.sculpt+'%','Highlight '+s.light+'%'].join(' · '))
+ send('book',['Atelier · '+s.service+' · '+s.name,'Intensity '+s.strength+'%','Lips '+s.lip+' '+s.finish+' '+s.lipAmount+'%','Lip liner '+s.edgeColor+' '+s.edge+'%','Shadow '+s.shadow+' '+(s.shimmer?s.glitter?'glitter':'shimmer':'matte')+' '+s.shade+'%','Liner '+s.liner+' '+s.shape+' '+s.width+'%','Lashes '+s.lashes+' '+s.lashAmount+'%','Brows '+s.brow+'%','Coverage '+s.coverage+'%','Blush '+s.blush+' '+s.cheeks+'%','Bronzer '+s.bronze+'%','Contour '+s.sculpt+'%','Highlight '+s.light+'%'].join(' · '))
 }

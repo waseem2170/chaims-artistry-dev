@@ -11,6 +11,7 @@ From the repository root run `python3 -m http.server 8795 --bind 127.0.0.1` and 
 - atelier/paint.js
 - atelier/preview.js
 - atelier/studio.js
+- atelier/inspiration.js
 - atelier/studio.html
 - atelier/studio.css
 - atelier/LICENSE.txt
@@ -26,7 +27,7 @@ From the repository root run `python3 -m http.server 8795 --bind 127.0.0.1` and 
 
 The homepage loads launch.js. The studio frame loads only on entry. Edit collections in looks.js by copying a row into guest or bridal. Follow the keys array in order. Colours use six-digit hex. Numeric amounts are percentages except lift, a cheek offset in hundredths of the eye span scaled by 1.2. Optional item 19 is a local portfolio thumbnail path relative to atelier. Omit it for previews computed on the actual portrait. Keep both services populated. Adjust default liner and lash settings in preset(). The actual effect logic and landmark paths are in paint.js. Extend studio.js controls and booking notes when adding products.
 
-Drag across the photo to compare. The divider shows the original on the left. Use Options to download. Inspiration is manual. Book Now sets person one and adds editable notes. Attach a downloaded photo separately using the existing booking uploader if desired.
+Drag across the photo to compare. The divider shows the original on the left. Use Options to download. Inspo automatically estimates the first portrait’s lip, cheek and eyelid colours and liner contrast locally. It cannot reproduce exact products or placement. Use Undo to revert. Reset look restores the selected preset. Book Now sets person one and adds editable notes. Attach a downloaded photo separately using the existing booking uploader if desired.
 
 ## Dependencies and privacy
 

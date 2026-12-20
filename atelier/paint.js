@@ -1,4 +1,4 @@
-import {canvas} from './photo.js'
+import {canvas} from './photo.js?v=atelier21'
 const lips=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146]
 const mouth=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95]
 const eyes=[[33,246,161,160,159,158,157,173,133],[263,466,388,387,386,385,384,398,362]]
@@ -54,19 +54,20 @@ export function paint(source,face,s,target){
   a[i]=r;a[i+1]=g;a[i+2]=b;a[i+3]=Math.max(0,255-diff*1.35)
  }
  sc.putImageData(image,0,0)
- // Extend beyond the estimated outline and feather the outer boundary.
- // Nested strokes work on mobile Safari without Canvas filter support.
- const boundary=canvas(w,h),bc=boundary.getContext('2d'),outline=new Path2D()
- loop(outline,oval.map(at))
- bc.lineJoin='round'
- for(let n=16;n>=1;n--){
-  bc.lineWidth=d*n*.016
-  bc.globalCompositeOperation='lighter'
-  bc.globalAlpha=1/16
-  bc.stroke(outline)
+ // Average expanded silhouettes. The fade starts inside the mesh so an
+ // underestimated cheek on a turned face never hits a solid polygon edge.
+ const boundary=canvas(w,h),bc=boundary.getContext('2d')
+ bc.globalCompositeOperation='lighter'
+ bc.globalAlpha=1/32
+ for(let n=0;n<32;n++){
+  const path=new Path2D(),grow=(n/31-.24)*d*.26
+  loop(path,oval.map(id=>{
+   const [x,y]=at(id),dx=x-p[168][0],dy=y-p[168][1]
+   const f=grow/Math.max(1,Math.hypot(dx,dy))
+   return [x+dx*f,y+dy*f*.65]
+  }))
+  bc.fill(path)
  }
- bc.globalAlpha=1
- bc.fill(outline)
  cached={skin,boundary}
  masks.set(source,cached)
  }
@@ -101,6 +102,15 @@ export function paint(source,face,s,target){
     glow(above(5,.25),span*.33,gap*.34,tilt,sheen,s.shade*.004,'screen')
     glow(lid[8],span*.13,span*.09,tilt,sheen,s.shade*.004,'screen')
    }
+   if(s.glitter&&s.shimmer){
+    // Deterministic micro highlights stay fixed while sliders move.
+    for(let k=1;k<=64;k++){
+     const j=2+k%5,[x,y]=above(j,.14+.32*((k*.618034)%1))
+     const radius=d*(.0011+.0016*((k*.4142)%1))
+     layer(s.glitter,s.shade*(.002+.004*(k%7)/6),'screen')
+     ctx.beginPath();ctx.arc(x+d*.019*Math.sin(k*93),y,radius,0,Math.PI*2);ctx.fill()
+    }
+   }
    glow(mix(cheek,lid[0],.37),.18,.09,angle,sheen,s.light*.0023,'screen')
    glow(mix(outer,at(i?427:207),.68),.28,.13,angle,'#6a3628',s.sculpt*.002,'multiply')
   }else if(s.shimmer)glow(above(5,.21),span*.34,gap*.35,tilt,'#ffdfb6',s.shade*.0026,'screen')
@@ -130,11 +140,22 @@ export function paint(source,face,s,target){
   const side=i?1:-1,lid=eye.map(at),brow=new Path2D()
   loop(brow,brows[i].map(at));layer('#492e26',s.brow*.0035,'multiply');ctx.fill(brow)
   const upper=lid.map(([x,y],j)=>[x,y-d*s.width*(bridal?.00032:.00015)*Math.sin((j+1)*Math.PI/10)*(1.4-j/9)])
-  if(s.wing)upper.unshift([lid[0][0]+side*d*s.width*(bridal?.00122:.00082),lid[0][1]-d*s.width*(bridal?.0008:.00055)])
+  const shape={Wing:[.102,.067],Kitten:[.062,.035],Pointed:[.14,.048],'Cat eye':[.118,.106],Siren:[.148,.069]}[s.shape]
+  if(shape&&s.width){
+   const f=d*(.45+.55*s.width/100)
+   const tip=([x,y],u,v)=>[x+f*(u*Math.cos(tilt)-v*Math.sin(tilt)),y+f*(u*Math.sin(tilt)+v*Math.cos(tilt))]
+   layer(s.liner,.96)
+   ctx.beginPath();ctx.moveTo(...lid[0]);ctx.lineTo(...tip(lid[0],side*shape[0],-shape[1]))
+   ctx.quadraticCurveTo(...upper[0],...upper[2]);ctx.lineTo(...lid[1]);ctx.fill()
+   if(s.shape==='Siren'){
+    ctx.beginPath();ctx.moveTo(...upper[7]);ctx.lineTo(...tip(lid[8],-side*.04,.018))
+    ctx.lineTo(...lid[8]);ctx.fill()
+   }
+  }
   const line=new Path2D();loop(line,[...upper,...lid.slice().reverse()])
   layer(s.liner,s.width?1:0);ctx.fill(line)
-  const length={Natural:.024,Medium:.039,Dramatic:.057}[s.lashes]
-  const count=bridal?67:39
+  const length={Natural:.024,Medium:.039,Dramatic:.057,XL:.076}[s.lashes]
+  const count=s.lashes==='XL'?84:bridal?67:39
   for(let j=0;j<count;j++){
    const t=j/count*7,k=Math.floor(t),f=t-k,[x,y]=lid[k].map((v,n)=>v+(lid[k+1][n]-v)*f)
    const size=d*length*(bridal?1.52:1)*(1-t/10)*(.72+.26*Math.sin(j*13))

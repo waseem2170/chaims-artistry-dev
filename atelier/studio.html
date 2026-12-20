@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Virtual Atelier · CHAIMS Artistry</title><link rel="stylesheet" href="studio.css">
+<title>The Virtual Atelier · CHAIMS Artistry</title><link rel="stylesheet" href="studio.css?v=atelier21">
 <header><img src="../assets/logo-transparent.png" alt="CHAIMS Artistry"><span>The Virtual Atelier</span><button id="close" aria-label="Close studio">×</button></header>
 <main id="intro"><div class="portrait"></div><section>
 <small>THE VIRTUAL ATELIER</small><h1>Discover <em>Your Look</em></h1>
@@ -13,17 +13,17 @@
 <main id="edit" hidden>
 <section id="preview">
 <div id="frame"><div id="zoom"><canvas id="original"></canvas><canvas id="result"></canvas></div>
-<input type="range" min="0" max="100" value="0" id="split" aria-label="Before and after divider"><i id="bar"></i></div>
-<nav><button id="replace">Replace photo</button></nav>
+<input type="range" min="0" max="100" value="0" id="split" aria-label="Before and after divider"><i id="bar"></i><span class="tag">Before</span><span class="tag after">After</span></div>
+<nav><button id="replace">Replace photo</button><button id="reset">Reset look</button><button id="privacy">Photo privacy</button></nav>
 </section>
 <section id="panel">
 <div class="services"><button id="guest">Guest</button><button id="bridal">Bridal</button><button id="undo" aria-label="Undo">↶</button><button id="redo" aria-label="Redo">↷</button></div>
 <div id="tabs"></div><div id="tools"></div>
-<footer><button id="more">Options</button><button id="book" class="gold">Book Now</button></footer>
+<footer><button id="inspo">Inspo</button><button id="more">Options</button><button id="book" class="gold">Book Now</button></footer>
 </section></main>
 <dialog id="sheet"><button id="done" aria-label="Close options">×</button><h2 id="heading"></h2><div id="options"></div></dialog>
 <input hidden id="library" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif">
 <input hidden id="capture" type="file" accept="image/*" capture="user">
 <input hidden id="refs" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple>
 <div id="status" role="status" hidden></div>
-<script type="module" src="studio.js"></script></html>
+<script type="module" src="studio.js?v=atelier21"></script></html>
