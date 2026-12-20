@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Virtual Atelier · CHAIMS Artistry</title><link rel="stylesheet" href="studio.css">
+<header><img src="../assets/logo-transparent.png" alt="CHAIMS Artistry"><span>The Virtual Atelier</span><button id="close" aria-label="Close studio">×</button></header>
+<main id="intro"><div class="portrait"></div><section>
+<small>THE VIRTUAL ATELIER</small><h1>Discover <em>Your Look</em></h1>
+<p>Explore our signature makeup looks on your own features.</p>
+<button class="gold" id="camera">Take a Selfie</button>
+<button class="outline" id="upload">Upload a Photo</button>
+<button id="sample">Try a Sample Model</button>
+<p class="fine">Face the camera in daylight, without glasses or heavy makeup. If the camera is unavailable, choose a photo from your library.</p>
+<p class="fine">Photos stay in this tab unless you download or share them. Closing keeps your session until you clear it or reload.</p>
+<p class="fine disclaimer"></p></section></main>
+<main id="edit" hidden>
+<section id="preview">
+<div id="frame"><div id="zoom"><canvas id="original"></canvas><canvas id="result"></canvas></div>
+<input type="range" min="0" max="100" value="0" id="split" aria-label="Before and after divider"><i id="bar"></i></div>
+<nav><button id="replace">Replace</button><button id="hold">Hold for before</button><button id="save" aria-label="Save favourite">♡</button></nav>
+</section>
+<section id="panel">
+<div class="services"><button id="guest">Guest</button><button id="bridal">Bridal</button><button id="undo" aria-label="Undo">↶</button><button id="redo" aria-label="Redo">↷</button></div>
+<div id="tabs"></div><div id="tools"></div>
+<footer><button id="more">Options</button><button id="book" class="gold">Book this look</button></footer>
+</section></main>
+<dialog id="sheet"><button id="done" aria-label="Close options">×</button><h2 id="heading"></h2><div id="options"></div></dialog>
+<input hidden id="library" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif">
+<input hidden id="capture" type="file" accept="image/*" capture="user">
+<input hidden id="refs" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple>
+<div id="status" role="status" hidden></div>
+<script type="module" src="studio.js"></script></html>

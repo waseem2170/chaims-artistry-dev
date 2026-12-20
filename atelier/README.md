@@ -1,0 +1,41 @@
+# The Virtual Atelier
+
+From the repository root run `python3 -m http.server 8795 --bind 127.0.0.1` and open http://127.0.0.1:8795/?bookingDemo=1 for the booking preview. Use HTTPS on a phone. No build or API key. Publish the listed paths together to main of waseem2170/chaims-artistry-dev for GitHub Pages. No production changes or database migration.
+
+## Changed files
+
+- index.html
+- atelier/launch.js
+- atelier/looks.js
+- atelier/photo.js
+- atelier/paint.js
+- atelier/preview.js
+- atelier/studio.js
+- atelier/studio.html
+- atelier/studio.css
+- atelier/LICENSE.txt
+- atelier/README.md
+- atelier/face.task
+- atelier/vendor/vision_bundle.mjs
+- atelier/vendor/wasm/vision_wasm_internal.js
+- atelier/vendor/wasm/vision_wasm_internal.wasm
+- atelier/vendor/wasm/vision_wasm_nosimd_internal.js
+- atelier/vendor/wasm/vision_wasm_nosimd_internal.wasm
+
+## Customisation
+
+The homepage loads launch.js. The studio frame loads only on entry. Edit collections in looks.js by copying a row into guest or bridal. Follow the keys array in order. Colours use six-digit hex. Numeric amounts are percentages except lift, a cheek offset in hundredths of the eye span scaled by 1.2. Optional item 19 is a local portfolio thumbnail path relative to atelier. Omit it for previews computed on the actual portrait. Keep both services populated. Adjust default liner and lash settings in preset(). The actual effect logic and landmark paths are in paint.js. Extend studio.js controls and booking notes when adding products.
+
+Drag across the photo to compare. Hold for before temporarily reveals the source. Save up to three settings with the heart. Tap a saved thumbnail to restore it, then use Options to download. Compare places the chosen favourite on the left. Inspiration is manual. Book this look sets person one and adds editable notes. Attach a downloaded photo separately using the existing booking uploader if desired.
+
+## Dependencies and privacy
+
+Self-hosted @mediapipe/tasks-vision 0.10.22-rc.20250304 from npm, unmodified runtime and SIMD / non-SIMD variants, Apache 2.0 (LICENSE.txt). Google [Face Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker) [float16 bundle v1](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task). Confirm separate model redistribution and commercial terms before production. Existing CHAIMS illustrative sample grid. Existing typography via Google Fonts. No additional subscription or inference fees within hosting allowances. First use downloads about 13 MB before compression.
+
+Photo inputs are decoded locally, checked for MIME type, size and dimensions, resized to at most 1440 pixels (references 720) and processed in memory. The dimension check follows browser decoding so huge compressed files can still stress memory. The studio does not write photos to browser storage. Closing retains the iframe for reopening. Options → End session removes it. Native sharing and downloads are user initiated. Downloaded files remain on the device. Only text crosses the origin-checked message handler for booking. Existing booking privacy rules apply to submitted notes and manually attached images. The frame shares the site origin, so keep parent scripts trusted.
+
+## Checks and limitations
+
+Local Chrome emulation tested hero launch, real sample detection and painting, Guest and Bridal, two favourites and split comparison, lip editing, undo and redo, JPEG comparison download and demo booking notes with Bridal €60. No POST observed in this run. Checked layout at 320, 360, 375, 390, 393, 414 and 430 pixels, landscape 844, tablet 768 and desktop 1366. Existing Node tests passed 47/47. Minor follow-up tweaks to small-screen sizing, divider taps and preserving edited notes received syntax checks only.
+
+Before production test both service entries, back and clear, manual uploads and inspiration, native sharing and camera permissions, HEIC, touch gestures and screen readers on physical phones, including Safari and in-app browsers. Test diverse consented portraits across complexions, expressions, lighting, resolutions and angles. No claim of professional shade matching. Landmark masks can miss occlusions and fine boundaries. Low-end devices may pause during initial CPU inference. Future work should prioritise a larger portrait test set, occlusion segmentation and off-main-thread processing.

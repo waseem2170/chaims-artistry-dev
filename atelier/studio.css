@@ -1,0 +1,81 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=DM+Sans:wght@400;500&display=swap');
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{--gold:#efd0a9;--wine:#29070c;--rule:#ddbd973d;background:var(--wine);color:#fff2df;font:14px/1.45 'DM Sans',Arial,sans-serif}
+body{margin:0;height:100vh;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:grid;grid-template-rows:54px minmax(0,1fr)}
+header,nav,footer,.services,#tabs,.row,.strip{display:flex;align-items:center}
+header{padding:0 12px 0 18px;justify-content:space-between;border-bottom:1px solid var(--rule)}
+header img{width:88px}header span,small{font-size:10px;color:var(--gold);text-transform:uppercase;letter-spacing:.18em}
+button{color:inherit;background:none;border:0;font:inherit;min-height:44px;min-width:44px;cursor:pointer;padding:0 10px;touch-action:manipulation}
+button:disabled{opacity:.35}button:hover{color:#d39d74}
+#close,#save,#done,#undo,#redo{font-size:25px}
+.gold,.outline{border-radius:40px;padding:12px 20px;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.gold,.gold:hover{color:var(--wine);background:var(--gold)}.outline{border:1px solid #deb88cAA}
+#intro{overflow:auto;display:grid;grid-template-rows:minmax(115px,1fr) auto}
+.portrait{background:linear-gradient(transparent 65%,var(--wine)),url(../assets/makeup-comparisons-natural.png) 100% 68%/200% auto;background-position:center,right 68%;background-size:cover,200% auto}
+#intro section{padding:14px 7vw 20px;margin:auto;text-align:center;max-width:580px}
+h1,h2{font:500 clamp(32px,9vw,54px)/1.04 'Cormorant Garamond',Georgia,serif;margin:10px 0}em{color:var(--gold)}
+p{margin:10px 0 18px;color:#ebd5c7}#intro button{display:block;width:100%;margin:7px 0}
+.fine{font-size:11px;color:#d4b8af;margin:8px 0}
+#edit{display:grid;grid-template-rows:minmax(0,1fr) clamp(265px,40dvh,350px)}
+#preview{position:relative;min-height:0;min-width:0;background:#160507;display:grid;grid-template-rows:minmax(0,1fr) 44px}
+#frame{position:relative;overflow:hidden;touch-action:none;--pos:0%}
+#zoom,canvas,#split{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#result{clip-path:inset(0 0 0 var(--pos))}
+#split{opacity:0;margin:0;z-index:2;cursor:ew-resize;touch-action:none}
+#bar{position:absolute;left:var(--pos);height:100%;width:1px;background:#fff9}
+#bar:after{content:'‹ ›';position:absolute;top:50%;transform:translate(-50%,-50%);background:var(--wine);border-radius:50%;width:32px;text-align:center;line-height:32px;color:var(--gold)}
+#split:focus-visible+i{outline:2px solid gold}
+nav{justify-content:space-around;font-size:13px;color:var(--gold)}
+#hold{user-select:none;-webkit-touch-callout:none;touch-action:none}
+#panel{min-width:0;min-height:0;display:grid;grid-template-rows:auto auto 1fr auto;padding:0 clamp(10px,4vw,36px)}
+.services,#tabs,footer{border-bottom:1px solid var(--rule)}
+.services button:nth-child(-n+2){font:500 24px Georgia,serif;flex:1}
+#tabs{justify-content:space-between;overflow:auto}#tabs button{padding:0 5px;font-size:12px}
+[aria-pressed=true]{color:var(--gold);box-shadow:inset 0 -2px var(--gold)}
+#tools{overflow:auto;min-height:0;overscroll-behavior:contain}
+.strip{overflow-x:auto;gap:8px;padding:8px 0;align-items:flex-start}
+.strip button{flex:none;padding:3px;font-size:11px}
+.strip img{display:block;width:82px;height:76px;object-fit:cover;border-radius:4px;margin:0 auto 4px}
+.row{gap:7px;min-height:44px;flex-wrap:wrap;font-size:13px}
+.row>span{margin-right:auto}.row input[type=range]{width:42%;height:36px;accent-color:var(--gold)}
+.row button{padding:0 4px}.row select{background:#42151a;color:#fff4df;min-height:44px;border:0;font:inherit}
+.swatch{border-radius:50%;background:var(--c);border:7px solid var(--wine);outline:1px solid var(--rule)}
+.swatch[aria-pressed=true]{outline-color:var(--gold);box-shadow:none}
+footer{padding:8px 0;gap:10px;border-top:1px solid var(--rule);border-bottom:0}footer .gold{flex:1}
+dialog{background:var(--wine);color:inherit;border:1px solid var(--rule);margin:auto auto 0;padding:16px 20px 24px;width:min(100%,560px);max-width:100%;max-height:55dvh;border-radius:22px 22px 0 0}
+dialog::backdrop{background:#12030566}#done{float:right}h2{font-size:30px}
+#options>button{display:block;width:100%;border-bottom:1px solid var(--rule)}
+#options img{max-width:100%;max-height:36dvh}
+#status{position:fixed;top:8%;left:5%;right:5%;max-width:460px;margin:auto;text-align:center;padding:14px;background:#faebd8;color:var(--wine);z-index:10;border-radius:8px}
+#pin{position:absolute;right:10px;top:10px;width:26%;z-index:3;padding:0}#pin img{width:100%;border:1px solid var(--gold)}
+@media(max-height:680px){#edit{grid-template-rows:minmax(0,1fr) 266px}.strip img{height:56px}.strip{padding:3px 0}}
+@media(min-width:760px),(orientation:landscape) and (max-height:560px){
+ #edit,#intro{grid-template-columns:56% minmax(0,1fr);grid-template-rows:100%}
+ #intro section{padding:24px;max-height:100%;overflow:auto}
+ .portrait{background-position:center,right bottom;background-size:cover,auto 200%}
+ #panel{padding:0 3vw}.strip img{height:125px;width:100px}
+ #tabs button{font-size:14px}dialog{margin:auto 0 0 auto;max-width:44%;max-height:88dvh}
+}
+@media(max-height:460px){body{grid-template-rows:44px minmax(0,1fr)}#panel{padding:0 8px}#tabs button{font-size:11px}.services button:nth-child(-n+2){font-size:18px}footer{padding:1px 0}footer .gold{padding:5px;font-size:10px}}
+@media(prefers-reduced-motion:no-preference){dialog[open],#edit{animation:rise .24s ease-out}@keyframes rise{from{opacity:0;transform:translateY(8px)}}}
+.adjust{float:right;color:var(--gold);font-size:12px;min-height:32px}
+#tools small{line-height:32px}
+.strip{clear:both}
+.row output{min-width:36px}
+#pin img{max-height:24dvh;object-fit:contain}
+#tools .strip>div{flex:none;width:110px;text-align:center}
+#tools .strip>div button{display:block;width:100%}
+#sheet .row input{width:32%}
+#sheet .row{border-bottom:1px solid var(--rule)}
+#bar:after{left:clamp(-16px,calc(16px - var(--pos)),16px)}
+@media(max-height:760px){#tools .strip img{height:60px}.strip{padding:3px 0}}
+.portrait{background:none;container-type:size;position:relative;overflow:hidden}
+.portrait:before{content:'';position:absolute;inset:0;background:linear-gradient(transparent 77%,var(--wine)),url(../assets/makeup-comparisons-natural.png) right bottom/max(200cqw,150cqh) auto;background-position:center,right calc(100% + max(0px,(133.33cqw - 100cqh)*.55));background-size:cover,max(200cqw,150cqh) auto}
+#bar:after{left:var(--offset,16px)}
+@media(min-width:1000px){#tools{padding-top:24px}.strip img{width:128px;height:165px}.strip button{font-size:13px}.row{margin-top:14px}}
+@media(max-height:680px) and (orientation:portrait){
+ #tools .strip img{height:42px;width:62px}
+ #tools .strip{padding:1px 0}
+ #tools .strip button{font-size:10px}
+ #tools .row{min-height:40px}
+}

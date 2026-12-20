@@ -1,0 +1,104 @@
+import {canvas} from './photo.js'
+const lips=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146]
+const mouth=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95]
+const eyes=[[33,246,161,160,159,158,157,173,133],[263,466,388,387,386,385,384,398,362]]
+const lower=[[155,154,153,145,144,163,7],[382,381,380,374,373,390,249]]
+const brows=[[70,63,105,66,107,55,65,52,53,46],[300,293,334,296,336,285,295,282,283,276]]
+const oval=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109]
+function loop(path,a){
+ const mid=(p,q)=>p.map((v,i)=>(v+q[i])/2)
+ path.moveTo(...mid(a.at(-1),a[0]))
+ a.forEach((v,i)=>path.quadraticCurveTo(...v,...mid(v,a[(i+1)%a.length])))
+ path.closePath()
+}
+const masks=new WeakMap()
+export function paint(source,face,s,target){
+ const {width:w,height:h}=target
+ const ctx=target.getContext('2d'),scale=w/source.width
+ const p=face.points.map(q=>q.map(v=>v*scale)),at=i=>p[i]
+ const d=Math.hypot(p[33][0]-p[263][0],p[33][1]-p[263][1])
+ const tilt=Math.atan2(p[263][1]-p[33][1],p[263][0]-p[33][0])
+ const power=s.strength/100,adapt=Math.min(1.18,.88+(190-face.level)/420)
+ ctx.drawImage(source,0,0,w,h)
+ if(!power)return
+ function layer(color,opacity,mode='source-over'){
+  ctx.globalCompositeOperation=mode
+  ctx.globalAlpha=Math.min(1,Math.max(0,opacity*power*adapt))
+  ctx.fillStyle=ctx.strokeStyle=color
+ }
+ function glow(pos,rx,ry,angle,color,opacity,mode){
+  ctx.save();ctx.translate(...pos);ctx.rotate(angle);ctx.scale(rx*d,ry*d)
+  layer(color,opacity,mode)
+  const g=ctx.createRadialGradient(0,0,0,0,0,1)
+  g.addColorStop(0,color);g.addColorStop(.52,color+'88');g.addColorStop(1,color+'00')
+  ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore()
+ }
+ ctx.save()
+ const mask=new Path2D()
+ for(const region of [oval,lips,...brows,...eyes.map((e,i)=>e.concat(lower[i]))])loop(mask,region.map(at))
+ ctx.clip(mask,'evenodd')
+ // Weight complexion layers by similarity to the person's own sampled skin.
+ let skin=masks.get(source)
+ if(!skin||skin.width!==w){
+ skin=canvas(w,h)
+ const sc=skin.getContext('2d')
+ sc.drawImage(source,0,0,w,h)
+ const image=sc.getImageData(0,0,w,h),a=image.data,[r,g,b]=face.rgb
+ for(let i=0;i<a.length;i+=4){
+  const diff=Math.abs(a[i]-r)+Math.abs(a[i+1]-g)+Math.abs(a[i+2]-b)
+  a[i]=r;a[i+1]=g;a[i+2]=b;a[i+3]=Math.max(0,255-diff*1.35)
+ }
+ sc.putImageData(image,0,0)
+ if(w===source.width)masks.set(source,skin)
+ }
+ layer('#ffffff',s.coverage*.0036);ctx.drawImage(skin,0,0)
+ for(let i=0;i<2;i++){
+  const side=i?1:-1,cheek=at(i?425:205),angle=tilt-side*.42
+  glow(at(i?345:116),.32,.19,angle,'#ac5934',s.bronze*.004,'multiply')
+  glow([cheek[0]+side*d*.045,cheek[1]-d*s.lift*.012],.27,.14,angle,s.blush,s.cheeks*.008,'soft-light')
+  glow([cheek[0],cheek[1]-d*s.lift*.012],.24,.13,angle,s.blush,s.cheeks*.004)
+  glow(at(i?427:207),.31,.09,angle,'#703e31',s.sculpt*.004,'multiply')
+  glow(at(i?365:136),.24,.08,tilt-side*.8,'#674538',s.sculpt*.003,'multiply')
+  glow(at(i?280:50),.18,.047,angle,'#ffe0ae',s.light*.003,'screen')
+  const lid=eyes[i].map(at),brow=brows[i].map(at)
+  const hood=new Path2D()
+  loop(hood,[...lid,...brow.slice(5)])
+  ctx.save();ctx.clip(hood)
+  for(const j of [2,4,6]){
+   const [x,y]=lid[j],gap=Math.abs(y-brow[9-Math.round(j/2)][1])
+   glow([x,y-gap*.24],.147,Math.max(.035,gap/d*.61),tilt,s.shadow,s.shade*(j===2?.009:.005),'multiply')
+  }
+  if(s.shimmer)glow([lid[5][0],lid[5][1]-d*.029],.086,.04,tilt,'#ffdb98',s.shade*.005,'screen')
+  ctx.restore()
+ }
+ glow(at(6),.028,.14,tilt,'#ffe5bf',s.light*.002,'screen')
+ ctx.restore()
+ ctx.save()
+ const lip=new Path2D()
+ loop(lip,lips.map(at));loop(lip,mouth.map(at))
+ ctx.clip(lip,'evenodd')
+ layer(s.lip,s.lipAmount*.009,'color');ctx.fillRect(0,0,w,h)
+ layer(s.lip,s.lipAmount*(s.finish==='Matte'?.005:.003),'multiply');ctx.fillRect(0,0,w,h)
+ layer(s.lip,s.lipAmount*(s.finish==='Matte'?.0038:.0016));ctx.fillRect(0,0,w,h)
+ const border=new Path2D();loop(border,lips.map(at))
+ for(let i=1;i<=5;i++){layer(s.edgeColor,s.edge*.0011,'multiply');ctx.lineWidth=d*.006*i;ctx.stroke(border)}
+ if(s.finish!=='Matte')glow([p[14][0],(p[14][1]+p[17][1])/2],.108,.019,tilt,'#ffddd0',s.lipAmount*(s.finish==='Glossy'?.004:.0014),'screen')
+ ctx.restore()
+ eyes.forEach((eye,i)=>{
+  const side=i?1:-1,lid=eye.map(at),brow=new Path2D()
+  loop(brow,brows[i].map(at));layer('#492e26',s.brow*.0035,'multiply');ctx.fill(brow)
+  const upper=lid.map(([x,y],j)=>[x,y-d*s.width*.00015*Math.sin((j+1)*Math.PI/10)*(1.4-j/9)])
+  if(s.wing)upper.unshift([lid[0][0]+side*d*s.width*.00082,lid[0][1]-d*s.width*.00055])
+  const line=new Path2D();loop(line,[...upper,...lid.slice().reverse()])
+  layer(s.liner,s.width?1:0);ctx.fill(line)
+  const length={Natural:.024,Medium:.039,Dramatic:.057}[s.lashes]
+  for(let j=0;j<39;j++){
+   const t=j/39*7,k=Math.floor(t),f=t-k,[x,y]=lid[k].map((v,n)=>v+(lid[k+1][n]-v)*f)
+   const size=d*length*(1-t/10)*(.72+.26*Math.sin(j*13))
+   layer('#231416',s.lashAmount*.011)
+   ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+side*size*.6,y-size*.25,x+side*size*(1-t/8),y-size)
+   ctx.quadraticCurveTo(x+side*size*.6,y-size*.25,x+side*d*.005,y);ctx.fill()
+  }
+ })
+ ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'
+}
