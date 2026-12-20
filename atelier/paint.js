@@ -1,4 +1,4 @@
-import {canvas} from './photo.js?v=atelier21'
+import {canvas} from './photo.js?v=atelier22'
 const lips=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146]
 const mouth=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95]
 const eyes=[[33,246,161,160,159,158,157,173,133],[263,466,388,387,386,385,384,398,362]]
@@ -102,19 +102,29 @@ export function paint(source,face,s,target){
     glow(above(5,.25),span*.33,gap*.34,tilt,sheen,s.shade*.004,'screen')
     glow(lid[8],span*.13,span*.09,tilt,sheen,s.shade*.004,'screen')
    }
-   if(s.glitter&&s.shimmer){
-    // Deterministic micro highlights stay fixed while sliders move.
-    for(let k=1;k<=64;k++){
-     const j=2+k%5,[x,y]=above(j,.14+.32*((k*.618034)%1))
-     const radius=d*(.0011+.0016*((k*.4142)%1))
-     layer(s.glitter,s.shade*(.002+.004*(k%7)/6),'screen')
-     ctx.beginPath();ctx.arc(x+d*.019*Math.sin(k*93),y,radius,0,Math.PI*2);ctx.fill()
-    }
-   }
    glow(mix(cheek,lid[0],.37),.18,.09,angle,sheen,s.light*.0023,'screen')
    glow(mix(outer,at(i?427:207),.68),.28,.13,angle,'#6a3628',s.sculpt*.002,'multiply')
   }else if(s.shimmer)glow(above(5,.21),span*.34,gap*.35,tilt,'#ffdfb6',s.shade*.0026,'screen')
 
+  if(s.matchId){
+   glow(above(2,.43),span*.54,gap*.59,tilt-side*.24,s.shadow,s.shade*.005)
+   glow(cheek,.265,.17,angle,s.blush,s.cheeks*.0026)
+  }
+  if(s.glitter&&s.shimmer){
+   // Diffuse pearl over a continuous lid area, with very fine irregular highlights.
+   const angle=tilt-side*.09
+   glow(above(5,.32),span*.4,gap*.46,angle,s.glitter,s.shade*(s.matchId?.0058:.0032),'screen')
+   glow(above(4,.25),span*.19,gap*.29,angle,s.glitter,s.shade*.0024,'screen')
+   let seed=879+i
+   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+   for(let k=0;k<110;k++){
+    const u=2.3+random()*4.4,j=Math.floor(u),t=.09+random()*.46
+    const [x,y]=mix(above(j,t),above(j+1,t),u-j)
+    const radius=d*(.0007+.0011*random())
+    layer(s.glitter,s.shade*.0028*random(),'screen')
+    ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill()
+   }
+  }
  }
  glow(at(6),.028,.14,tilt,'#ffe5bf',s.light*.002,'screen')
  ctx.restore()

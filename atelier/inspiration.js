@@ -1,36 +1,44 @@
-// Estimate pigment relative to nearby skin so lighting and complexion transfer less.
-import {detect} from './photo.js?v=atelier21'
+import {detect} from './photo.js?v=atelier22'
+
+const clamp=(v,min,max)=>Math.round(Math.max(min,Math.min(max,v)))
+const level=([r,g,b])=>.3*r+.59*g+.11*b
+const mean=rows=>[0,1,2].map(i=>rows.reduce((sum,row)=>sum+row[i],0)/rows.length)
+const hex=rgb=>'#'+rgb.map(v=>clamp(v,0,255).toString(16).padStart(2,'0')).join('')
+const chroma=a=>Math.max(...a)-Math.min(...a)
+
 export async function match(c){
- const {points:p,rgb}=await detect(c)
- const ctx=c.getContext('2d')
- const r=Math.max(1,Math.round((p[263][0]-p[33][0])*.012))
- function sample(a,b,t){
+ const {points:p}=await detect(c)
+ const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data
+ const radius=Math.max(1,Math.round((p[263][0]-p[33][0])*.009))
+ function patch(a,b,t){
   const [x,y]=p[a].map((v,i)=>Math.round(v+(p[b][i]-v)*t))
-  const data=ctx.getImageData(x-r,y-r,2*r+1,2*r+1).data
-  return rgb.map((_,j)=>{
-   let sum=0
-   for(let i=j;i<data.length;i+=4)sum+=data[i]
-   return sum*4/data.length
-  })
+  const rows=[]
+  for(let j=y-radius;j<=y+radius;j++)for(let i=x-radius;i<=x+radius;i++){
+   const k=(j*c.width+i)*4
+   rows.push([pixels[k],pixels[k+1],pixels[k+2]])
+  }
+  return mean(rows)
  }
- const pair=(a,b)=>a.map((v,i)=>(v+b[i])/2)
- const lip=pair(sample(14,17,.47),sample(13,0,.5))
- const cheek=pair(sample(205,116,.38),sample(425,345,.38))
- const lid=pair(sample(160,53,.28),sample(387,296,.28))
- const brow=pair(sample(160,53,.78),sample(387,296,.78))
- const clamp=(n,min,max)=>Math.round(Math.max(min,Math.min(max,n)))
- const mean=a=>a.reduce((v,n)=>v+n,0)/3
- function pigment(a,ref,gain,depth){
-  const diff=a.map((v,i)=>v-ref[i])
-  return '#'+diff.map((v,i)=>clamp(depth+[28,0,-12][i]+gain*(v-mean(diff)),12,245).toString(16).padStart(2,'0')).join('')
- }
- const contrast=mean(brow)-mean(lid)
+ // Sample across the lids, separating reflective centres from pigmented corners.
+ const eyes=[[161,53],[160,53],[159,52],[158,65],[157,55],[388,296],[387,296],[386,295],[385,285],[384,285]]
+ const lids=eyes.flatMap(([a,b])=>[.18,.32,.46,.60].map(t=>patch(a,b,t)))
+ const brightest=lids.slice().sort((a,b)=>level(b)-level(a))
+ const pearl=mean(brightest.slice(0,5))
+ const shadow=mean(lids.filter(a=>level(a)>28).sort((a,b)=>chroma(b)-chroma(a)).slice(0,10).concat([brightest[20]]))
+ const lip=mean([[14,17],[13,0],[87,178],[317,402]].map(([a,b])=>patch(a,b,.55)))
+ const cheek=mean([patch(205,116,.36),patch(425,345,.36),patch(205,50,.5),patch(425,280,.5)])
+ const base=mean([patch(6,197,.5),patch(18,152,.55),patch(8,9,.5)])
+ const lash=mean(eyes.map(([a,b])=>patch(a,b,0)))
+ const depth=level(base)-level(lash)
+ const shine=level(pearl)-level(shadow)
+ const colour=(rgb,saturation)=>hex(rgb.map(v=>level(rgb)+(v-level(rgb))*saturation))
+ const reflective=shine>40&&level(pearl)>level(base)-10
  return {
-  lip:pigment(lip,rgb,1.65,clamp(136+(mean(lip)-mean(rgb))*.72,62,165)),
-  lipAmount:clamp(63+Math.abs(lip[0]-lip[1]-rgb[0]+rgb[1]),55,96),
-  blush:pigment(cheek,rgb,2.4,142),cheeks:clamp(36+(cheek[0]-cheek[1]-rgb[0]+rgb[1])*2,15,85),
-  shadow:pigment(lid,brow,1.65,clamp(108-contrast,44,154)),
-  shade:clamp(52+contrast,18,98),width:clamp(36+contrast,15,95),
-  shimmer:contrast<0,glitter:false
+  lip:colour(lip,1.22),edgeColor:hex(lip.map(v=>v*.7)),edge:34,lipAmount:88,finish:'Glossy',
+  blush:colour(cheek,1.55),cheeks:clamp(38+chroma(cheek)*.63,30,94),
+  shadow:colour(shadow,1.65),shade:clamp(52+chroma(shadow)*.68,42,98),
+  width:clamp(30+depth*.55,20,95),shape:depth>72?'Wing':'Classic',
+  lashes:depth>72?'Dramatic':'Medium',lashAmount:clamp(50+depth*.45,45,98),
+  shimmer:reflective,glitter:reflective?hex(pearl.map(v=>v*.57+108)):false
  }
 }

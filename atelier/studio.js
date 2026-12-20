@@ -1,8 +1,8 @@
-import {match} from './inspiration.js?v=atelier21'
-import {canvas,photo,detect} from './photo.js?v=atelier21'
-import {paint} from './paint.js?v=atelier21'
-import {collections,preset} from './looks.js?v=atelier21'
-import {resetZoom,output} from './preview.js?v=atelier21'
+import {match} from './inspiration.js?v=atelier22'
+import {canvas,photo,detect} from './photo.js?v=atelier22'
+import {paint} from './paint.js?v=atelier22'
+import {collections,preset} from './looks.js?v=atelier22'
+import {resetZoom,output} from './preview.js?v=atelier22'
 const $=id=>document.getElementById(id)
 const disclaimer='Virtual previews are illustrative. Final makeup results may vary depending on skin, lighting and application.'
 document.querySelector('.disclaimer').textContent=disclaimer
@@ -37,16 +37,32 @@ function button(parent,label,click,active){
  if(active!==undefined)b.setAttribute('aria-pressed',active)
  return b
 }
+let referenceId=0
+async function startLoading(text){
+ busy=true
+ notice('')
+ $('loadingText').textContent=text
+ $('loading').showModal()
+ await new Promise(resolve=>setTimeout(resolve,matchMedia('(prefers-reduced-motion: reduce)').matches?0:280))
+}
+function stopLoading(){busy=false;$('loading').close()}
+$('loading').oncancel=e=>e.preventDefault()
+sheet.addEventListener('click',e=>{
+ if(e.target!==sheet)return
+ const b=sheet.getBoundingClientRect()
+ if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)sheet.close()
+})
 function modal(title){
+ sheet.classList.toggle('editing',advanced)
  options.replaceChildren();$('heading').textContent=title
  if(!sheet.open)sheet.showModal()
- sheet.scrollTop=0
+ options.scrollTop=0
 }
 $('done').onclick=()=>sheet.close()
 sheet.onclose=()=>{advanced=false;options.replaceChildren();if(source)controls()}
 async function load(file,mirror=false){
  if(busy)return
- busy=true;notice('Preparing your portrait…',0)
+ await startLoading('Preparing your portrait…')
  $('edit').inert=true
  try{
   const c=await photo(file,look.service,mirror),f=await detect(c)
@@ -56,7 +72,7 @@ async function load(file,mirror=false){
   $('intro').hidden=true;$('edit').hidden=false
   render();controls();notice('')
  }catch(e){notice(e.message)}
- finally{busy=false;$('edit').inert=false}
+ finally{stopLoading();$('edit').inert=false}
 }
 for(const [id,input] of [['camera','capture'],['upload','library'],['replace','library']]){
  $(id).onclick=()=>$(input).click()
@@ -65,6 +81,8 @@ for(const [id,input] of [['camera','capture'],['upload','library'],['replace','l
 $('sample').onclick=()=>load()
 function render(){
  cancelAnimationFrame(raf)
+ $('inspo').textContent=look.matchId?'Inspo ✓':'Inspo'
+ $('inspo').dataset.active=String(!!look.matchId)
  paint(source,face,look,result)
  $('undo').disabled=!past.length;$('redo').disabled=!future.length
 
@@ -143,13 +161,14 @@ function products(parent){
   choices(parent,'finish',{Matte:'Matte',Satin:'Satin',Glossy:'Glossy'})
   if(advanced){colours(parent,'edgeColor','Lip liner');range(parent,'edge','Lip liner')}
  }else if(tab==='Eyes'){
+  if(!advanced){
   colours(parent,'shadow','Eyeshadow');range(parent,'shade','Shadow')
   choices(parent,'shimmer',{Matte:false,Shimmer:true})
-  if(look.service==='bridal')button(parent.lastElementChild,look.glitter&&look.shimmer?'Glitter on':'Glitter off',()=>change({...look,shimmer:true,glitter:look.glitter&&look.shimmer?false:base().glitter||'#ffedc8'}),!!(look.glitter&&look.shimmer))
-  if(advanced){
-   colours(parent,'liner','Eyeliner');range(parent,'width','Thickness')
+  if(look.service==='bridal'||look.matchId)button(parent.lastElementChild,look.glitter&&look.shimmer?'Glitter on':'Glitter off',()=>change({...look,shimmer:true,glitter:look.glitter&&look.shimmer?false:base().glitter||'#ffedc8'}),!!(look.glitter&&look.shimmer))
+  }else{
+   el(parent,'small','Black eyeliner · '+look.shape);range(parent,'width','Thickness')
    choices(parent,'shape',Object.fromEntries(['Classic','Kitten','Wing','Pointed','Cat eye','Siren'].map(v=>[v,v])))
-   range(parent,'lashAmount','Lashes');choices(parent,'lashes',{Natural:'Natural',Medium:'Medium',Dramatic:'Dramatic',XL:'XL'})
+   el(parent,'small','Lashes · '+look.lashes);range(parent,'lashAmount','Lashes');choices(parent,'lashes',{Natural:'Natural',Medium:'Medium',Dramatic:'Dramatic',XL:'XL'})
    range(parent,'brow','Brows')
   }
  }else{
@@ -167,11 +186,11 @@ function controls(){
   const strip=el(parent,'div','','strip')
   collections[look.service].forEach((row,i)=>{
    const s=preset(look.service,i)
-   thumbnail(strip,s,()=>change(s),look.index===i,row[18])
+   thumbnail(strip,s,()=>change(s),!look.matchId&&look.index===i,row[18])
   })
   range(parent,'strength','Intensity')
  }else{
-  if(!advanced)button(parent,tab==='Eyes'?'Liner & lashes':'More adjustments',()=>{advanced=true;modal(tab);controls()}).className='adjust'
+  if(!advanced)button(parent,tab==='Eyes'?'Liner & lashes':'More adjustments',()=>{advanced=true;modal(tab==='Eyes'?'Liner & lashes':tab);controls()}).className='adjust'
   products(parent)
  }
  parent.scrollTop=y
@@ -196,10 +215,12 @@ $('privacy').onclick=()=>{
 }
 function applyMatch(index){
  const ref=references[index]
- if(!ref.settings)return notice('Choose a clear, front-facing photo with one face.')
- change({...look,...ref.settings,name:'Inspo mix',strength:90})
+ if(!ref.settings)return notice(ref.error)
+ if(look.matchId===ref.id)return
+ change({...look,...ref.settings,name:'Inspo mix',matchId:ref.id,strength:94})
  resetZoom();sheet.close()
- notice('Inspo colours applied. Tap Undo to go back.',2600)
+ document.body.append($('status'))
+ notice('Inspo applied · Approximate colours and eye finish. Undo to revert.',3800)
 }
 function pin(index){
  $('pin')?.remove()
@@ -212,39 +233,44 @@ function inspiration(index){
  modal('Bring Your Inspiration')
  if(index!==undefined){
   el(options,'img').src=references[index].url
-  button(options,'Apply colours',()=>applyMatch(index))
+  const ref=references[index],active=look.matchId===ref.id
+  el(options,'p',active?'Applied to your portrait':ref.settings?'Ready to apply':ref.error)
+  if(ref.settings&&!active)button(options,'Apply to my photo',()=>applyMatch(index))
   button(options,'Show beside my look',()=>{pin(index);sheet.close()})
   button(options,'Replace photo',()=>{replaceAt=index;$('refs').click()})
   button(options,'Remove photo',()=>{references.splice(index,1);pin();inspiration()})
   button(options,'All photos',()=>inspiration())
   return
  }
- el(options,'p','Choose one clear face per photo. The first photo applies an approximate lip, cheek and eye palette. Tap another to switch. Lighting affects the match.','fine')
+ el(options,'p','The first clear portrait applies automatically. Colours and eye finish are estimated. Gems and exact designs cannot be copied.','fine')
  const strip=el(options,'div','','strip')
- references.forEach((url,i)=>{el(button(strip,'Photo '+(i+1),()=>inspiration(i)),'img').src=url.url})
+ references.forEach((url,i)=>{el(button(strip,url.id===look.matchId?'✓ Applied':url.settings?'Ready':'Unavailable',()=>inspiration(i)),'img').src=url.url})
  if(references.length<3)button(options,'Choose photos · '+references.length+' / 3',()=>{replaceAt=null;$('refs').click()})
  if($('pin'))button(options,'Hide reference',()=>{pin();sheet.close()})
 }
 $('refs').onchange=async e=>{
  const files=Array.from(e.target.files);e.target.value=''
  if(!files.length||busy)return
- busy=true
  const first=replaceAt??references.length
- notice('Matching makeup colours…',0)
+ await startLoading('Matching your inspiration…')
+ let failure
  try{
   for(const f of files.slice(0,replaceAt===null?3-references.length:1)){
    const c=await photo(f,'reference')
-   const settings=await match(c).catch(()=>null)
-   references[replaceAt??references.length]={url:c.toDataURL('image/jpeg',.9),settings}
+   const ref={id:++referenceId,url:c.toDataURL('image/jpeg',.9)}
+   try{ref.settings=await match(c)}catch(err){ref.error=err.message}
+   references[replaceAt??references.length]=ref
   }
   pin()
-  if(sheet.open){
-   inspiration()
-   if(references[first]?.settings)applyMatch(first)
-   else notice('No clear match. Use a single front-facing portrait or view the reference manually.')
-  }
- }catch(err){notice(err.message)}
- finally{busy=false}
+ }catch(err){failure=err.message}
+ finally{stopLoading()}
+ if(!sheet.open)return
+ inspiration()
+ const index=references.findIndex((ref,i)=>i>=first&&(replaceAt===null||i===first)&&ref.settings)
+ if(failure||index<0){
+  const message=failure||references[first]?.error||'Please try a different portrait.'
+  options.prepend(Object.assign(document.createElement('p'),{textContent:'Could not apply. '+message}))
+ }else applyMatch(index)
 }
 async function download(pair,share){
  render()

@@ -36,12 +36,12 @@ const accents={
  'Rose Quartz':{glitter:'#ffd7e0',shape:'Kitten'},
  'Bronze Spark':{glitter:'#ffc17a',shape:'Siren'},
  'Emerald Night':{shape:'Pointed'},
- 'Denim Flick':{shape:'Pointed',liner:'#182b63'},
+ 'Denim Flick':{shape:'Pointed'},
  'Arabian Glam':{shape:'Siren',lashes:'XL'}
 }
 export function preset(service,index=0){
  const row=collections[service][index]
- return {service,index,...Object.fromEntries(keys.map((k,i)=>[k,row[i]])),lipAmount:79,edge:row[5]==='Dramatic'?60:24,edgeColor:'#702732',liner:row[13]>60?'#201318':'#432926',lashAmount:80,
-  ...(service==='bridal'?{edgeColor:'#54291f',edge:68,liner:'#120c10',lashAmount:98,lipAmount:88}:{}),
+ return {service,index,...Object.fromEntries(keys.map((k,i)=>[k,row[i]])),lipAmount:79,edge:row[5]==='Dramatic'?60:24,edgeColor:'#702732',liner:'#000000',lashAmount:80,
+  ...(service==='bridal'?{edgeColor:'#54291f',edge:68,lashAmount:98,lipAmount:88}:{}),
   shape:row[14]?'Wing':'Classic',glitter:false,...accents[row[0]]}
 }

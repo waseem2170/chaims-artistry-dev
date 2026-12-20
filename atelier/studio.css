@@ -86,3 +86,26 @@ nav button,footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
 #tabs button{flex:1}
 #sheet .row button{min-width:48px}
 @media(max-width:360px){footer .gold{padding:9px 5px}footer{gap:4px}}
+#loading{inset:0;margin:auto;background:#26070c;border:0;border-radius:0;width:100%;height:100%;max-width:none;max-height:none;padding:0}
+#loading[open]{display:grid;place-items:center;text-align:center}
+#loading span{display:block;color:var(--gold);font:36px/72px Georgia;position:relative;width:72px;margin:auto}
+#loading span:before{content:'';position:absolute;inset:0;border:1px solid transparent;border-bottom-color:currentColor;border-left-color:currentColor;border-radius:50%;animation:orbit 2.4s linear infinite}
+#loading strong{display:block;font:500 clamp(26px,6vw,42px)/1.2 Georgia;margin:24px 0}
+#loading i{display:block;width:148px;height:2px;margin:auto;background:linear-gradient(90deg,#704542,#ffdba8,#704542);background-size:200%;animation:sweep 1.6s ease-in-out infinite alternate}
+@keyframes orbit{to{transform:rotate(360deg)}}@keyframes sweep{to{background-position:100%}}
+#sheet::backdrop{background:transparent}
+#sheet{overscroll-behavior:contain;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+#sheet.editing{max-height:min(44dvh,390px)}
+#sheet.editing .row{justify-content:space-between}
+#sheet.editing [aria-pressed=true]{background:#5b2529}
+#sheet.editing .swatch[aria-pressed=true]{background:var(--c)}
+#done{position:sticky;top:0;background:var(--wine);z-index:2}
+#inspo[data-active=true]{color:var(--gold);text-decoration:underline}
+@media(min-width:760px),(orientation:landscape) and (max-height:560px){#sheet.editing{max-height:88dvh}}
+@media(prefers-reduced-motion:reduce){#loading span:before,#loading i{animation:none}}
+#sheet[open]{display:flex;flex-direction:column;overflow:hidden}
+#sheet #done{position:absolute;top:8px;right:12px}
+#sheet #heading{padding-right:44px;flex:none;margin:0 0 12px}
+#sheet #options{overflow:auto;overscroll-behavior:contain}
+#sheet.editing .row{gap:4px}
+#sheet.editing .row button{min-width:42px}
