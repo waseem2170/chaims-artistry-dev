@@ -1,4 +1,4 @@
-import {canvas} from './photo.js?v=atelier24'
+import {canvas} from './photo.js?v=atelier25'
 const lips=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146]
 const mouth=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95]
 const eyes=[[33,246,161,160,159,158,157,173,133],[263,466,388,387,386,385,384,398,362]]
@@ -12,6 +12,7 @@ function loop(path,a){
  path.closePath()
 }
 const masks=new WeakMap()
+const miniatureMasks=new WeakMap()
 export function paint(source,face,s,target){
  const {width:w,height:h}=target
  const ctx=target.getContext('2d'),scale=w/source.width
@@ -43,7 +44,8 @@ export function paint(source,face,s,target){
  bounds.rect(0,0,w,h);bounds.addPath(mask)
  ctx.clip(bounds,'evenodd')
  // Weight complexion layers by similarity to the person's own sampled skin.
- let cached=masks.get(source)
+ const cache=w===source.width?masks:miniatureMasks
+ let cached=cache.get(source)
  if(!cached||cached.skin.width!==w||cached.skin.height!==h){
  const skin=canvas(w,h)
  const sc=skin.getContext('2d')
@@ -51,7 +53,10 @@ export function paint(source,face,s,target){
  const image=sc.getImageData(0,0,w,h),a=image.data,[r,g,b]=face.rgb
  for(let i=0;i<a.length;i+=4){
   const diff=Math.abs(a[i]-r)+Math.abs(a[i+1]-g)+Math.abs(a[i+2]-b)
-  a[i]=r;a[i+1]=g;a[i+2]=b;a[i+3]=Math.max(0,255-diff*1.35)
+  // Retain local light and fine surface detail while evening colour.
+  const light=(a[i]-r)*.3+(a[i+1]-g)*.59+(a[i+2]-b)*.11
+  a[i]=r+.73*light;a[i+1]=g+.73*light;a[i+2]=b+.73*light
+  a[i+3]=Math.max(0,255-diff*1.35)
  }
  sc.putImageData(image,0,0)
  // Average expanded silhouettes. The fade starts inside the mesh so an
@@ -69,17 +74,19 @@ export function paint(source,face,s,target){
   bc.fill(path)
  }
  cached={skin,boundary}
- masks.set(source,cached)
+ cache.set(source,cached)
  }
  layer('#ffffff',s.coverage*.0036);ctx.drawImage(cached.skin,0,0)
  for(let i=0;i<2;i++){
   const side=i?1:-1,angle=tilt-side*.32
   const mix=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t)
   const outer=at(i?345:116),apple=at(i?425:205)
-  const cheek=mix(apple,outer,.32+s.lift*.035)
+  const round=s.placement==='apple',sun=s.placement==='sun'
+  const cheek=mix(apple,outer,round?.13:sun?.29:.32+s.lift*.035)
   glow(outer,.33,.22,angle,'#ac5934',s.bronze*.0028,'multiply')
-  glow(cheek,.31,.205,angle,s.blush,s.cheeks*.0042,'soft-light')
-  glow(cheek,.27,.18,angle,s.blush,s.cheeks*.0024)
+  glow(cheek,round?.255:.315,round?.225:.19,angle,s.blush,s.cheeks*.004,'soft-light')
+  glow(cheek,round?.21:.27,round?.195:.17,angle,s.blush,s.cheeks*.0019)
+  if(sun)glow(mix(cheek,at(5),.52),.32,.113,tilt,s.blush,s.cheeks*.0016,'soft-light')
   glow(at(i?427:207),.31,.15,angle,'#703e31',s.sculpt*.0026,'multiply')
   glow(at(i?365:136),.24,.08,tilt-side*.8,'#674538',s.sculpt*.003,'multiply')
   glow(mix(cheek,at(i?263:33),.33),.195,.105,angle,'#ffe0ae',s.light*.00135,'screen')
@@ -92,22 +99,26 @@ export function paint(source,face,s,target){
   if(gap<=0||span<=0)continue
   glow(above(3,.47),span*.61,gap*.55,tilt-side*.12,s.crease,s.shade*.0048,'multiply')
   glow(above(3,.42),span*.46,gap*.43,tilt-side*.12,s.crease,s.shade*.0026)
-  glow(above(5,.24),span*.35,gap*.38,tilt,s.inner,s.shade*(s.shimmer?.0045:.0026))
+  glow(above(5,.24),span*.35,gap*.38,tilt,s.inner,s.shade*(s.shimmer?.0034:.0026))
   glow(above(6,.16),span*.21,gap*.29,tilt,s.inner,s.shade*.002,'screen')
   glow(above(1,.24),span*.43,gap*.52,tilt-side*.33,s.shadow,s.shade*.0042,'multiply')
   glow(above(2,.2),span*.38,gap*.43,tilt-side*.22,s.shadow,s.shade*.0036)
+  if(s.wash){
+   glow(above(4,.3),span*.54,gap*.47,tilt,s.crease,s.shade*.005)
+   glow(above(3,.19),span*.4,gap*.34,tilt,s.shadow,s.shade*.0026)
+  }
   if(bold){
    // Build depth at the outer corner and trace the lower lashes inside the skin mask.
    glow(above(1,.32),span*.54,gap*.62,tilt-side*.4,s.shadow,s.shade*.005,'multiply')
    glow(above(2,.12),span*.42,gap*.35,tilt-side*.22,'#25151a',s.shade*.005,'multiply')
    lower[i].slice(1).forEach((id,j)=>glow(at(id),span*.19,span*.095,tilt,s.shadow,s.shade*(.0014+j*.00048),'multiply'))
    if(s.shimmer){
-    glow(above(5,.25),span*.33,gap*.34,tilt,sheen,s.shade*.004,'screen')
-    glow(lid[8],span*.13,span*.09,tilt,sheen,s.shade*.004,'screen')
+    glow(above(5,.25),span*.33,gap*.34,tilt,s.inner,s.shade*.0021,'screen')
+    glow(lid[8],span*.13,span*.09,tilt,s.inner,s.shade*.0021,'screen')
    }
    glow(mix(cheek,lid[0],.37),.18,.09,angle,sheen,s.light*.0023,'screen')
    glow(mix(outer,at(i?427:207),.68),.28,.13,angle,'#6a3628',s.sculpt*.002,'multiply')
-  }else if(s.shimmer)glow(above(5,.21),span*.34,gap*.35,tilt,'#ffdfb6',s.shade*.0026,'screen')
+  }else if(s.shimmer)glow(above(5,.21),span*.34,gap*.35,tilt,s.inner,s.shade*.0026,'screen')
 
   if(s.matchId){
    glow(above(2,.43),span*.54,gap*.59,tilt-side*.24,s.shadow,s.shade*.005)
@@ -116,9 +127,9 @@ export function paint(source,face,s,target){
   if(s.glitterAmount){
    // Diffuse pearl over a continuous lid area, with very fine irregular highlights.
    const angle=tilt-side*.09
-   glow(above(5,.32),span*.4,gap*.46,angle,s.glitter,s.glitterAmount*(s.matchId?.0058:.0032),'screen')
-   glow(above(4,.25),span*.19,gap*.29,angle,s.glitter,s.glitterAmount*.0024,'screen')
-   glow(above(4,.3),span*.36,gap*.38,angle,s.glitter,s.glitterAmount*.0038)
+   glow(above(5,.32),span*.4,gap*.46,angle,s.glitter,s.glitterAmount*(s.matchId?.0058:.0024),'screen')
+   glow(above(4,.25),span*.19,gap*.29,angle,s.glitter,s.glitterAmount*.0017,'screen')
+   glow(above(4,.3),span*.36,gap*.38,angle,s.glitter,s.glitterAmount*.0026)
    let seed=879+i
    const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
    for(let k=0;k<110;k++){
@@ -142,13 +153,38 @@ export function paint(source,face,s,target){
  const lip=new Path2D()
  loop(lip,lips.map(at));loop(lip,mouth.map(at))
  ctx.clip(lip,'evenodd')
- layer(s.lip,s.lipAmount*.0063,'color');ctx.fillRect(0,0,w,h)
- layer(s.lip,s.lipAmount*(s.finish==='Matte'?.005:.003),'multiply');ctx.fillRect(0,0,w,h)
- layer(s.lip,s.lipAmount*(s.finish==='Matte'?.0038:.0016));ctx.fillRect(0,0,w,h)
+ // Separate pigment from shine, keeping the lips' own luminance and highlights.
+ const matte=s.finish==='Matte',gloss=s.finish==='Glossy'
+ layer(s.lip,s.lipAmount*(matte?.008:.0068),'color');ctx.fill(lip,'evenodd')
+ layer(s.lip,s.lipAmount*(matte?.0039:.0025),'multiply');ctx.fill(lip,'evenodd')
+ layer(s.lip,s.lipAmount*(matte?.0026:.0015));ctx.fill(lip,'evenodd')
  const border=new Path2D();loop(border,lips.map(at))
- for(let i=1;i<=5;i++){layer(s.edgeColor,s.edge*.0011,'multiply');ctx.lineWidth=d*.006*i;ctx.stroke(border)}
- if(s.finish!=='Matte')glow([p[14][0],(p[14][1]+p[17][1])/2],.108,.019,tilt,'#ffddd0',s.lipAmount*(s.finish==='Glossy'?.004:.0014),'screen')
- if(bold&&s.finish==='Glossy')glow([(p[14][0]+p[17][0])/2,(p[14][1]+p[17][1])/2],.14,.033,tilt,sheen,s.lipAmount*.003,'screen')
+ for(let i=1;i<=5;i++){
+  layer(s.edgeColor,s.edge*.00087,'multiply')
+  ctx.lineWidth=d*.007*i;ctx.stroke(border)
+ }
+ const centre=[(p[14][0]+p[17][0])/2,(p[14][1]+p[17][1])/2]
+ const lipWidth=Math.hypot(p[61][0]-p[291][0],p[61][1]-p[291][1])/d
+ const lipHeight=Math.max(.012,Math.hypot(p[14][0]-p[17][0],p[14][1]-p[17][1])/d)
+ if(s.blur)glow(p[14],lipWidth*.49,lipHeight*1.35,tilt,s.lip,s.lipAmount*.0038,'multiply')
+ if(!matte){
+  glow(centre,lipWidth*.34,lipHeight*.51,tilt,sheen,s.lipAmount*(gloss?.0037:.001),'screen')
+  if(gloss)for(const t of [-.16,-.09,.035,.075]){
+   const offset=t*d*lipWidth
+   glow([centre[0]+offset*Math.cos(tilt),centre[1]+offset*Math.sin(tilt)],lipWidth*.05,lipHeight*.18,tilt,'#ffe6d9',s.lipAmount*.0024,'screen')
+  }
+ }
+ // Bring back the source across a narrow band instead of a hard lipstick outline.
+ ctx.globalCompositeOperation='source-over'
+ const texture=ctx.createPattern(source,'no-repeat')
+ texture.setTransform(new DOMMatrix().scale(scale))
+ ctx.strokeStyle=texture
+ for(let i=1;i<=6;i++){
+  ctx.globalAlpha=s.blur?.24:.16
+  ctx.lineWidth=d*i*(s.blur?.011:.0036)
+  ctx.stroke(border)
+ }
+ ctx.globalAlpha=1
  ctx.restore()
  eyes.forEach((eye,i)=>{
   const side=i?1:-1,lid=eye.map(at),brow=new Path2D()
@@ -170,19 +206,21 @@ export function paint(source,face,s,target){
   layer(s.liner,s.width?1:0);ctx.fill(line)
   // Fan tapered hairs out from uneven clusters along the upper lid.
   const span=Math.hypot(lid[8][0]-lid[0][0],lid[8][1]-lid[0][1])
+  if(!span||!s.thickness||!s.lashAmount)return
+  const flared=s.lashStyle==='flared',open=s.lashStyle==='open'
   const length={Natural:.16,Medium:.23,Dramatic:.30,XL:.37}[s.lashes]
   const weight=s.thickness/100,clusters=11+Math.round(weight*6)
   let seed=812+i
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   for(let n=0;n<clusters;n++){
    const centre=(n+.5+rand()*.32)/clusters
-   const tuft=length*(.78+rand()*.3)
+   const tuft=length*(.76+rand()*.3)*(open?.77+.5*Math.sin(centre*Math.PI):flared?1.26-.58*centre:n%3===1?1.17:.9)
    for(let j=0;j<3+Math.round(weight*4);j++){
     const u=Math.min(.96,Math.max(.01,centre+(rand()-.5)/clusters))
     const t=u*7.7,k=Math.floor(t),f=t-k
     const [x,y]=lid[k].map((v,m)=>v+(lid[k+1][m]-v)*f)
     const size=span*tuft*(.55+.45*Math.sin(Math.PI*(.18+u*.82)))*(.62+rand()*.45)
-    const curl=side*(.95-1.23*u+(rand()-.5)*.49)
+    const curl=side*((flared?1.13:open?.68:.92)*(1-u)-.28*u+(rand()-.5)*.48)
     const point=(a,b)=>[x+size*(a*Math.cos(tilt)-b*Math.sin(tilt)),y+size*(a*Math.sin(tilt)+b*Math.cos(tilt))]
     const thick=span*(.005+weight*.014)*(.7+rand()*.5)
     layer('#100b0b',s.lashAmount*weight*(.007+.005*rand()))

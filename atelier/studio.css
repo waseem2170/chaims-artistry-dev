@@ -113,3 +113,31 @@ nav button,footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
 .refTile .removeRef{position:absolute;right:0;top:18px;display:grid;place-items:center;min-height:44px;width:44px;color:white;font:22px/1 Georgia;background:radial-gradient(circle,#29070cee 46%,transparent 49%)}
 #tabs button{padding-inline:3px}
 @media(max-width:360px){#tools .row input[type=range]{width:34%}}
+#browse{font-size:12px;color:var(--gold);text-decoration:underline;text-underline-offset:4px;padding:0 6px}
+#currentLook{font-size:clamp(16px,5vw,24px);line-height:1.04}
+#sheet.gallery{max-height:68dvh}
+.filters{display:flex;position:sticky;top:0;z-index:1;background:var(--wine);border-bottom:1px solid var(--rule);margin-bottom:12px}
+.filters button{flex:1;padding:0 2px;font-size:13px}
+.lookGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 7px;padding:1px 1px 10px}
+.lookGrid button,.lookRail button{position:relative;padding:2px 2px 5px;font-size:12px;line-height:1.25}
+.lookGrid button{align-self:start;display:flex;flex-direction:column;align-items:center;text-align:center}
+#options .lookGrid img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;margin-bottom:6px;max-height:none}
+.lookRail img{border-radius:8px}
+.lookGrid img,.lookRail img{background:#40191c;color:transparent}
+
+.lookRail button[aria-pressed=true],.lookGrid button[aria-pressed=true]{box-shadow:none}
+.lookRail [aria-pressed=true] img,.lookGrid [aria-pressed=true] img{outline:2px solid var(--gold);outline-offset:1px}
+.palette{display:flex;gap:2px;justify-content:center;margin:5px auto 0}
+.palette i{height:5px;width:13px;border-radius:3px;box-shadow:0 0 0 .5px #ffe4c855}
+.lookRail{padding:7px 3px 4px;scroll-padding-inline:3px}
+.lookRail button{min-width:84px;font-size:11px}
+@media(max-width:759px) and (orientation:portrait){
+ #tools .lookRail img{height:clamp(45px,calc(40dvh - 258px),90px);width:84px;object-position:center 45%}
+ #tools .lookRail{scrollbar-width:none}
+}
+@media(max-width:359px){#browse,.filters button,.lookGrid button{font-size:11px}#sheet.gallery{padding-inline:10px}}
+@media(max-height:700px){.lookRail .palette{display:none}.lookRail button{padding-bottom:1px}}
+@media(min-width:760px),(orientation:landscape) and (max-height:560px){
+ #sheet.gallery{max-height:92dvh}
+ .lookGrid{grid-template-columns:repeat(auto-fit,minmax(min(105px,45%),1fr))}
+}

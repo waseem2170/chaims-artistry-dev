@@ -1,4 +1,4 @@
-import {detect} from './photo.js?v=atelier24'
+import {detect} from './photo.js?v=atelier25'
 
 const clamp=(v,min,max)=>Math.round(Math.max(min,Math.min(max,v)))
 const level=([r,g,b])=>.3*r+.59*g+.11*b
