@@ -26,7 +26,7 @@ From the repository root run `python3 -m http.server 8795 --bind 127.0.0.1` and 
 
 The homepage loads launch.js. The studio frame loads only on entry. Edit collections in looks.js by copying a row into guest or bridal. Follow the keys array in order. Colours use six-digit hex. Numeric amounts are percentages except lift, a cheek offset in hundredths of the eye span scaled by 1.2. Optional item 19 is a local portfolio thumbnail path relative to atelier. Omit it for previews computed on the actual portrait. Keep both services populated. Adjust default liner and lash settings in preset(). The actual effect logic and landmark paths are in paint.js. Extend studio.js controls and booking notes when adding products.
 
-Drag across the photo to compare. Hold for before temporarily reveals the source. Save up to three settings with the heart. Tap a saved thumbnail to restore it, then use Options to download. Compare places the chosen favourite on the left. Inspiration is manual. Book this look sets person one and adds editable notes. Attach a downloaded photo separately using the existing booking uploader if desired.
+Drag across the photo to compare. The divider shows the original on the left. Use Options to download. Inspiration is manual. Book Now sets person one and adds editable notes. Attach a downloaded photo separately using the existing booking uploader if desired.
 
 ## Dependencies and privacy
 
@@ -36,6 +36,6 @@ Photo inputs are decoded locally, checked for MIME type, size and dimensions, re
 
 ## Checks and limitations
 
-Local Chrome emulation tested hero launch, real sample detection and painting, Guest and Bridal, two favourites and split comparison, lip editing, undo and redo, JPEG comparison download and demo booking notes with Bridal €60. No POST observed in this run. Checked layout at 320, 360, 375, 390, 393, 414 and 430 pixels, landscape 844, tablet 768 and desktop 1366. Existing Node tests passed 47/47. Minor follow-up tweaks to small-screen sizing, divider taps and preserving edited notes received syntax checks only.
+Local Chrome emulation tested hero launch, real sample detection and painting, Guest and Bridal, split comparison, lip editing, undo and redo, JPEG comparison download and demo booking notes with Bridal €60. No POST observed in this run. Checked layout at 320, 360, 375, 390, 393, 414 and 430 pixels, landscape 844, tablet 768 and desktop 1366. Existing Node tests passed 47/47. Minor follow-up tweaks to small-screen sizing, divider taps and preserving edited notes received syntax checks only.
 
 Before production test both service entries, back and clear, manual uploads and inspiration, native sharing and camera permissions, HEIC, touch gestures and screen readers on physical phones, including Safari and in-app browsers. Test diverse consented portraits across complexions, expressions, lighting, resolutions and angles. No claim of professional shade matching. Landmark masks can miss occlusions and fine boundaries. Low-end devices may pause during initial CPU inference. Future work should prioritise a larger portrait test set, occlusion segmentation and off-main-thread processing.

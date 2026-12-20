@@ -1,14 +1,14 @@
 import {canvas,photo,detect} from './photo.js'
 import {paint} from './paint.js'
 import {collections,preset} from './looks.js'
-import {divider,resetZoom,output} from './preview.js'
+import {resetZoom,output} from './preview.js'
 const $=id=>document.getElementById(id)
 const disclaimer='Virtual previews are illustrative. Final makeup results may vary depending on skin, lighting and application.'
 document.querySelector('.disclaimer').textContent=disclaimer
 const original=$('original'),result=$('result'),tools=$('tools'),sheet=$('sheet'),options=$('options')
 let look=preset(location.search.includes('service=bridal')?'bridal':'guest')
-let source,face,timer,raf,busy=false,tab='Looks',comparison,replaceAt,advanced=false
-const past=[],future=[],saved=[],references=[],thumbs=new Map()
+let source,face,timer,raf,busy=false,tab='Looks',replaceAt,advanced=false
+const past=[],future=[],references=[],thumbs=new Map()
 function send(action,note){parent.postMessage({action,service:look.service,note},location.origin)}
 $('close').onclick=()=>send('close')
 document.onkeydown=e=>{if(e.key==='Escape'&&!sheet.open)send('close')}
@@ -51,7 +51,7 @@ async function load(file,mirror=false){
   const c=await photo(file,look.service,mirror),f=await detect(c)
   source=c;face=f;thumbs.clear()
   for(const target of [original,result]){target.width=c.width;target.height=c.height}
-  compare(null);resetZoom()
+  original.getContext('2d').drawImage(source,0,0);resetZoom()
   $('intro').hidden=true;$('edit').hidden=false
   render();controls();notice('')
  }catch(e){notice(e.message)}
@@ -66,7 +66,7 @@ function render(){
  cancelAnimationFrame(raf)
  paint(source,face,look,result)
  $('undo').disabled=!past.length;$('redo').disabled=!future.length
- $('save').textContent=saved.some(s=>JSON.stringify(s)===JSON.stringify(look))?'♥':'♡'
+
 }
 function change(next,record=true,refresh=true){
  if(record){past.push(look);if(past.length>80)past.shift();future.length=0}
@@ -77,28 +77,12 @@ function change(next,record=true,refresh=true){
 }
 function service(kind){
  if(kind===look.service)return
- tab='Looks';change(preset(kind))
+ tab='Looks';tools.replaceChildren();change(preset(kind))
 }
 for(const kind of ['guest','bridal'])$(kind).onclick=()=>service(kind)
 for(const [id,from,to] of [['undo',past,future],['redo',future,past]])$(id).onclick=()=>{
  if(from.length){to.push(look);change(from.pop(),false)}
 }
-function compare(other){
- comparison=other
- if(other)paint(source,face,other,original)
- else original.getContext('2d').drawImage(source,0,0)
- divider(other?50:0)
-}
-const hold=$('hold')
-function before(){original.getContext('2d').drawImage(source,0,0);result.hidden=true}
-function release(){
- if(!result.hidden)return
- if(comparison)paint(source,face,comparison,original)
- result.hidden=false
-}
-hold.onpointerdown=e=>{hold.setPointerCapture(e.pointerId);before()}
-hold.onlostpointercapture=hold.onblur=hold.onkeyup=release
-hold.onkeydown=e=>{if([' ','Enter'].includes(e.key))before()}
 function thumbnail(parent,s,action,selected,portfolio){
  const b=button(parent,s.name,action,selected),img=new Image()
  img.alt=''
@@ -173,15 +157,6 @@ function controls(){
    thumbnail(strip,s,()=>change(s),look.index===i,row[18])
   })
   range(parent,'strength','Intensity')
- }else if(tab==='Favourites'){
-  if(!saved.length)el(parent,'p','Tap the heart to save up to three looks for this session.')
-  const strip=el(parent,'div','','strip')
-  saved.forEach((s,i)=>{
-   const card=el(strip,'div')
-   thumbnail(card,s,()=>{compare(null);change(s)},look===s)
-   button(card,comparison===s?'End comparison':'Compare',()=>{compare(comparison===s?null:s);controls()})
-   button(card,'Remove',()=>{if(comparison===s)compare(null);saved.splice(i,1);render();controls()})
-  })
  }else{
   if(!advanced)button(parent,'More adjustments',()=>{advanced=true;modal(tab);controls()}).className='adjust'
   products(parent)
@@ -189,12 +164,7 @@ function controls(){
  parent.scrollTop=y
  if(parent.querySelector('.strip'))parent.querySelector('.strip').scrollLeft=x
 }
-for(const name of ['Looks','Lips','Eyes','Face','Favourites'])button($('tabs'),name,()=>{tab=name;tools.replaceChildren();controls()})
-$('save').onclick=()=>{
- if(saved.some(s=>JSON.stringify(s)===JSON.stringify(look)))return notice('Already in Favourites.')
- if(saved.length===3)return notice('Remove a favourite to save another.')
- saved.push(look);render();controls();notice('Saved to Favourites',1600)
-}
+for(const name of ['Looks','Lips','Eyes','Face'])button($('tabs'),name,()=>{tab=name;tools.replaceChildren();controls()})
 function pin(index){
  $('pin')?.remove()
  if(index===undefined)return
@@ -239,9 +209,9 @@ $('more').onclick=()=>{
  button(options,'Download look',()=>download(false,false))
  button(options,'Download comparison',()=>download(true,false))
  if(navigator.share)button(options,'Share look',()=>download(false,true))
- button(options,'Reset look',()=>{compare(null);resetZoom();change(base());sheet.close()})
- button(options,'End session & clear photos',()=>{modal('Clear photos and favourites?');button(options,'Clear and close',()=>send('clear'))})
- el(options,'p','Book this look adds your preferences to the editable booking notes. To include a photo, download it and attach it with Add inspo.','fine')
+ button(options,'Reset look',()=>{resetZoom();change(base());sheet.close()})
+ button(options,'End session & clear photos',()=>{modal('Clear photos and edits?');button(options,'Clear and close',()=>send('clear'))})
+ el(options,'p','Book Now adds your preferences to the editable booking notes. To include a photo, download it and attach it with Add inspo.','fine')
  el(options,'p',disclaimer,'fine')
 }
 $('book').onclick=()=>{

@@ -38,12 +38,14 @@ export function paint(source,face,s,target){
  }
  ctx.save()
  const mask=new Path2D()
- for(const region of [oval,lips,...brows,...eyes.map((e,i)=>e.concat(lower[i]))])loop(mask,region.map(at))
- ctx.clip(mask,'evenodd')
+ for(const region of [lips,...brows,...eyes.map((e,i)=>e.concat(lower[i]))])loop(mask,region.map(at))
+ const bounds=new Path2D()
+ bounds.rect(0,0,w,h);bounds.addPath(mask)
+ ctx.clip(bounds,'evenodd')
  // Weight complexion layers by similarity to the person's own sampled skin.
- let skin=masks.get(source)
- if(!skin||skin.width!==w){
- skin=canvas(w,h)
+ let cached=masks.get(source)
+ if(!cached||cached.skin.width!==w||cached.skin.height!==h){
+ const skin=canvas(w,h)
  const sc=skin.getContext('2d')
  sc.drawImage(source,0,0,w,h)
  const image=sc.getImageData(0,0,w,h),a=image.data,[r,g,b]=face.rgb
@@ -52,9 +54,23 @@ export function paint(source,face,s,target){
   a[i]=r;a[i+1]=g;a[i+2]=b;a[i+3]=Math.max(0,255-diff*1.35)
  }
  sc.putImageData(image,0,0)
- if(w===source.width)masks.set(source,skin)
+ // Extend beyond the estimated outline and feather the outer boundary.
+ // Nested strokes work on mobile Safari without Canvas filter support.
+ const boundary=canvas(w,h),bc=boundary.getContext('2d'),outline=new Path2D()
+ loop(outline,oval.map(at))
+ bc.lineJoin='round'
+ for(let n=16;n>=1;n--){
+  bc.lineWidth=d*n*.016
+  bc.globalCompositeOperation='lighter'
+  bc.globalAlpha=1/16
+  bc.stroke(outline)
  }
- layer('#ffffff',s.coverage*.0036);ctx.drawImage(skin,0,0)
+ bc.globalAlpha=1
+ bc.fill(outline)
+ cached={skin,boundary}
+ masks.set(source,cached)
+ }
+ layer('#ffffff',s.coverage*.0036);ctx.drawImage(cached.skin,0,0)
  for(let i=0;i<2;i++){
   const side=i?1:-1,angle=tilt-side*.32
   const mix=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t)
@@ -91,6 +107,12 @@ export function paint(source,face,s,target){
 
  }
  glow(at(6),.028,.14,tilt,'#ffe5bf',s.light*.002,'screen')
+ ctx.restore()
+ ctx.save()
+ ctx.globalCompositeOperation='destination-in'
+ ctx.drawImage(cached.boundary,0,0)
+ ctx.globalCompositeOperation='destination-over'
+ ctx.drawImage(source,0,0,w,h)
  ctx.restore()
  ctx.save()
  const lip=new Path2D()
