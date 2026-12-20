@@ -1,4 +1,4 @@
-import {detect} from './photo.js?v=atelier23'
+import {detect} from './photo.js?v=atelier24'
 
 const clamp=(v,min,max)=>Math.round(Math.max(min,Math.min(max,v)))
 const level=([r,g,b])=>.3*r+.59*g+.11*b
@@ -37,8 +37,8 @@ export async function match(c){
   lip:colour(lip,1.22),edgeColor:hex(lip.map(v=>v*.7)),edge:34,lipAmount:88,finish:'Glossy',
   blush:colour(cheek,1.55),cheeks:clamp(38+chroma(cheek)*.63,30,94),
   shadow:colour(shadow,1.65),shade:clamp(52+chroma(shadow)*.68,42,98),
-  width:clamp(30+depth*.55,20,95),shape:depth>72?'Wing':'Classic',
+  width:clamp(30+depth*.55,20,95),shape:depth>72?'Cat eye':'Classic',
   lashes:depth>72?'Dramatic':'Medium',lashAmount:clamp(50+depth*.45,45,98),
-  shimmer:reflective,glitter:reflective?hex(pearl.map(v=>v*.57+108)):false
+  shimmer:reflective,glitterAmount:reflective?80:0,glitter:reflective?hex(pearl.map(v=>v*.57+108)):'#ffedc8'
  }
 }

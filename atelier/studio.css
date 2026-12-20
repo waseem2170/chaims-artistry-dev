@@ -109,3 +109,7 @@ nav button,footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
 #sheet.editing .row{gap:4px}
 #sheet.editing .row button{min-width:42px}
 #currentLook{font:500 22px Georgia;color:var(--gold);margin-right:auto}
+.refTile{position:relative;flex:none;padding:0 3px}
+.refTile .removeRef{position:absolute;right:0;top:18px;display:grid;place-items:center;min-height:44px;width:44px;color:white;font:22px/1 Georgia;background:radial-gradient(circle,#29070cee 46%,transparent 49%)}
+#tabs button{padding-inline:3px}
+@media(max-width:360px){#tools .row input[type=range]{width:34%}}

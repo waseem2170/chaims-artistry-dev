@@ -30,10 +30,10 @@ export const looks=[
 export const keys='name lip blush shadow finish lashes strength coverage cheeks bronze sculpt light shade width wing shimmer brow lift'.split(' ')
 const accents={
  'Champagne Dust':{glitter:'#ffedc8',shape:'Cat eye'},
- 'Rose Quartz':{glitter:'#ffd7e0',shape:'Kitten'},
+ 'Rose Quartz':{glitter:'#ffd7e0',shape:'Classic'},
  'Bronze Spark':{glitter:'#ffc17a',shape:'Siren'},
- 'Emerald Night':{shape:'Pointed'},
- 'Denim Flick':{shape:'Pointed'},
+ 'Emerald Night':{shape:'Siren'},
+ 'Denim Flick':{shape:'Siren'},
  'Arabian Glam':{shape:'Siren',lashes:'XL'}
 }
 // Inner lid and crease colours paired with the outer shadow in each row.
@@ -55,5 +55,5 @@ export function preset(index=0){
  return {index,depth:bold?'full':'soft',...Object.fromEntries(keys.map((k,i)=>[k,row[i]])),inner,crease,
   lipAmount:bold?70:61,edge:bold?42:25,edgeColor:'#693c36',liner:'#000000',
   lashAmount:bold?97:88,thickness:{Natural:32,Medium:51,Dramatic:74,XL:88}[lashes],
-  shape:row[14]?'Wing':'Classic',glitter:false,...accents[name]}
+  shape:row[14]?'Cat eye':'Classic',glitter:'#ffedc8',glitterAmount:accents[name]?.glitter?58:0,...accents[name]}
 }

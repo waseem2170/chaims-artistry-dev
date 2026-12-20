@@ -1,4 +1,4 @@
-import {canvas} from './photo.js?v=atelier23'
+import {canvas} from './photo.js?v=atelier24'
 const lips=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146]
 const mouth=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95]
 const eyes=[[33,246,161,160,159,158,157,173,133],[263,466,388,387,386,385,384,398,362]]
@@ -113,18 +113,19 @@ export function paint(source,face,s,target){
    glow(above(2,.43),span*.54,gap*.59,tilt-side*.24,s.shadow,s.shade*.005)
    glow(cheek,.265,.17,angle,s.blush,s.cheeks*.0026)
   }
-  if(s.glitter&&s.shimmer){
+  if(s.glitterAmount){
    // Diffuse pearl over a continuous lid area, with very fine irregular highlights.
    const angle=tilt-side*.09
-   glow(above(5,.32),span*.4,gap*.46,angle,s.glitter,s.shade*(s.matchId?.0058:.0032),'screen')
-   glow(above(4,.25),span*.19,gap*.29,angle,s.glitter,s.shade*.0024,'screen')
+   glow(above(5,.32),span*.4,gap*.46,angle,s.glitter,s.glitterAmount*(s.matchId?.0058:.0032),'screen')
+   glow(above(4,.25),span*.19,gap*.29,angle,s.glitter,s.glitterAmount*.0024,'screen')
+   glow(above(4,.3),span*.36,gap*.38,angle,s.glitter,s.glitterAmount*.0038)
    let seed=879+i
    const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
    for(let k=0;k<110;k++){
     const u=2.3+random()*4.4,j=Math.floor(u),t=.09+random()*.46
     const [x,y]=mix(above(j,t),above(j+1,t),u-j)
     const radius=d*(.0007+.0011*random())
-    layer(s.glitter,s.shade*.0028*random(),'screen')
+    layer(s.glitter,s.glitterAmount*.0028*random(),'screen')
     ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill()
    }
   }
@@ -153,7 +154,7 @@ export function paint(source,face,s,target){
   const side=i?1:-1,lid=eye.map(at),brow=new Path2D()
   loop(brow,brows[i].map(at));layer('#492e26',s.brow*.0035,'multiply');ctx.fill(brow)
   const upper=lid.map(([x,y],j)=>[x,y-d*s.width*(bold?.00032:.00015)*Math.sin((j+1)*Math.PI/10)*(1.4-j/9)])
-  const shape={Wing:[.102,.067],Kitten:[.062,.035],Pointed:[.14,.048],'Cat eye':[.118,.106],Siren:[.148,.069]}[s.shape]
+  const shape={'Cat eye':[.118,.106],Siren:[.148,.069]}[s.shape]
   if(shape&&s.width){
    const f=d*(.45+.55*s.width/100)
    const tip=([x,y],u,v)=>[x+f*(u*Math.cos(tilt)-v*Math.sin(tilt)),y+f*(u*Math.sin(tilt)+v*Math.cos(tilt))]
