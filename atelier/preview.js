@@ -18,6 +18,7 @@ function position(){
 function divider(value){
  split.value=value
  const w=frame.clientWidth||1
+ frame.classList.toggle('atEdge',w*(1-split.value/100)<76)
  frame.style.setProperty('--pos',split.value+'%')
  frame.style.setProperty('--offset',Math.max(0,16-w*split.value/100)-Math.max(0,16-w*(100-split.value)/100)+'px')
  zoom.style.setProperty('--pos',(50+(split.value-50-100*x/w)/scale)+'%')
@@ -58,7 +59,14 @@ split.onpointerup=split.onpointercancel=split.onlostpointercapture=e=>{
  if(!start&&e.type==='pointerup')divider(100*(e.clientX-frame.getBoundingClientRect().left)/frame.clientWidth)
  if(!points.size)start=null
 }
-export function resetZoom(){scale=1;x=y=0;divider(0);position()}
+export function resetZoom(){points.clear();start=null;scale=1;x=y=0;divider(0);position()}
+const downloads=new Set()
+function release(url){
+ if(downloads.delete(url))URL.revokeObjectURL(url)
+}
+export function clearDownloads(){
+ for(const url of downloads)release(url)
+}
 export async function output(current,left,share){
  const w=current.width,h=current.height,b=Math.ceil(w*.09)
  const out=canvas(w*(left?2:1),h+b),ctx=out.getContext('2d')
@@ -71,8 +79,13 @@ export async function output(current,left,share){
  out.width=0
  if(!blob)throw Error('Please try a smaller photo.')
  const file=new File([blob],'CHAIMS.jpg',{type:blob.type})
- if(share&&navigator.canShare?.({files:[file]}))return navigator.share({files:[file]})
+ if(share){
+  if(!navigator.share||!navigator.canShare?.({files:[file]}))throw Error('File sharing unavailable')
+  return navigator.share({files:[file]})
+ }
  const link=document.createElement('a')
- link.href=URL.createObjectURL(blob);link.download=file.name;link.click()
- setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+ const url=URL.createObjectURL(blob)
+ downloads.add(url)
+ link.href=url;link.download=file.name;link.click()
+ setTimeout(()=>release(url),30000)
 }

@@ -2,7 +2,7 @@ import {match} from './inspiration.js?v=atelier29'
 import {canvas,photo,detect} from './photo.js?v=atelier29'
 import {paint} from './paint.js?v=atelier29'
 import {looks,preset,groups} from './looks.js?v=atelier28'
-import {resetZoom,output} from './preview.js?v=atelier29'
+import {resetZoom,output,clearDownloads} from './preview.js?v=atelier31'
 const $=id=>document.getElementById(id)
 const disclaimer='Use these looks as inspiration. Colours and finishes may look different in person.'
 document.querySelector('.disclaimer').textContent=disclaimer
@@ -51,7 +51,7 @@ function notice(message,duration=5000){
  clearTimeout(timer)
  const box=$('status')
  if(sheet.open)sheet.append(box)
- else document.body.append(box)
+ else (document.fullscreenElement||document.body).append(box)
  box.textContent=message;box.hidden=!message
  if(duration)timer=setTimeout(()=>box.hidden=true,duration)
 }
@@ -89,7 +89,7 @@ function modal(title){
  options.scrollTop=0
 }
 $('done').onclick=()=>sheet.close()
-sheet.onclose=()=>{advanced=false;clearTiles(options);if(source)controls()}
+sheet.onclose=()=>{advanced=false;clearTiles(options);if(source&&!busy)controls()}
 async function load(file){
  if(busy)return
  const opening=!source
@@ -342,12 +342,68 @@ function controls(){
 }
 for(const name of ['Looks','Lips','Eyes','Glitter','Face'])button($('tabs'),name,()=>{tab=name;clearTiles(tools);controls()})
 $('reset').onclick=()=>{resetZoom();change(base());notice('Preset restored. Undo to bring back your edits.',2200)}
+$('deletePhoto').onclick=()=>{
+ modal('Delete this photo?')
+ el(options,'p','This clears your photo, edits and any inspiration photos from the Atelier. Your camera roll and downloads stay untouched.')
+ button(options,'Delete photo',discard).className='confirmDelete'
+ button(options,'Cancel',()=>sheet.close()).className='cancelDelete'
+}
+async function discard(){
+ if(busy||!source)return
+ busy=true
+ sheet.close()
+ notice('')
+ cancelAnimationFrame(raf)
+ $('edit').inert=true
+ $('close').disabled=true
+ const layer=$('portraitLayer'),bin=$('deletePhoto')
+ const rect=layer.getBoundingClientRect(),dest=bin.getBoundingClientRect()
+ const dx=dest.left+dest.width/2-rect.left-rect.width/2
+ const dy=dest.top+dest.height/2-rect.top-rect.height/2
+ document.body.classList.add('discarding')
+ let motion
+ if(layer.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  motion=layer.animate([
+   {transform:'scale(1)',opacity:1},
+   {transform:'translateY(4%) scale(.8) rotate(-5deg)',offset:.28,opacity:1},
+   {transform:`translate(${dx}px,${dy-14}px) scale(.055) rotate(9deg)`,offset:.78,opacity:.85},
+   {transform:`translate(${dx}px,${dy}px) scale(.01)`,opacity:0}
+  ],{duration:480,easing:'cubic-bezier(.36,.03,.45,1)',fill:'forwards'})
+  await motion.finished.catch(()=>{})
+ }
+ // Release the original, painted pixels, reference images, and edit history.
+ near.disconnect()
+ clearTiles(tools);clearTiles(options);thumbs.clear();pin()
+ clearDownloads()
+ past.length=future.length=references.length=0
+ for(const c of [source,original,result])c.width=c.height=0
+ for(const input of ['capture','library','refs'])$(input).value=''
+ source=face=replaceAt=null
+ referenceId=0;advanced=false;tab='Looks';look=preset()
+ collapse()
+ $('edit').hidden=true
+ $('edit').inert=false
+ $('close').disabled=false
+ $('intro').hidden=false
+ $('intro').scrollTop=0
+ if(motion){
+  motion.cancel()
+  $('intro').animate([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'})
+ }
+ document.body.classList.remove('discarding')
+ busy=false
+ $('camera').focus({preventScroll:true})
+}
 $('inspo').onclick=()=>inspiration()
 $('privacy').onclick=()=>{
  modal('Your photos')
  el(options,'p','Try on as many looks as you like, right on your device. The Atelier doesn’t upload your photos or save them online.')
  el(options,'p','Your photos stay in this tab until you clear them or reload the page. You choose whether to share a photo or attach it to a booking.')
  el(options,'p',disclaimer,'fine')
+ const policy=el(options,'a','Read our privacy policy')
+ policy.href='../privacy.html'
+ policy.target='_blank'
+ policy.rel='noopener'
  button(options,'Clear photos & close',()=>send('clear'))
 }
 function applyMatch(index){
@@ -420,21 +476,29 @@ $('refs').onchange=async e=>{
   options.prepend(Object.assign(document.createElement('p'),{textContent:'Could not apply. '+message}))
  }else applyMatch(index)
 }
-async function download(pair,share){
+async function exportPhoto(pair,share){
+ if(busy||!source)return
+ if(sheet.open)sheet.close()
  render()
+ const buttons=[$('share'),$('download'),$('deletePhoto')]
+ buttons.forEach(b=>b.disabled=true)
  try{await output(result,pair?original:null,share)}
- catch(e){if(e.name!=='AbortError')notice('Please try Download and share from your photos.')}
+ catch(e){
+  if(e.name==='AbortError')return
+  if(share)shareFallback()
+  else notice('Couldn’t download your photo. Please try again.')
+ }finally{buttons.forEach(b=>b.disabled=false)}
 }
-$('more').onclick=()=>{
- modal('Your signature look')
- button(options,'Bring Your Inspiration',()=>inspiration())
- button(options,'Download look',()=>download(false,false))
- button(options,'Download comparison',()=>download(true,false))
- if(navigator.share)button(options,'Share look',()=>download(false,true))
- button(options,'Reset look',()=>{resetZoom();change(base());sheet.close()})
- button(options,'End session & clear photos',()=>{modal('Clear photos and edits?');button(options,'Clear and close',()=>send('clear'))})
- el(options,'p','Book Now adds your preferences to the editable booking notes. To include a photo, download it and attach it with Add inspo.','fine')
- el(options,'p',disclaimer,'fine')
+function shareFallback(){
+ modal('Share your look')
+ el(options,'p','This browser can’t share photos directly. Download your look, then share it from your device.')
+ button(options,'Download look',()=>exportPhoto(false,false))
+}
+$('share').onclick=()=>navigator.share?exportPhoto(false,true):shareFallback()
+$('download').onclick=()=>{
+ modal('Download')
+ button(options,'Download look',()=>exportPhoto(false,false))
+ button(options,'Download comparison',()=>exportPhoto(true,false))
 }
 $('book').onclick=()=>{
  const s=look

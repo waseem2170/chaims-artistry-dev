@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Virtual Atelier · CHAIMS Artistry</title><link rel="stylesheet" href="studio.css?v=atelier27">
+<title>The Virtual Atelier · CHAIMS Artistry</title><link rel="stylesheet" href="studio.css?v=atelier31">
 <header><img src="../assets/logo-transparent.png" alt="CHAIMS Artistry"><span>The Virtual Atelier</span><button id="close" aria-label="Close studio">×</button></header>
 <main id="intro"><div class="portrait"></div><section>
 <small>THE VIRTUAL ATELIER</small><h1>Discover <em>Your Look</em></h1>
@@ -13,25 +13,46 @@
 <main id="edit" hidden>
 <section id="preview">
 <div id="frame">
+<div id="photoTools" class="photoActions" role="group" aria-label="Photo controls">
 <button id="expand" type="button" aria-label="View photo full screen" title="View photo full screen">
 <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 <path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/>
 <path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/>
 </svg>
 </button>
-<div id="zoom"><canvas id="original"></canvas><canvas id="result"></canvas></div>
+<button id="deletePhoto" aria-label="Delete photo" title="Delete photo" aria-haspopup="dialog">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path class="lid" d="M3.5 6h17M9 6V3h6v3"/><path d="M5.5 8.5 6.4 20a1.5 1.5 0 0 0 1.5 1.4h8.2a1.5 1.5 0 0 0 1.5-1.4l.9-11.5M10 10v7m4-7v7"/></svg>
+</button>
+<button id="replace" aria-label="Replace photo" title="Replace photo">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M3 17l4-4 3 3 5-5 6 6M16 5h6m-3-3v6"/><circle cx="8.5" cy="9" r="1.5"/></svg>
+</button>
+<button id="reset" aria-label="Reset look" title="Reset look">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4v5h5M4 9a8.5 8.5 0 1 1-.2 5"/></svg>
+</button>
+<button id="privacy" aria-label="Photo privacy" title="Photo privacy" aria-haspopup="dialog">
+<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="2.5"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 14.5v2.2"/></svg>
+</button>
+</div>
+<div id="photoExports" class="photoActions" role="group" aria-label="Save or share">
+<button id="share" aria-label="Share look" title="Share look">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2.5M7.7 6.8 12 2.5l4.3 4.3M7 10H4.5v9a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-9H17"/></svg>
+</button>
+<button id="download" aria-label="Download" title="Download" aria-haspopup="dialog">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg>
+</button>
+</div>
+<div id="portraitLayer"><div id="zoom"><canvas id="original"></canvas><canvas id="result"></canvas></div></div>
 <input type="range" min="0" max="100" value="0" id="split" aria-label="Before and after divider"><i id="bar"></i><span class="tag">Before</span><span class="tag after">After</span></div>
-<nav><button id="replace">Replace photo</button><button id="reset">Reset look</button><button id="privacy">Photo privacy</button></nav>
 </section>
 <section id="panel">
 <div class="services"><span id="currentLook" aria-live="polite"></span><button id="browse" aria-haspopup="dialog">Browse looks</button><button id="undo" aria-label="Undo">↶</button><button id="redo" aria-label="Redo">↷</button></div>
 <div id="tabs"></div><div id="tools"></div>
-<footer><button id="inspo">Inspo</button><button id="more">Options</button><button id="book" class="gold">Book Now</button></footer>
+<footer><button id="inspo" class="outline">Inspo</button><button id="book" class="gold">Book Now</button></footer>
 </section></main>
-<dialog id="sheet" aria-labelledby="heading"><h2 id="heading" tabindex="-1" autofocus></h2><button id="done" aria-label="Close options">×</button><div id="options"></div></dialog>
+<dialog id="sheet" aria-labelledby="heading"><h2 id="heading" tabindex="-1" autofocus></h2><button id="done" aria-label="Close panel">×</button><div id="options"></div></dialog>
 <input hidden id="library" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif">
 <input hidden id="capture" type="file" accept="image/*" capture="user">
 <input hidden id="refs" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple>
 <dialog id="loading" aria-labelledby="loadingText"><div role="status"><span aria-hidden="true">✦</span><strong id="loadingText"></strong><i></i></div></dialog>
 <div id="status"  role="status" hidden></div>
-<script type="module" src="studio.js?v=atelier30"></script></html>
+<script type="module" src="studio.js?v=atelier31"></script></html>
