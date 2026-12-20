@@ -28,7 +28,6 @@ p{margin:10px 0 18px;color:#ebd5c7}#intro button{display:block;width:100%;margin
 nav{justify-content:space-around;font-size:13px;color:var(--gold)}
 #panel{min-width:0;min-height:0;display:grid;grid-template-rows:auto auto 1fr auto;padding:0 clamp(10px,4vw,36px)}
 .services,#tabs,footer{border-bottom:1px solid var(--rule)}
-.services button:nth-child(-n+2){font:500 24px Georgia,serif;flex:1}
 #tabs{justify-content:space-between;overflow:auto}#tabs button{padding:0 5px;font-size:12px}
 [aria-pressed=true]{color:var(--gold);box-shadow:inset 0 -2px var(--gold)}
 #tools{overflow:auto;min-height:0;overscroll-behavior:contain}
@@ -55,7 +54,7 @@ dialog::backdrop{background:#12030566}#done{float:right}h2{font-size:30px}
  #panel{padding:0 3vw}.strip img{height:125px;width:100px}
  #tabs button{font-size:14px}dialog{margin:auto 0 0 auto;max-width:44%;max-height:88dvh}
 }
-@media(max-height:460px){body{grid-template-rows:44px minmax(0,1fr)}#panel{padding:0 8px}#tabs button{font-size:11px}.services button:nth-child(-n+2){font-size:18px}footer{padding:1px 0}footer .gold{padding:5px;font-size:10px}}
+@media(max-height:460px){body{grid-template-rows:44px minmax(0,1fr)}#panel{padding:0 8px}#tabs button{font-size:11px}footer{padding:1px 0}footer .gold{padding:5px;font-size:10px}}
 @media(prefers-reduced-motion:no-preference){dialog[open],#edit{animation:rise .24s ease-out}@keyframes rise{from{opacity:0;transform:translateY(8px)}}}
 .adjust{float:right;color:var(--gold);font-size:12px;min-height:32px}
 #tools small{line-height:32px}
@@ -109,3 +108,4 @@ nav button,footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
 #sheet #options{overflow:auto;overscroll-behavior:contain}
 #sheet.editing .row{gap:4px}
 #sheet.editing .row button{min-width:42px}
+#currentLook{font:500 22px Georgia;color:var(--gold);margin-right:auto}

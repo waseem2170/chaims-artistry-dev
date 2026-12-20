@@ -1,4 +1,4 @@
-import {canvas} from './photo.js?v=atelier22'
+import {canvas} from './photo.js?v=atelier23'
 const lips=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146]
 const mouth=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95]
 const eyes=[[33,246,161,160,159,158,157,173,133],[263,466,388,387,386,385,384,398,362]]
@@ -18,7 +18,7 @@ export function paint(source,face,s,target){
  const p=face.points.map(q=>q.map(v=>v*scale)),at=i=>p[i]
  const d=Math.hypot(p[33][0]-p[263][0],p[33][1]-p[263][1])
  const tilt=Math.atan2(p[263][1]-p[33][1],p[263][0]-p[33][0])
- const bridal=s.service==='bridal'
+ const bold=s.depth==='full'
  const warmth=Math.max(0,Math.min(1,(185-face.level)/100))
  const sheen='#ff'+[222-42*warmth,185-71*warmth].map(n=>Math.round(n).toString(16)).join('')
  const power=s.strength/100,adapt=Math.min(1.18,.88+(190-face.level)/420)
@@ -90,10 +90,13 @@ export function paint(source,face,s,target){
   const gap=Math.min(span*.56,Math.hypot(lid[4][0]-brow[7][0],lid[4][1]-brow[7][1])/d)
   const above=(j,t)=>[lid[j][0]+Math.sin(tilt)*gap*d*t,lid[j][1]-Math.cos(tilt)*gap*d*t]
   if(gap<=0||span<=0)continue
-  glow(above(3,.34),span*.62,gap*.64,tilt-side*.12,s.shadow,s.shade*.0036,'multiply')
+  glow(above(3,.47),span*.61,gap*.55,tilt-side*.12,s.crease,s.shade*.0048,'multiply')
+  glow(above(3,.42),span*.46,gap*.43,tilt-side*.12,s.crease,s.shade*.0026)
+  glow(above(5,.24),span*.35,gap*.38,tilt,s.inner,s.shade*(s.shimmer?.0045:.0026))
+  glow(above(6,.16),span*.21,gap*.29,tilt,s.inner,s.shade*.002,'screen')
   glow(above(1,.24),span*.43,gap*.52,tilt-side*.33,s.shadow,s.shade*.0042,'multiply')
-  glow(above(5,.18),span*.42,gap*.42,tilt,s.shadow,s.shade*.0019,'multiply')
-  if(bridal){
+  glow(above(2,.2),span*.38,gap*.43,tilt-side*.22,s.shadow,s.shade*.0036)
+  if(bold){
    // Build depth at the outer corner and trace the lower lashes inside the skin mask.
    glow(above(1,.32),span*.54,gap*.62,tilt-side*.4,s.shadow,s.shade*.005,'multiply')
    glow(above(2,.12),span*.42,gap*.35,tilt-side*.22,'#25151a',s.shade*.005,'multiply')
@@ -138,18 +141,18 @@ export function paint(source,face,s,target){
  const lip=new Path2D()
  loop(lip,lips.map(at));loop(lip,mouth.map(at))
  ctx.clip(lip,'evenodd')
- layer(s.lip,s.lipAmount*.009,'color');ctx.fillRect(0,0,w,h)
+ layer(s.lip,s.lipAmount*.0063,'color');ctx.fillRect(0,0,w,h)
  layer(s.lip,s.lipAmount*(s.finish==='Matte'?.005:.003),'multiply');ctx.fillRect(0,0,w,h)
  layer(s.lip,s.lipAmount*(s.finish==='Matte'?.0038:.0016));ctx.fillRect(0,0,w,h)
  const border=new Path2D();loop(border,lips.map(at))
  for(let i=1;i<=5;i++){layer(s.edgeColor,s.edge*.0011,'multiply');ctx.lineWidth=d*.006*i;ctx.stroke(border)}
  if(s.finish!=='Matte')glow([p[14][0],(p[14][1]+p[17][1])/2],.108,.019,tilt,'#ffddd0',s.lipAmount*(s.finish==='Glossy'?.004:.0014),'screen')
- if(bridal&&s.finish==='Glossy')glow([(p[14][0]+p[17][0])/2,(p[14][1]+p[17][1])/2],.14,.033,tilt,sheen,s.lipAmount*.003,'screen')
+ if(bold&&s.finish==='Glossy')glow([(p[14][0]+p[17][0])/2,(p[14][1]+p[17][1])/2],.14,.033,tilt,sheen,s.lipAmount*.003,'screen')
  ctx.restore()
  eyes.forEach((eye,i)=>{
   const side=i?1:-1,lid=eye.map(at),brow=new Path2D()
   loop(brow,brows[i].map(at));layer('#492e26',s.brow*.0035,'multiply');ctx.fill(brow)
-  const upper=lid.map(([x,y],j)=>[x,y-d*s.width*(bridal?.00032:.00015)*Math.sin((j+1)*Math.PI/10)*(1.4-j/9)])
+  const upper=lid.map(([x,y],j)=>[x,y-d*s.width*(bold?.00032:.00015)*Math.sin((j+1)*Math.PI/10)*(1.4-j/9)])
   const shape={Wing:[.102,.067],Kitten:[.062,.035],Pointed:[.14,.048],'Cat eye':[.118,.106],Siren:[.148,.069]}[s.shape]
   if(shape&&s.width){
    const f=d*(.45+.55*s.width/100)
@@ -164,14 +167,29 @@ export function paint(source,face,s,target){
   }
   const line=new Path2D();loop(line,[...upper,...lid.slice().reverse()])
   layer(s.liner,s.width?1:0);ctx.fill(line)
-  const length={Natural:.024,Medium:.039,Dramatic:.057,XL:.076}[s.lashes]
-  const count=s.lashes==='XL'?84:bridal?67:39
-  for(let j=0;j<count;j++){
-   const t=j/count*7,k=Math.floor(t),f=t-k,[x,y]=lid[k].map((v,n)=>v+(lid[k+1][n]-v)*f)
-   const size=d*length*(bridal?1.52:1)*(1-t/10)*(.72+.26*Math.sin(j*13))
-   layer(bridal?'#10090b':'#231416',s.lashAmount*.011)
-   ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+side*size*.6,y-size*.25,x+side*size*(1-t/8),y-size)
-   ctx.quadraticCurveTo(x+side*size*.6,y-size*.25,x+side*d*.005,y);ctx.fill()
+  // Fan tapered hairs out from uneven clusters along the upper lid.
+  const span=Math.hypot(lid[8][0]-lid[0][0],lid[8][1]-lid[0][1])
+  const length={Natural:.16,Medium:.23,Dramatic:.30,XL:.37}[s.lashes]
+  const weight=s.thickness/100,clusters=11+Math.round(weight*6)
+  let seed=812+i
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  for(let n=0;n<clusters;n++){
+   const centre=(n+.5+rand()*.32)/clusters
+   const tuft=length*(.78+rand()*.3)
+   for(let j=0;j<3+Math.round(weight*4);j++){
+    const u=Math.min(.96,Math.max(.01,centre+(rand()-.5)/clusters))
+    const t=u*7.7,k=Math.floor(t),f=t-k
+    const [x,y]=lid[k].map((v,m)=>v+(lid[k+1][m]-v)*f)
+    const size=span*tuft*(.55+.45*Math.sin(Math.PI*(.18+u*.82)))*(.62+rand()*.45)
+    const curl=side*(.95-1.23*u+(rand()-.5)*.49)
+    const point=(a,b)=>[x+size*(a*Math.cos(tilt)-b*Math.sin(tilt)),y+size*(a*Math.sin(tilt)+b*Math.cos(tilt))]
+    const thick=span*(.005+weight*.014)*(.7+rand()*.5)
+    layer('#100b0b',s.lashAmount*weight*(.007+.005*rand()))
+    ctx.beginPath();ctx.moveTo(x-thick/2,y)
+    ctx.bezierCurveTo(...point(curl*.35,-.18),...point(curl*.92,-.45),...point(curl,-.95+.38*Math.abs(curl)))
+    ctx.bezierCurveTo(...point(curl*.92+thick/size*.36,-.45),...point(curl*.35+thick/size*.76,-.18),x+thick/2,y)
+    ctx.fill()
+   }
   }
  })
  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'
