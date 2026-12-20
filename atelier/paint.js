@@ -53,23 +53,28 @@ export function paint(source,face,s,target){
  }
  layer('#ffffff',s.coverage*.0036);ctx.drawImage(skin,0,0)
  for(let i=0;i<2;i++){
-  const side=i?1:-1,cheek=at(i?425:205),angle=tilt-side*.42
-  glow(at(i?345:116),.32,.19,angle,'#ac5934',s.bronze*.004,'multiply')
-  glow([cheek[0]+side*d*.045,cheek[1]-d*s.lift*.012],.27,.14,angle,s.blush,s.cheeks*.008,'soft-light')
-  glow([cheek[0],cheek[1]-d*s.lift*.012],.24,.13,angle,s.blush,s.cheeks*.004)
-  glow(at(i?427:207),.31,.09,angle,'#703e31',s.sculpt*.004,'multiply')
+  const side=i?1:-1,angle=tilt-side*.32
+  const mix=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t)
+  const outer=at(i?345:116),apple=at(i?425:205)
+  const cheek=mix(apple,outer,.32+s.lift*.035)
+  glow(outer,.33,.22,angle,'#ac5934',s.bronze*.0028,'multiply')
+  glow(cheek,.31,.205,angle,s.blush,s.cheeks*.0042,'soft-light')
+  glow(cheek,.27,.18,angle,s.blush,s.cheeks*.0024)
+  glow(at(i?427:207),.31,.15,angle,'#703e31',s.sculpt*.0026,'multiply')
   glow(at(i?365:136),.24,.08,tilt-side*.8,'#674538',s.sculpt*.003,'multiply')
-  glow(at(i?280:50),.18,.047,angle,'#ffe0ae',s.light*.003,'screen')
+  glow(mix(cheek,at(i?263:33),.33),.195,.105,angle,'#ffe0ae',s.light*.00135,'screen')
+
+  // Feather the crease towards the temple. The existing face mask excludes eyes and brows.
   const lid=eyes[i].map(at),brow=brows[i].map(at)
-  const hood=new Path2D()
-  loop(hood,[...lid,...brow.slice(5)])
-  ctx.save();ctx.clip(hood)
-  for(const j of [2,4,6]){
-   const [x,y]=lid[j],gap=Math.abs(y-brow[9-Math.round(j/2)][1])
-   glow([x,y-gap*.24],.147,Math.max(.035,gap/d*.61),tilt,s.shadow,s.shade*(j===2?.009:.005),'multiply')
-  }
-  if(s.shimmer)glow([lid[5][0],lid[5][1]-d*.029],.086,.04,tilt,'#ffdb98',s.shade*.005,'screen')
-  ctx.restore()
+  const span=Math.hypot(lid[0][0]-lid[8][0],lid[0][1]-lid[8][1])/d
+  const gap=Math.min(span*.56,Math.hypot(lid[4][0]-brow[7][0],lid[4][1]-brow[7][1])/d)
+  const above=(j,t)=>[lid[j][0]+Math.sin(tilt)*gap*d*t,lid[j][1]-Math.cos(tilt)*gap*d*t]
+  if(gap<=0||span<=0)continue
+  glow(above(3,.34),span*.62,gap*.64,tilt-side*.12,s.shadow,s.shade*.0036,'multiply')
+  glow(above(1,.24),span*.43,gap*.52,tilt-side*.33,s.shadow,s.shade*.0042,'multiply')
+  glow(above(5,.18),span*.42,gap*.42,tilt,s.shadow,s.shade*.0019,'multiply')
+  if(s.shimmer)glow(above(5,.21),span*.34,gap*.35,tilt,'#ffdfb6',s.shade*.0026,'screen')
+
  }
  glow(at(6),.028,.14,tilt,'#ffe5bf',s.light*.002,'screen')
  ctx.restore()

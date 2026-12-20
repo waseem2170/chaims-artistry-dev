@@ -43,12 +43,12 @@ function modal(title){
 }
 $('done').onclick=()=>sheet.close()
 sheet.onclose=()=>{advanced=false;options.replaceChildren();if(source)controls()}
-async function load(file){
+async function load(file,mirror=false){
  if(busy)return
  busy=true;notice('Preparing your portrait…',0)
  $('edit').inert=true
  try{
-  const c=await photo(file,look.service),f=await detect(c)
+  const c=await photo(file,look.service,mirror),f=await detect(c)
   source=c;face=f;thumbs.clear()
   for(const target of [original,result]){target.width=c.width;target.height=c.height}
   compare(null);resetZoom()
@@ -59,7 +59,7 @@ async function load(file){
 }
 for(const [id,input] of [['camera','capture'],['upload','library'],['replace','library']]){
  $(id).onclick=()=>$(input).click()
- $(input).onchange=e=>{if(e.target.files.length)load(e.target.files[0]);e.target.value=''}
+ $(input).onchange=e=>{if(e.target.files.length)load(e.target.files[0],input==='capture');e.target.value=''}
 }
 $('sample').onclick=()=>load()
 function render(){
