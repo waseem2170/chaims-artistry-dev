@@ -1,8 +1,8 @@
-import {match} from './inspiration.js?v=atelier25'
-import {canvas,photo,detect} from './photo.js?v=atelier25'
-import {paint} from './paint.js?v=atelier28'
+import {match} from './inspiration.js?v=atelier29'
+import {canvas,photo,detect} from './photo.js?v=atelier29'
+import {paint} from './paint.js?v=atelier29'
 import {looks,preset,groups} from './looks.js?v=atelier28'
-import {resetZoom,output} from './preview.js?v=atelier25'
+import {resetZoom,output} from './preview.js?v=atelier29'
 const $=id=>document.getElementById(id)
 const disclaimer='Virtual previews are illustrative. Final makeup results may vary depending on skin, lighting and application.'
 document.querySelector('.disclaimer').textContent=disclaimer
@@ -90,13 +90,13 @@ function modal(title){
 }
 $('done').onclick=()=>sheet.close()
 sheet.onclose=()=>{advanced=false;clearTiles(options);if(source)controls()}
-async function load(file,mirror=false){
+async function load(file){
  if(busy)return
  const opening=!source
  await startLoading('Preparing your portrait…')
  $('edit').inert=true
  try{
-  const c=await photo(file,bookingService,mirror),f=await detect(c)
+  const c=await photo(file,bookingService),f=await detect(c)
   source=c;face=f;thumbs.clear()
   for(const target of [original,result]){target.width=c.width;target.height=c.height}
   original.getContext('2d').drawImage(source,0,0)
@@ -108,7 +108,7 @@ async function load(file,mirror=false){
 }
 for(const [id,input] of [['camera','capture'],['upload','library'],['replace','library']]){
  $(id).onclick=()=>$(input).click()
- $(input).onchange=e=>{if(e.target.files.length)load(e.target.files[0],input==='capture');e.target.value=''}
+ $(input).onchange=e=>{if(e.target.files.length)load(e.target.files[0]);e.target.value=''}
 }
 $('sample').onclick=()=>load()
 function render(){

@@ -1,4 +1,4 @@
-import {canvas} from './photo.js'
+import {canvas} from './photo.js?v=atelier29'
 const $=id=>document.getElementById(id)
 const split=$('split'),frame=$('frame'),zoom=$('zoom')
 let scale=1,x=0,y=0,start,initial

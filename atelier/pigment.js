@@ -1,4 +1,4 @@
-import {canvas} from './photo.js?v=atelier25'
+import {canvas} from './photo.js?v=atelier29'
 
 // Work in small, landmark-aligned regions. Cache only the geometry and the
 // unedited pixels, so changing a colour never compounds the previous look.

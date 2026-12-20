@@ -3,7 +3,7 @@ export function canvas(w,h){
  c.width=w;c.height=h
  return c
 }
-export async function photo(file,sample,mirror=false){
+export async function photo(file,sample){
  if(file&&(!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type)||file.size>25*1024**2))throw Error('Choose a JPEG, PNG or WebP under 25 MB. For HEIC, try exporting a JPEG.')
  const url=file?URL.createObjectURL(file):'../assets/makeup-comparisons-natural.png'
  const img=new Image()
@@ -15,9 +15,8 @@ export async function photo(file,sample,mirror=false){
   const scale=Math.min(1,(sample==='reference'?720:1440)/Math.max(w,h))
   const c=canvas(Math.round(w*scale),Math.round(h*scale))
   const ctx=c.getContext('2d')
-  if(mirror)ctx.setTransform(-1,0,0,1,c.width,0)
+  // Keep the orientation decoded by the browser for both camera and library photos.
   ctx.drawImage(img,0,!file&&sample==='bridal'?h:0,w,h,0,0,c.width,c.height)
-  ctx.resetTransform()
   return c
  }finally{if(file)URL.revokeObjectURL(url)}
 }

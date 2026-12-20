@@ -1,5 +1,5 @@
-import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier28'
-import {canvas} from './photo.js?v=atelier25'
+import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier29'
+import {canvas} from './photo.js?v=atelier29'
 const lips=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146]
 const mouth=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95]
 const eyes=[[33,246,161,160,159,158,157,173,133],[263,466,388,387,386,385,384,398,362]]
