@@ -1,0 +1,91 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
+
+// Capture raw RGBA before any browser compositing or colour management.
+const dataModule=text=>import('data:text/javascript;base64,'+Buffer.from(text).toString('base64'))
+const load=name=>readFile(new URL('./atelier/'+name,import.meta.url),'utf8')
+const {looks,preset}=await dataModule(await load('looks.js'))
+const source=await load('pigment.js')
+function canvas(width,height){
+ const ctx={
+  createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4),width:w,height:h}),
+  putImageData:image=>{ctx.image=image},
+  scale(){},translate(){},rotate(){}
+ }
+ return {getContext:()=>ctx,width,height}
+}
+const {prepareEye,prepareLips,photoSoftness}=await dataModule(source.replace(/^import \{canvas\} from .*$/m,canvas.toString()))
+function portrait(level=147,noise=true){
+ const width=400,height=400,data=new Uint8ClampedArray(width*height*4)
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const i=y*width+x
+  const v=level+Math.round(22*Math.cos(x/30)+9*Math.sin(y/20)+(noise?(i*7%13)-6:0))
+  data.set([v+20,v,v-17,255],4*i)
+ }
+ return {width,height,data}
+}
+function capture(render,s){
+ const pixels=new Uint8ClampedArray(400*400*4)
+ render({save(){},restore(){},drawImage(c,left,top){
+  const {data,width,height}=c.getContext('2d').image
+  for(let i=0;i<height;i++)pixels.set(data.subarray(i*width*4,(i+1)*width*4),((top+i)*400+left)*4)
+ }},s,1)
+ return pixels
+}
+function features(image){
+ const ring=(w,h)=>Array.from({length:20},(_,i)=>[200-w*Math.cos(i*.1*Math.PI),290-h*Math.sin(i*.1*Math.PI)])
+ const lips=prepareLips(image,ring(100,48),ring(82,15),147,.23)
+ const arch=(x,y,n,dy,span)=>Array.from({length:n},(_,i)=>[x+i*span/(n-1),y+dy*Math.sin(i*Math.PI/(n-1))])
+ const eye=prepareEye(image,arch(110,145,9,-19,100),arch(110,145,9,13,100).slice(1,-1).reverse(),[...arch(100,91,5,-11,110),...arch(100,107,5,-11,110).reverse()],0,-1,147,.23)
+ return {lips,...eye}
+}
+const base=preset(looks.findIndex(l=>l[0]==='Blue Hour'))
+const check=assert.ok
+test('Sharp and out-of-focus portraits use different falloffs',()=>{
+ const sharp=photoSoftness(portrait(),[200,200],260)
+ const soft=photoSoftness(portrait(147,false),[200,200],260)
+ check(soft>sharp+.35,'focus adaptation')
+})
+test('Switching through every preset is repeatable on the original raw photo',()=>{
+ const image=portrait(),source=image.data.slice()
+ const {lips,shadeBrow,shadeEye}=features(image)
+ for(const render of [lips,shadeBrow,shadeEye]){
+  const starting=capture(render,base)
+  for(let j=0;j<looks.length;j++){
+    const result=capture(render,preset(j))
+    check(result.some((v,i)=>i%4===3&&v>5),'empty '+looks[j][0])
+  }
+  const returning=capture(render,base)
+  check(starting.every((v,i)=>v===returning[i]),'channel differences '+render.name)
+ }
+ check(image.data.every((v,i)=>v===source[i]),'modified original')
+})
+test('No makeup in mouth, eyes or background, including maximum glitter',()=>{
+ const {lips,shadeEye}=features(portrait())
+ const lip=capture(lips,{...base,gloss:100,lipAmount:100,edge:100})
+ const eye=capture(shadeEye,{...base,glitterAmount:100,shade:100})
+ const at=(data,x,y)=>data[(y*400+x)*4+3]
+ for(const y of [259,319])check(at(lip,200,y)>150,'lip colour missing')
+ for(const y of [289,290,295])check(at(lip,200,y)===0,'paint in mouth')
+ for(const y of [130,135,150])check(at(eye,160,y)===0,'paint inside eye')
+ check(at(eye,160,119)>140,'eyeshadow missing')
+ check(at(eye,160,59)===0&&at(lip,180,210)===0,'leaking pigment')
+})
+test('Glitter is stable, adjustable and independent from shadow',()=>{
+ const {shadeEye}=features(portrait())
+ const eye=glitterAmount=>capture(shadeEye,{...base,glitterAmount,shade:0})
+ const count=data=>data.reduce((n,v,i)=>n+(i%4===3&&v>0),0)
+ const prev=eye(65)
+ check(count(eye(0))===0,'clear')
+ check(count(eye(25))<count(prev)&&count(prev)<count(eye(100)),'slider')
+ const final=eye(65)
+ check(final.every((v,i)=>v===prev[i]),'glitter moved')
+})
+test('Texture and soft edges are retained in a matte look',()=>{
+ const {lips}=features(portrait())
+ const data=capture(lips,{...base,lipAmount:100,gloss:0,finish:'Matte'})
+ const at=(x,y,j)=>data[(y*400+x)*4+j]
+ check(Math.abs(at(200,265,0)-at(201,265,0))>1,'flat lips')
+ check(at(200,243,3)>0&&at(200,243,3)<at(200,256,3),'hard lip edge')
+})

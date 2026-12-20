@@ -9,6 +9,7 @@ From the repository root run `python3 -m http.server 8795 --bind 127.0.0.1` and 
 - atelier/looks.js
 - atelier/photo.js
 - atelier/paint.js
+- atelier/pigment.js
 - atelier/preview.js
 - atelier/studio.js
 - atelier/inspiration.js
@@ -25,7 +26,7 @@ From the repository root run `python3 -m http.server 8795 --bind 127.0.0.1` and 
 
 ## Customisation
 
-The homepage loads launch.js. The studio frame loads only on entry. Add a row to looks in looks.js and optionally set the inner lid and crease colours by name in palettes. Follow the keys array in order. Colours use six-digit hex. Numeric amounts are percentages except lift, a cheek offset in hundredths of the eye span scaled by 1.2. Optional item 19 is a local portfolio thumbnail path relative to atelier. Omit it for previews computed on the actual portrait. Booking service follows the entry button independently of the preset. Use accents to vary lash shape (open, wispy or flared), softer lip edges (blur), cheek placement (apple or sun), lid wash and glitter. The recent list sets the order for new releases and leads the main strip. Set design in accents to choose how the shadows blend on the lid (petal, halo, wing, smudge, cut crease, spotlight, smoke or ombré). Omitting design keeps the classic gradient. The New, Soft, Colour, Gloss and Glam views overlap. Find your look opens when the first portrait is ready and uses locally rendered face crops. Glitter density is independent of the shimmer finish. Adjust default liner and lash settings in preset(). The actual effect logic and landmark paths are in paint.js. Extend studio.js controls and booking notes when adding products.
+The homepage loads launch.js. The studio frame loads only on entry. Add a row to looks in looks.js and optionally set the inner lid and crease colours by name in palettes. Follow the keys array in order. Colours use six-digit hex. Numeric amounts are percentages except lift, a cheek offset in hundredths of the eye span scaled by 1.2. Optional item 19 is a local portfolio thumbnail path relative to atelier. Omit it for previews computed on the actual portrait. Booking service follows the entry button independently of the preset. Use accents to vary lash shape (open, wispy or flared), softer lip edges (blur), cheek placement (apple or sun), lid wash and glitter. The recent list sets the order for new releases and leads the main strip. Set design in accents to choose how the shadows blend on the lid (petal, halo, wing, smudge, cut crease, spotlight, smoke or ombré). Omitting design keeps the classic gradient. The New, Soft, Colour, Gloss and Glam views overlap. Find your look opens when the first portrait is ready and uses locally rendered face crops. Glitter density is independent of the shimmer finish. Adjust default liner and lash settings in preset(). The face landmarks and complexion layers are in paint.js. The eye, lash, brow and lip layers in pigment.js use the unedited portrait for brightness, texture and edge softness. Extend studio.js controls and booking notes when adding products.
 
 Drag across the photo to compare. The divider shows the original on the left. Use Options to download. Inspo automatically estimates the first portrait’s lip, cheek and eyelid colours and liner contrast locally. It cannot reproduce exact products or placement. Use Undo to revert. Reset look restores the selected preset. Book Now sets person one and adds editable notes. Attach a downloaded photo separately using the existing booking uploader if desired.
 
@@ -36,6 +37,8 @@ Self-hosted @mediapipe/tasks-vision 0.10.22-rc.20250304 from npm, unmodified run
 Photo inputs are decoded locally, checked for MIME type, size and dimensions, resized to at most 1440 pixels (references 720) and processed in memory. The dimension check follows browser decoding so huge compressed files can still stress memory. The studio does not write photos to browser storage. Closing retains the iframe for reopening. Options → End session removes it. Native sharing and downloads are user initiated. Downloaded files remain on the device. Only text crosses the origin-checked message handler for booking. Existing booking privacy rules apply to submitted notes and manually attached images. The frame shares the site origin, so keep parent scripts trusted.
 
 ## Checks and limitations
+
+Run `node --test atelier-pigment.test.mjs` to check the raw colour layers with synthetic landmarks. Use the sample portraits to check the final browser rendering, including liner, lashes and before/after comparison.
 
 Local Chrome emulation tested hero launch, real sample detection and painting, Guest and Bridal, split comparison, lip editing, undo and redo, JPEG comparison download and demo booking notes with Bridal €60. No POST observed in this run. Checked layout at 320, 360, 375, 390, 393, 414 and 430 pixels, landscape 844, tablet 768 and desktop 1366. Existing Node tests passed 47/47. Minor follow-up tweaks to small-screen sizing, divider taps and preserving edited notes received syntax checks only.
 

@@ -1,7 +1,7 @@
 import {match} from './inspiration.js?v=atelier25'
 import {canvas,photo,detect} from './photo.js?v=atelier25'
-import {paint} from './paint.js?v=atelier27'
-import {looks,preset,groups} from './looks.js?v=atelier27'
+import {paint} from './paint.js?v=atelier28'
+import {looks,preset,groups} from './looks.js?v=atelier28'
 import {resetZoom,output} from './preview.js?v=atelier25'
 const $=id=>document.getElementById(id)
 const disclaimer='Virtual previews are illustrative. Final makeup results may vary depending on skin, lighting and application.'
