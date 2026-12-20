@@ -95,7 +95,7 @@ nav button,footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
 #sheet::backdrop{background:transparent}
 #sheet{overscroll-behavior:contain;padding-bottom:max(20px,env(safe-area-inset-bottom))}
 #sheet.editing{max-height:min(44dvh,390px)}
-#sheet.editing .row{justify-content:space-between}
+#sheet.editing .row{justify-content:center}
 #sheet.editing [aria-pressed=true]{background:#5b2529}
 #sheet.editing .swatch[aria-pressed=true]{background:var(--c)}
 #done{position:sticky;top:0;background:var(--wine);z-index:2}
@@ -104,7 +104,7 @@ nav button,footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
 @media(prefers-reduced-motion:reduce){#loading span:before,#loading i{animation:none}}
 #sheet[open]{display:flex;flex-direction:column;overflow:hidden}
 #sheet #done{position:absolute;top:8px;right:12px}
-#sheet #heading{padding-right:44px;flex:none;margin:0 0 12px}
+#sheet #heading{outline:none;padding-right:44px;flex:none;margin:0 0 12px}
 #sheet #options{overflow:auto;overscroll-behavior:contain}
 #sheet.editing .row{gap:4px}
 #sheet.editing .row button{min-width:42px}
@@ -117,7 +117,7 @@ nav button,footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
 #currentLook{font-size:clamp(16px,5vw,24px);line-height:1.04}
 #sheet.gallery{max-height:68dvh}
 .filters{display:flex;position:sticky;top:0;z-index:1;background:var(--wine);border-bottom:1px solid var(--rule);margin-bottom:12px}
-.filters button{flex:1;padding:0 2px;font-size:13px}
+.filters button{flex:1;min-width:0;padding:0 2px;font-size:13px}
 .lookGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 7px;padding:1px 1px 10px}
 .lookGrid button,.lookRail button{position:relative;padding:2px 2px 5px;font-size:12px;line-height:1.25}
 .lookGrid button{align-self:start;display:flex;flex-direction:column;align-items:center;text-align:center}
@@ -141,3 +141,17 @@ nav button,footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
  #sheet.gallery{max-height:92dvh}
  .lookGrid{grid-template-columns:repeat(auto-fit,minmax(min(105px,45%),1fr))}
 }
+
+.row.choices,.strip.refs,#tools .strip:has(.swatch){justify-content:safe center}
+.choices button{min-width:56px;padding-inline:9px}
+#sheet .choices button{padding-inline:7px}
+#sheet:not(.gallery) #options{text-align:center}
+#sheet:not(.gallery) #options>img{display:block;margin:auto}
+#sheet:not(.gallery) #options .strip{justify-content:safe center}
+#sheet.editing .row>span{margin-right:0}
+#sheet.editing .row:not(.choices){gap:6px}
+#sheet.editing .row input{flex:1;min-width:48px;max-width:160px}
+#sheet.editing .row button{padding-inline:6px}
+#sheet.editing .row:not(.choices) button{padding-inline:2px;min-width:34px}
+#sheet.editing .row:not(.choices) output{min-width:32px}
+@media(max-width:359px){#sheet.editing{padding-inline:10px}#sheet.editing .row{font-size:12px}}

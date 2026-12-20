@@ -91,57 +91,75 @@ export function paint(source,face,s,target){
   glow(at(i?365:136),.24,.08,tilt-side*.8,'#674538',s.sculpt*.003,'multiply')
   glow(mix(cheek,at(i?263:33),.33),.195,.105,angle,'#ffe0ae',s.light*.00135,'screen')
 
+  // Blend blush up the cheekbone and catch light over the high point.
+  const cheekbone=mix(cheek,at(i?263:33),.33)
+  glow(mix(cheek,outer,.46),.24,.14,angle,s.blush,s.cheeks*.0018)
+  glow(cheekbone,.118,.055,angle,sheen,s.light*.0023,'screen')
   // Feather the crease towards the temple. The existing face mask excludes eyes and brows.
   const lid=eyes[i].map(at),brow=brows[i].map(at)
   const span=Math.hypot(lid[0][0]-lid[8][0],lid[0][1]-lid[8][1])/d
   const gap=Math.min(span*.56,Math.hypot(lid[4][0]-brow[7][0],lid[4][1]-brow[7][1])/d)
   const above=(j,t)=>[lid[j][0]+Math.sin(tilt)*gap*d*t,lid[j][1]-Math.cos(tilt)*gap*d*t]
   if(gap<=0||span<=0)continue
-  glow(above(3,.47),span*.61,gap*.55,tilt-side*.12,s.crease,s.shade*.0048,'multiply')
-  glow(above(3,.42),span*.46,gap*.43,tilt-side*.12,s.crease,s.shade*.0026)
-  glow(above(5,.24),span*.35,gap*.38,tilt,s.inner,s.shade*(s.shimmer?.0034:.0026))
-  glow(above(6,.16),span*.21,gap*.29,tilt,s.inner,s.shade*.002,'screen')
-  glow(above(1,.24),span*.43,gap*.52,tilt-side*.33,s.shadow,s.shade*.0042,'multiply')
-  glow(above(2,.2),span*.38,gap*.43,tilt-side*.22,s.shadow,s.shade*.0036)
-  if(s.wash){
-   glow(above(4,.3),span*.54,gap*.47,tilt,s.crease,s.shade*.005)
-   glow(above(3,.19),span*.4,gap*.34,tilt,s.shadow,s.shade*.0026)
+  if(s.design&&!s.matchId){
+   shadowDesign(s,glow,above,lower[i].map(at),span,gap,tilt,side)
+  }else{
+   glow(above(3,.47),span*.61,gap*.55,tilt-side*.12,s.crease,s.shade*.0048,'multiply')
+   glow(above(3,.42),span*.46,gap*.43,tilt-side*.12,s.crease,s.shade*.0026)
+   glow(above(5,.24),span*.35,gap*.38,tilt,s.inner,s.shade*(s.shimmer?.0034:.0026))
+   glow(above(6,.16),span*.21,gap*.29,tilt,s.inner,s.shade*.002,'screen')
+   glow(above(1,.24),span*.43,gap*.52,tilt-side*.33,s.shadow,s.shade*.0042,'multiply')
+   glow(above(2,.2),span*.38,gap*.43,tilt-side*.22,s.shadow,s.shade*.0036)
+   if(s.wash){
+    glow(above(4,.3),span*.54,gap*.47,tilt,s.crease,s.shade*.005)
+    glow(above(3,.19),span*.4,gap*.34,tilt,s.shadow,s.shade*.0026)
+   }
+   if(bold){
+    // Build depth at the outer corner and trace the lower lashes inside the skin mask.
+    glow(above(1,.32),span*.54,gap*.62,tilt-side*.4,s.shadow,s.shade*.005,'multiply')
+    glow(above(2,.12),span*.42,gap*.35,tilt-side*.22,'#25151a',s.shade*.005,'multiply')
+    lower[i].slice(1).forEach((id,j)=>glow(at(id),span*.19,span*.095,tilt,s.shadow,s.shade*(.0014+j*.00048),'multiply'))
+    if(s.shimmer){
+     glow(above(5,.25),span*.33,gap*.34,tilt,s.inner,s.shade*.0021,'screen')
+     glow(lid[8],span*.13,span*.09,tilt,s.inner,s.shade*.0021,'screen')
+    }
+   }else if(s.shimmer)glow(above(5,.21),span*.34,gap*.35,tilt,s.inner,s.shade*.0026,'screen')
   }
   if(bold){
-   // Build depth at the outer corner and trace the lower lashes inside the skin mask.
-   glow(above(1,.32),span*.54,gap*.62,tilt-side*.4,s.shadow,s.shade*.005,'multiply')
-   glow(above(2,.12),span*.42,gap*.35,tilt-side*.22,'#25151a',s.shade*.005,'multiply')
-   lower[i].slice(1).forEach((id,j)=>glow(at(id),span*.19,span*.095,tilt,s.shadow,s.shade*(.0014+j*.00048),'multiply'))
-   if(s.shimmer){
-    glow(above(5,.25),span*.33,gap*.34,tilt,s.inner,s.shade*.0021,'screen')
-    glow(lid[8],span*.13,span*.09,tilt,s.inner,s.shade*.0021,'screen')
-   }
    glow(mix(cheek,lid[0],.37),.18,.09,angle,sheen,s.light*.0023,'screen')
    glow(mix(outer,at(i?427:207),.68),.28,.13,angle,'#6a3628',s.sculpt*.002,'multiply')
-  }else if(s.shimmer)glow(above(5,.21),span*.34,gap*.35,tilt,s.inner,s.shade*.0026,'screen')
+  }
 
   if(s.matchId){
    glow(above(2,.43),span*.54,gap*.59,tilt-side*.24,s.shadow,s.shade*.005)
    glow(cheek,.265,.17,angle,s.blush,s.cheeks*.0026)
   }
   if(s.glitterAmount){
-   // Diffuse pearl over a continuous lid area, with very fine irregular highlights.
-   const angle=tilt-side*.09
-   glow(above(5,.32),span*.4,gap*.46,angle,s.glitter,s.glitterAmount*(s.matchId?.0058:.0024),'screen')
-   glow(above(4,.25),span*.19,gap*.29,angle,s.glitter,s.glitterAmount*.0017,'screen')
-   glow(above(4,.3),span*.36,gap*.38,angle,s.glitter,s.glitterAmount*.0026)
+   // Stable, scattered flecks. Increasing intensity adds points without
+   // moving existing ones. The eye and brow cutouts still apply here.
+   const amount=s.glitterAmount/100
    let seed=879+i
    const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-   for(let k=0;k<110;k++){
-    const u=2.3+random()*4.4,j=Math.floor(u),t=.09+random()*.46
+   const speck=(x,y,r,colour,opacity,mode)=>{
+    layer(colour,opacity,mode)
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()
+   }
+   for(let k=0;k<Math.ceil(72*amount);k++){
+    const u=1.25+random()*5.87,j=Math.floor(u)
+    const t=.14+random()*.48*(.62+.38*Math.sin(Math.PI*(u-1.25)/5.87))
     const [x,y]=mix(above(j,t),above(j+1,t),u-j)
-    const radius=d*(.0007+.0011*random())
-    layer(s.glitter,s.glitterAmount*.0028*random(),'screen')
-    ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill()
+    const flash=k%6===0
+    const radius=Math.min(gap*d*.092,span*d*(flash?.024:.008+.011*random()))
+    const opacity=(.45+.55*Math.sqrt(amount))*(flash?1:.53+random()*.44)
+    speck(x,y,radius*1.35,s.glitter,opacity*.34,'screen')
+    speck(x,y,radius,s.glitter,opacity)
+    if(flash)speck(x,y,radius*.61,'#fffaf6',opacity,'screen')
    }
   }
  }
  glow(at(6),.028,.14,tilt,'#ffe5bf',s.light*.002,'screen')
+ glow(at(4),.048,.033,tilt,sheen,s.light*.002,'screen')
+ glow(at(18),.107,.057,tilt,sheen,s.light*.0012,'screen')
  ctx.restore()
  ctx.save()
  ctx.globalCompositeOperation='destination-in'
@@ -169,9 +187,21 @@ export function paint(source,face,s,target){
  if(s.blur)glow(p[14],lipWidth*.49,lipHeight*1.35,tilt,s.lip,s.lipAmount*.0038,'multiply')
  if(!matte){
   glow(centre,lipWidth*.34,lipHeight*.51,tilt,sheen,s.lipAmount*(gloss?.0037:.001),'screen')
-  if(gloss)for(const t of [-.16,-.09,.035,.075]){
-   const offset=t*d*lipWidth
-   glow([centre[0]+offset*Math.cos(tilt),centre[1]+offset*Math.sin(tilt)],lipWidth*.05,lipHeight*.18,tilt,'#ffe6d9',s.lipAmount*.0024,'screen')
+  if(gloss&&s.lipAmount){
+   // Gloss reflects in broken arcs along the curve of the lip, even on a sheer tint.
+   const shine=Math.min(1,s.lipAmount/38)
+   const lipAngle=Math.atan2(p[291][1]-p[61][1],p[291][0]-p[61][0])
+   const shineAt=(base,x,y,w,h,opacity)=>{
+    const dx=x*d*lipWidth,dy=y*d*lipHeight
+    const pos=[base[0]+dx*Math.cos(lipAngle)-dy*Math.sin(lipAngle),base[1]+dy*Math.cos(lipAngle)+dx*Math.sin(lipAngle)]
+    glow(pos,lipWidth*w,lipHeight*h,lipAngle,'#fff1e5',opacity*shine,'screen')
+   }
+   shineAt(centre,-.035,-.02,.245,.31,.26)
+   for(const [x,w,h] of [[-.168,.018,.13],[-.125,.031,.18],[-.077,.014,.16],[-.05,.012,.09],[.026,.041,.14],[.086,.017,.19],[.128,.01,.095]]){
+    shineAt(centre,x,-.03-1.8*x*x,w,h,.77)
+   }
+   shineAt(p[0],-.058,.09,.075,.105,.48)
+   shineAt(p[0],.05,.095,.073,.11,.44)
   }
  }
  // Bring back the source across a narrow band instead of a hard lipstick outline.
@@ -232,4 +262,83 @@ export function paint(source,face,s,target){
   }
  })
  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'
+}
+
+// Follow each upper lash line from outside to inside. Size the vertical fade by
+// the distance to the brow, so hooded eyes get a shallower band of colour.
+function shadowDesign(s,glow,above,under,span,gap,tilt,side){
+ const {inner,crease,shadow,shade,shimmer,design}=s
+ const dab=(j,y,w,h,colour,alpha,mode,angle=0)=>
+  glow(above(j,y),span*w,gap*h,tilt-side*angle,colour,alpha*shade/100,mode)
+ function lowerLid(strength){
+  under.forEach((point,k)=>glow(point,span*.182,span*.092,tilt,shadow,strength*(k+1)/7*shade/100))
+ }
+ const light=shimmer?1:.72
+ const pearl=(j,y,w,h,amount)=>{
+  dab(j,y,w,h,inner,amount*light)
+  if(shimmer)dab(j,y,w*.68,h*.8,inner,amount*.42,'screen')
+ }
+ // A translucent transition shade unifies the crease and the brow bone.
+ dab(3,.51,.62,.56,crease,.32,'multiply',.08)
+ dab(3,.45,.54,.48,crease,.32)
+ switch(design){
+  case 'petal':
+   dab(2,.27,.39,.45,shadow,.53,'multiply',.22)
+   dab(4,.3,.49,.43,crease,.59)
+   pearl(5,.21,.33,.31,.52)
+   lowerLid(.22)
+   break
+  case 'halo':
+   for(const j of [1,6]){
+    dab(j,.25,.33,.48,shadow,.73,'multiply')
+    dab(j,.23,.32,.4,shadow,.61)
+   }
+   dab(4,.42,.31,.48,crease,.52)
+   pearl(4,.25,.265,.42,.71)
+   lowerLid(.48)
+   break
+  case 'wing':
+   dab(1,.38,.54,.46,shadow,.69,'multiply',.49)
+   dab(0,.35,.47,.29,shadow,.85,undefined,.54)
+   dab(2,.28,.39,.43,shadow,.72,undefined,.28)
+   dab(4,.3,.36,.44,crease,.58)
+   pearl(6,.22,.33,.34,.62)
+   lowerLid(.42)
+   break
+  case 'smudge':
+   // A narrow jewel-toned band wraps the eye, leaving the upper lid light.
+   pearl(5,.4,.42,.39,.45)
+   for(let j=0;j<=6;j++){
+    dab(j,.12,.22,.255,shadow,.48)
+    dab(j,.23,.21,.27,crease,.26)
+   }
+   dab(0,.21,.32,.24,shadow,.65,undefined,.46)
+   lowerLid(.58)
+   break
+  case 'cut crease':
+   for(let j=1;j<=6;j++)dab(j,.48,.225,.21,shadow,.34,'multiply')
+   dab(1,.3,.34,.4,shadow,.58,'multiply',.27)
+   for(let j=3;j<=6;j++)pearl(j,.19,.23,.29,.63)
+   break
+  case 'spotlight':
+   dab(2,.31,.42,.5,shadow,.7)
+   dab(4,.4,.46,.54,crease,.77)
+   pearl(5,.25,.37,.4,.66)
+   pearl(8,.09,.16,.29,.6)
+   lowerLid(.32)
+   break
+  case 'smoke':
+   dab(3,.24,.63,.53,shadow,.85,'multiply')
+   for(let j=0;j<=6;j++)dab(j,.1,.25,.31,shadow,.62)
+   dab(0,.24,.34,.42,shadow,.55,'multiply',.31)
+   lowerLid(.66)
+   break
+  case 'ombré':
+   dab(1,.3,.43,.47,shadow,.73,'multiply',.29)
+   dab(2,.33,.44,.49,shadow,.74)
+   dab(4,.32,.38,.46,crease,.67)
+   pearl(6,.22,.31,.41,.7)
+   lowerLid(.39)
+   break
+ }
 }

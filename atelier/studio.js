@@ -1,7 +1,7 @@
 import {match} from './inspiration.js?v=atelier25'
 import {canvas,photo,detect} from './photo.js?v=atelier25'
-import {paint} from './paint.js?v=atelier25'
-import {looks,preset,groups} from './looks.js?v=atelier25'
+import {paint} from './paint.js?v=atelier26'
+import {looks,preset,groups} from './looks.js?v=atelier26'
 import {resetZoom,output} from './preview.js?v=atelier25'
 const $=id=>document.getElementById(id)
 const disclaimer='Virtual previews are illustrative. Final makeup results may vary depending on skin, lighting and application.'
@@ -17,7 +17,10 @@ document.onkeydown=e=>{if(e.key==='Escape'&&!sheet.open)send('close')}
 window.onmessage=e=>{
  if(e.origin!==location.origin||e.source!==parent)return
  if(e.data.error)return notice(e.data.error)
- if(['guest','bridal'].includes(e.data.service))bookingService=e.data.service
+ if(!e.data.action&&['guest','bridal'].includes(e.data.service)){
+  bookingService=e.data.service
+  if(source&&!busy&&!sheet.open)browse()
+ }
 }
 function notice(message,duration=5000){
  clearTimeout(timer)
@@ -64,6 +67,7 @@ $('done').onclick=()=>sheet.close()
 sheet.onclose=()=>{advanced=false;clearTiles(options);if(source)controls()}
 async function load(file,mirror=false){
  if(busy)return
+ const opening=!source
  await startLoading('Preparing your portrait…')
  $('edit').inert=true
  try{
@@ -75,6 +79,7 @@ async function load(file,mirror=false){
   render();controls();notice('')
  }catch(e){notice(e.message)}
  finally{stopLoading();$('edit').inert=false}
+ if(opening&&source)browse()
 }
 for(const [id,input] of [['camera','capture'],['upload','library'],['replace','library']]){
  $(id).onclick=()=>$(input).click()
@@ -130,7 +135,7 @@ function thumbnail(parent,s,action,selected,portfolio){
   const scale=Math.min(1,196/size,440/Math.max(source.width,source.height))
   const c=canvas(Math.round(source.width*scale),Math.round(source.height*scale))
   paint(source,face,s,c)
-  if(thumbs.size>40)thumbs.clear()
+  if(thumbs.size>=looks.length)thumbs.clear()
   const crop=canvas(184,184)
   crop.getContext('2d').drawImage(c,left*scale,top*scale,size*scale,size*scale,0,0,184,184)
   thumbs.set(key,crop.toDataURL('image/jpeg',.92))
@@ -150,7 +155,8 @@ function applyPreset(s){
  change(s)
  if(sheet.open)sheet.close()
 }
-$('browse').onclick=()=>{
+$('browse').onclick=browse
+function browse(){
  modal('Find your look')
  const filters=el(options,'div','','filters')
  const grid=el(options,'div','','lookGrid')
@@ -163,7 +169,7 @@ $('browse').onclick=()=>{
   }
   options.scrollTop=0
  }
- for(const name of ['New','Soft','Colour','Glam','All'])button(filters,name,()=>show(name))
+ for(const name of ['New','Soft','Colour','Gloss','Glam','All'])button(filters,name,()=>show(name))
  show('New')
 }
 const base=()=>preset(look.index)
@@ -184,7 +190,7 @@ function range(parent,key,label){
  }
 }
 function choices(parent,key,values){
- const row=el(parent,'div','','row')
+ const row=el(parent,'div','','row choices')
  for(const [label,value] of Object.entries(values))button(row,label,()=>change({...look,[key]:value}),look[key]===value)
 }
 function colours(parent,key,label){
@@ -239,10 +245,11 @@ function controls(){
   const shades={'#ffedc8':'Champagne','#e1e6fa':'Silver','#ffc17a':'Gold','#f49db8':'Rose','#be9bfc':'Lilac','#85d5cc':'Jade'}
   const title=el(parent,'small')
   const strip=el(parent,'div','','strip')
-  const palette=[...new Set([...Object.keys(shades),look.glitter])]
+  if(!shades[look.glitter])shades[look.glitter]=look.matchId?'Inspo':'Preset'
+  const palette=Object.keys(shades)
   function mark(){
-   title.textContent='Eye glitter · '+(shades[look.glitter]||'Inspo')
-   Array.from(strip.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(palette[i]===look.glitter)))
+   title.textContent='Eye glitter · '+(look.glitterAmount?shades[look.glitter]:'Off')
+   Array.from(strip.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(!!look.glitterAmount&&palette[i]===look.glitter)))
   }
   for(const hex of palette){
    const b=button(strip,'',()=>{
@@ -254,6 +261,7 @@ function controls(){
    b.className='swatch';b.style.setProperty('--c',hex);b.setAttribute('aria-label',shades[hex]||'Inspo')
   }
   mark();range(parent,'glitterAmount','Intensity')
+  parent.querySelector('input').addEventListener('input',mark)
   button(parent.querySelector('.row'),'Off',()=>change({...look,glitterAmount:0}))
  }else if(tab==='Looks'){
   const strip=el(parent,'div','','strip lookRail')
@@ -322,7 +330,7 @@ function inspiration(index){
   return
  }
  el(options,'p','The first clear portrait applies automatically. Colours and eye finish are estimated. Gems and exact designs cannot be copied.','fine')
- const strip=el(options,'div','','strip')
+ const strip=el(options,'div','','strip refs')
  references.forEach((url,i)=>{
   const tile=el(strip,'div','','refTile')
   const remove=button(tile,'×',()=>removeRef(i))
@@ -374,5 +382,5 @@ $('more').onclick=()=>{
 }
 $('book').onclick=()=>{
  const s=look
- send('book',['Atelier · '+bookingService+' · '+s.name,'Intensity '+s.strength+'%','Lips '+s.lip+' '+s.finish+' '+s.lipAmount+'%','Lip liner '+s.edgeColor+' '+s.edge+'%','Shadow '+[s.inner,s.crease,s.shadow].join('/')+' '+(s.shimmer?'shimmer':'matte')+' '+s.shade+'%','Glitter '+s.glitter+' '+s.glitterAmount+'%','Liner '+s.liner+' '+s.shape+' '+s.width+'%','Lashes '+s.lashes+' '+s.lashStyle+' weight '+s.thickness+'% mascara '+s.lashAmount+'%','Brows '+s.brow+'%','Coverage '+s.coverage+'%','Blush '+s.blush+' '+s.cheeks+'%','Bronzer '+s.bronze+'%','Contour '+s.sculpt+'%','Highlight '+s.light+'%'].join(' · '))
+ send('book',['Atelier · '+bookingService+' · '+s.name,'Intensity '+s.strength+'%','Lips '+s.lip+' '+s.finish+' '+s.lipAmount+'%','Lip liner '+s.edgeColor+' '+s.edge+'%','Shadow '+(s.design&&!s.matchId?s.design+' ':'')+[s.inner,s.crease,s.shadow].join('/')+' '+(s.shimmer?'shimmer':'matte')+' '+s.shade+'%','Glitter '+s.glitter+' '+s.glitterAmount+'%','Liner '+s.liner+' '+s.shape+' '+s.width+'%','Lashes '+s.lashes+' '+s.lashStyle+' weight '+s.thickness+'% mascara '+s.lashAmount+'%','Brows '+s.brow+'%','Coverage '+s.coverage+'%','Blush '+s.blush+' '+s.cheeks+'%','Bronzer '+s.bronze+'%','Contour '+s.sculpt+'%','Highlight '+s.light+'%'].join(' · '))
 }
