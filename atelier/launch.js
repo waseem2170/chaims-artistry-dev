@@ -26,8 +26,9 @@ document.querySelectorAll('[data-atelier]').forEach(button=>button.onclick=()=>{
  scrollTop=scrollY
  if(!frame){
   frame=document.createElement('iframe')
+  frame.allowFullscreen=true
   frame.title='The Virtual Atelier'
-  frame.src=new URL('studio.html?v=atelier26&service='+button.dataset.atelier,import.meta.url)
+  frame.src=new URL('studio.html?v=atelier27&service='+button.dataset.atelier,import.meta.url)
   dialog.append(frame)
  }else frame.contentWindow.postMessage({service:button.dataset.atelier},location.origin)
  history.pushState({atelier:true},'',location.href)

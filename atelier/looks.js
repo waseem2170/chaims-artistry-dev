@@ -148,7 +148,7 @@ export function preset(index=0){
  const bold=row[6]>=90
  const lashes=accents[name]?.lashes||row[5]
  return {index,lashStyle:row[14]?'flared':'wispy',depth:bold?'full':'soft',...Object.fromEntries(keys.map((k,i)=>[k,row[i]])),inner,crease,
-  lipAmount:bold?70:61,edge:bold?42:25,edgeColor:'#693c36',liner:'#000000',
+  finish:row[4]==='Matte'?'Matte':'Satin',gloss:row[4]==='Glossy'?72:0,lipAmount:bold?70:61,edge:bold?42:25,edgeColor:'#693c36',liner:'#000000',
   lashAmount:bold?97:88,thickness:{Natural:32,Medium:51,Dramatic:74,XL:88}[lashes],
   shape:row[14]?'Cat eye':'Classic',glitter:'#ffedc8',glitterAmount:accents[name]?.glitter?58:0,...accents[name]}
 }

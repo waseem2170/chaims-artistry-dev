@@ -172,7 +172,7 @@ export function paint(source,face,s,target){
  loop(lip,lips.map(at));loop(lip,mouth.map(at))
  ctx.clip(lip,'evenodd')
  // Separate pigment from shine, keeping the lips' own luminance and highlights.
- const matte=s.finish==='Matte',gloss=s.finish==='Glossy'
+ const matte=s.finish==='Matte'
  layer(s.lip,s.lipAmount*(matte?.008:.0068),'color');ctx.fill(lip,'evenodd')
  layer(s.lip,s.lipAmount*(matte?.0039:.0025),'multiply');ctx.fill(lip,'evenodd')
  layer(s.lip,s.lipAmount*(matte?.0026:.0015));ctx.fill(lip,'evenodd')
@@ -185,24 +185,23 @@ export function paint(source,face,s,target){
  const lipWidth=Math.hypot(p[61][0]-p[291][0],p[61][1]-p[291][1])/d
  const lipHeight=Math.max(.012,Math.hypot(p[14][0]-p[17][0],p[14][1]-p[17][1])/d)
  if(s.blur)glow(p[14],lipWidth*.49,lipHeight*1.35,tilt,s.lip,s.lipAmount*.0038,'multiply')
- if(!matte){
-  glow(centre,lipWidth*.34,lipHeight*.51,tilt,sheen,s.lipAmount*(gloss?.0037:.001),'screen')
-  if(gloss&&s.lipAmount){
-   // Gloss reflects in broken arcs along the curve of the lip, even on a sheer tint.
-   const shine=Math.min(1,s.lipAmount/38)
-   const lipAngle=Math.atan2(p[291][1]-p[61][1],p[291][0]-p[61][0])
-   const shineAt=(base,x,y,w,h,opacity)=>{
-    const dx=x*d*lipWidth,dy=y*d*lipHeight
-    const pos=[base[0]+dx*Math.cos(lipAngle)-dy*Math.sin(lipAngle),base[1]+dy*Math.cos(lipAngle)+dx*Math.sin(lipAngle)]
-    glow(pos,lipWidth*w,lipHeight*h,lipAngle,'#fff1e5',opacity*shine,'screen')
-   }
-   shineAt(centre,-.035,-.02,.245,.31,.26)
-   for(const [x,w,h] of [[-.168,.018,.13],[-.125,.031,.18],[-.077,.014,.16],[-.05,.012,.09],[.026,.041,.14],[.086,.017,.19],[.128,.01,.095]]){
-    shineAt(centre,x,-.03-1.8*x*x,w,h,.77)
-   }
-   shineAt(p[0],-.058,.09,.075,.105,.48)
-   shineAt(p[0],.05,.095,.073,.11,.44)
+ if(!matte)glow(centre,lipWidth*.34,lipHeight*.51,tilt,sheen,s.lipAmount*.001,'screen')
+ if(s.gloss){
+  // Clear gloss reflects light independently of lipstick and liner.
+  const shine=s.gloss/72
+  glow(centre,lipWidth*.34,lipHeight*.51,tilt,sheen,.18*shine,'screen')
+  const lipAngle=Math.atan2(p[291][1]-p[61][1],p[291][0]-p[61][0])
+  const shineAt=(base,x,y,w,h,opacity)=>{
+   const dx=x*d*lipWidth,dy=y*d*lipHeight
+   const pos=[base[0]+dx*Math.cos(lipAngle)-dy*Math.sin(lipAngle),base[1]+dy*Math.cos(lipAngle)+dx*Math.sin(lipAngle)]
+   glow(pos,lipWidth*w,lipHeight*h,lipAngle,'#fff1e5',opacity*shine,'screen')
   }
+  shineAt(centre,-.035,-.02,.245,.31,.26)
+  for(const [x,w,h] of [[-.168,.018,.13],[-.125,.031,.18],[-.077,.014,.16],[-.05,.012,.09],[.026,.041,.14],[.086,.017,.19],[.128,.01,.095]]){
+   shineAt(centre,x,-.03-1.8*x*x,w,h,.77)
+  }
+  shineAt(p[0],-.058,.09,.075,.105,.48)
+  shineAt(p[0],.05,.095,.073,.11,.44)
  }
  // Bring back the source across a narrow band instead of a hard lipstick outline.
  ctx.globalCompositeOperation='source-over'

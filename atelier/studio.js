@@ -1,7 +1,7 @@
 import {match} from './inspiration.js?v=atelier25'
 import {canvas,photo,detect} from './photo.js?v=atelier25'
-import {paint} from './paint.js?v=atelier26'
-import {looks,preset,groups} from './looks.js?v=atelier26'
+import {paint} from './paint.js?v=atelier27'
+import {looks,preset,groups} from './looks.js?v=atelier27'
 import {resetZoom,output} from './preview.js?v=atelier25'
 const $=id=>document.getElementById(id)
 const disclaimer='Virtual previews are illustrative. Final makeup results may vary depending on skin, lighting and application.'
@@ -13,11 +13,36 @@ let source,face,timer,raf,busy=false,tab='Looks',replaceAt=null,advanced=false
 const past=[],future=[],references=[],thumbs=new Map()
 function send(action,note){parent.postMessage({action,service:bookingService,note},location.origin)}
 $('close').onclick=()=>send('close')
-document.onkeydown=e=>{if(e.key==='Escape'&&!sheet.open)send('close')}
+const frame=$('frame'),expand=$('expand')
+function expanded(active){
+ document.body.classList.toggle('expanded',active)
+ const label=active?'Exit full screen':'View photo full screen'
+ expand.title=label
+ expand.setAttribute('aria-label',label)
+}
+function collapse(){
+ expanded(false)
+ if(document.fullscreenElement===frame)document.exitFullscreen().catch(()=>{})
+}
+expand.onclick=()=>{
+ if(document.body.classList.contains('expanded'))return collapse()
+ // Keep the viewport-sized view on phones and embedded browsers without fullscreen support.
+ expanded(true)
+ if(document.fullscreenEnabled&&frame.requestFullscreen)frame.requestFullscreen().catch(()=>{})
+}
+document.addEventListener('fullscreenchange',()=>expanded(document.fullscreenElement===frame))
+document.onkeydown=e=>{
+ if(e.key!=='Escape'||sheet.open||busy)return
+ if(document.body.classList.contains('expanded')){
+  e.preventDefault()
+  collapse()
+ }else send('close')
+}
 window.onmessage=e=>{
  if(e.origin!==location.origin||e.source!==parent)return
  if(e.data.error)return notice(e.data.error)
  if(!e.data.action&&['guest','bridal'].includes(e.data.service)){
+  collapse()
   bookingService=e.data.service
   if(source&&!busy&&!sheet.open)browse()
  }
@@ -174,6 +199,7 @@ function browse(){
 }
 const base=()=>preset(look.index)
 function range(parent,key,label){
+ const update=value=>({...look,[key]:value})
  const row=el(parent,'div','','row')
  el(row,'span',label)
  const input=el(row,'input'),value=el(row,'output',look[key]+'%')
@@ -181,13 +207,15 @@ function range(parent,key,label){
  let first=true
  input.oninput=()=>{
   value.textContent=input.value+'%'
-  change({...look,[key]:+input.value},first,false);first=false
+  change(update(+input.value),first,false);first=false
  }
  input.onchange=()=>first=true
  if(advanced){
-  button(row,look[key]?'Off':'On',()=>change({...look,[key]:look[key]?0:base()[key]||50}))
-  button(row,'Reset',()=>change({...look,[key]:base()[key]}))
+  const toggle=button(row,look[key]?'Off':'On',()=>change(update(look[key]?0:base()[key]||50)))
+  input.addEventListener('input',()=>toggle.textContent=look[key]?'Off':'On')
+  button(row,'Reset',()=>change(update(base()[key])))
  }
+ return row
 }
 function choices(parent,key,values){
  const row=el(parent,'div','','row choices')
@@ -199,11 +227,16 @@ function colours(parent,key,label){
  const row=el(parent,'div','','strip')
  const colours=[...new Set([base()[key],...Object.keys(names),look[key]])]
  function select(){
-  title.textContent=label+' · '+(names[look[key]]||(base()[key]===look[key]?'Preset':'Inspo'))
-  for(const [i,b] of Array.from(row.children).entries())b.setAttribute('aria-pressed',String(colours[i]===look[key]))
+  const clear=key==='lip'&&!look.lipAmount
+  title.textContent=label+' · '+(clear?'Clear':names[look[key]]||(base()[key]===look[key]?'Preset':'Inspo'))
+  for(const [i,b] of Array.from(row.children).entries())b.setAttribute('aria-pressed',String(!clear&&colours[i]===look[key]))
  }
  for(const colour of colours){
   const b=button(row,'',()=>{
+   if(key==='lip'&&!look.lipAmount){
+    change({...look,lip:colour,lipAmount:base().lipAmount})
+    return
+   }
    if(look[key]!==colour)change({...look,[key]:colour},true,false)
    select()
   })
@@ -211,12 +244,35 @@ function colours(parent,key,label){
   b.setAttribute('aria-label',label+' '+(names[colour]||colour))
  }
  select()
+ return select
 }
 function products(parent){
  if(tab==='Lips'){
-  colours(parent,'lip','Lipstick');range(parent,'lipAmount','Lipstick')
-  choices(parent,'finish',{Matte:'Matte',Satin:'Satin',Glossy:'Glossy'})
-  if(advanced){colours(parent,'edgeColor','Lip liner');range(parent,'edge','Lip liner')}
+  const markLip=colours(parent,'lip','Lipstick')
+  const colour=range(parent,'lipAmount','Lipstick')
+  colour.querySelector('input').addEventListener('input',markLip)
+  const gloss=range(parent,'gloss','Lip gloss')
+  if(advanced){
+   const finishes=el(parent,'div','','row choices')
+   const finish=()=>look.gloss?'Glossy':look.finish
+   for(const name of ['Matte','Satin','Glossy']){
+    button(finishes,name,()=>change(name==='Glossy'?{...look,gloss:look.gloss||72}:{...look,finish:name,gloss:0}),finish()===name)
+   }
+   gloss.querySelector('input').addEventListener('input',()=>{
+    for(const b of finishes.children)b.setAttribute('aria-pressed',String(finish()===b.textContent))
+   })
+   colours(parent,'edgeColor','Lip liner');range(parent,'edge','Lip liner')
+  }else{
+   colour.classList.add('lipRow');gloss.classList.add('lipRow')
+   button(colour,'Clear',()=>change({...look,lipAmount:0,edge:0})).setAttribute('aria-label','Clear lipstick and liner')
+   const toggle=button(gloss,'',()=>change({...look,gloss:look.gloss?0:72}))
+   toggle.setAttribute('aria-label','Toggle lip gloss')
+   const mark=()=>{
+    toggle.textContent=look.gloss?'Off':'On'
+    toggle.setAttribute('aria-pressed',String(!!look.gloss))
+   }
+   mark();gloss.querySelector('input').addEventListener('input',mark)
+  }
  }else if(tab==='Eyes'){
   if(!advanced){
   colours(parent,'shadow','Eyeshadow');range(parent,'shade','Shadow')
@@ -298,7 +354,7 @@ function applyMatch(index){
  const ref=references[index]
  if(!ref.settings)return notice(ref.error)
  if(look.matchId===ref.id)return
- change({...look,...ref.settings,name:'Inspo mix',matchId:ref.id,strength:94})
+ change({...look,...ref.settings,finish:'Satin',gloss:72,name:'Inspo mix',matchId:ref.id,strength:94})
  resetZoom();sheet.close()
  document.body.append($('status'))
  notice('Inspo applied · Approximate colours and eye finish. Undo to revert.',3800)
@@ -382,5 +438,5 @@ $('more').onclick=()=>{
 }
 $('book').onclick=()=>{
  const s=look
- send('book',['Atelier · '+bookingService+' · '+s.name,'Intensity '+s.strength+'%','Lips '+s.lip+' '+s.finish+' '+s.lipAmount+'%','Lip liner '+s.edgeColor+' '+s.edge+'%','Shadow '+(s.design&&!s.matchId?s.design+' ':'')+[s.inner,s.crease,s.shadow].join('/')+' '+(s.shimmer?'shimmer':'matte')+' '+s.shade+'%','Glitter '+s.glitter+' '+s.glitterAmount+'%','Liner '+s.liner+' '+s.shape+' '+s.width+'%','Lashes '+s.lashes+' '+s.lashStyle+' weight '+s.thickness+'% mascara '+s.lashAmount+'%','Brows '+s.brow+'%','Coverage '+s.coverage+'%','Blush '+s.blush+' '+s.cheeks+'%','Bronzer '+s.bronze+'%','Contour '+s.sculpt+'%','Highlight '+s.light+'%'].join(' · '))
+ send('book',['Atelier · '+bookingService+' · '+s.name,'Intensity '+s.strength+'%','Lips '+s.lip+' '+s.finish+' '+s.lipAmount+'%','Lip gloss '+s.gloss+'%','Lip liner '+s.edgeColor+' '+s.edge+'%','Shadow '+(s.design&&!s.matchId?s.design+' ':'')+[s.inner,s.crease,s.shadow].join('/')+' '+(s.shimmer?'shimmer':'matte')+' '+s.shade+'%','Glitter '+s.glitter+' '+s.glitterAmount+'%','Liner '+s.liner+' '+s.shape+' '+s.width+'%','Lashes '+s.lashes+' '+s.lashStyle+' weight '+s.thickness+'% mascara '+s.lashAmount+'%','Brows '+s.brow+'%','Coverage '+s.coverage+'%','Blush '+s.blush+' '+s.cheeks+'%','Bronzer '+s.bronze+'%','Contour '+s.sculpt+'%','Highlight '+s.light+'%'].join(' · '))
 }

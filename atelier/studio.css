@@ -155,3 +155,24 @@ nav button,footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
 #sheet.editing .row:not(.choices) button{padding-inline:2px;min-width:34px}
 #sheet.editing .row:not(.choices) output{min-width:32px}
 @media(max-width:359px){#sheet.editing{padding-inline:10px}#sheet.editing .row{font-size:12px}}
+
+#expand{position:absolute;z-index:4;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:grid;place-items:center;border-radius:50%;background:#23080ac7;color:#ffe4bf;border:1px solid #ffe4bf55}
+#expand:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#expand path:last-child,.expanded #expand path:first-child,.expanded #panel,.expanded header,.expanded #preview nav,.expanded #pin{display:none}
+.expanded #expand path:last-child{display:block}
+.expanded #frame{position:fixed;inset:0;z-index:5;background:#160507}
+.expanded .tag{bottom:max(8px,env(safe-area-inset-bottom))}
+#pin{right:auto;left:10px}
+#tools .lipRow{display:grid;grid-template-columns:74px minmax(0,1fr) 36px 62px;gap:4px}
+#tools .lipRow input[type=range]{width:100%;margin:0}
+#tools .lipRow output{text-align:right}
+#tools .lipRow button{font-size:12px;color:var(--gold);padding:0;text-decoration:underline;text-underline-offset:3px}
+#tools .lipRow button:disabled{text-decoration:none}
+@media(max-height:840px) and (max-width:759px) and (orientation:portrait){
+ #edit:has(.lipRow){grid-template-rows:minmax(0,1fr) clamp(290px,40dvh,350px)}
+ #tools:has(.lipRow) .strip{padding-block:1px}
+ #tools:has(.lipRow) small,#tools:has(.lipRow) .adjust{line-height:24px;min-height:24px}
+ #tools .lipRow,#tools .lipRow button,#tools .lipRow input{min-height:32px;height:32px}
+}
+
+#tools .lipRow button[aria-pressed]{box-shadow:none}

@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Virtual Atelier · CHAIMS Artistry</title><link rel="stylesheet" href="studio.css?v=atelier26">
+<title>The Virtual Atelier · CHAIMS Artistry</title><link rel="stylesheet" href="studio.css?v=atelier27">
 <header><img src="../assets/logo-transparent.png" alt="CHAIMS Artistry"><span>The Virtual Atelier</span><button id="close" aria-label="Close studio">×</button></header>
 <main id="intro"><div class="portrait"></div><section>
 <small>THE VIRTUAL ATELIER</small><h1>Discover <em>Your Look</em></h1>
@@ -12,7 +12,14 @@
 <p class="fine disclaimer"></p></section></main>
 <main id="edit" hidden>
 <section id="preview">
-<div id="frame"><div id="zoom"><canvas id="original"></canvas><canvas id="result"></canvas></div>
+<div id="frame">
+<button id="expand" type="button" aria-label="View photo full screen" title="View photo full screen">
+<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/>
+<path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/>
+</svg>
+</button>
+<div id="zoom"><canvas id="original"></canvas><canvas id="result"></canvas></div>
 <input type="range" min="0" max="100" value="0" id="split" aria-label="Before and after divider"><i id="bar"></i><span class="tag">Before</span><span class="tag after">After</span></div>
 <nav><button id="replace">Replace photo</button><button id="reset">Reset look</button><button id="privacy">Photo privacy</button></nav>
 </section>
@@ -27,4 +34,4 @@
 <input hidden id="refs" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple>
 <dialog id="loading" aria-labelledby="loadingText"><div role="status"><span aria-hidden="true">✦</span><strong id="loadingText"></strong><i></i></div></dialog>
 <div id="status"  role="status" hidden></div>
-<script type="module" src="studio.js?v=atelier26"></script></html>
+<script type="module" src="studio.js?v=atelier27"></script></html>
