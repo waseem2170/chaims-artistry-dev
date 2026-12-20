@@ -4,7 +4,7 @@ import {paint} from './paint.js?v=atelier29'
 import {looks,preset,groups} from './looks.js?v=atelier28'
 import {resetZoom,output} from './preview.js?v=atelier29'
 const $=id=>document.getElementById(id)
-const disclaimer='Virtual previews are illustrative. Final makeup results may vary depending on skin, lighting and application.'
+const disclaimer='Use these looks as inspiration. Colours and finishes may look different in person.'
 document.querySelector('.disclaimer').textContent=disclaimer
 const original=$('original'),result=$('result'),tools=$('tools'),sheet=$('sheet'),options=$('options')
 let bookingService=new URLSearchParams(location.search).get('service')==='bridal'?'bridal':'guest'
@@ -345,8 +345,8 @@ $('reset').onclick=()=>{resetZoom();change(base());notice('Preset restored. Undo
 $('inspo').onclick=()=>inspiration()
 $('privacy').onclick=()=>{
  modal('Your photos')
- el(options,'p','Your photos are processed in this tab. Closing the studio keeps them here until you clear them or reload the page.')
- el(options,'p','Book Now adds only your makeup preferences to the notes. Photos are shared only if you choose to share or attach them. Downloads remain on your device.')
+ el(options,'p','Try on as many looks as you like, right on your device. The Atelier doesn’t upload your photos or save them online.')
+ el(options,'p','Your photos stay in this tab until you clear them or reload the page. You choose whether to share a photo or attach it to a booking.')
  el(options,'p',disclaimer,'fine')
  button(options,'Clear photos & close',()=>send('clear'))
 }
