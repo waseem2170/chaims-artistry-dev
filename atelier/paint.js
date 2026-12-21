@@ -1,4 +1,4 @@
-import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier29'
+import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier34'
 import {canvas} from './photo.js?v=atelier29'
 const lips=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146]
 const mouth=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95]
@@ -20,7 +20,6 @@ export function paint(source,face,s,target){
  const p=face.points.map(q=>q.map(v=>v*scale)),at=i=>p[i]
  const d=Math.hypot(p[33][0]-p[263][0],p[33][1]-p[263][1])
  const tilt=Math.atan2(p[263][1]-p[33][1],p[263][0]-p[33][0])
- const bold=s.depth==='full'
  const warmth=Math.max(0,Math.min(1,(185-face.level)/100))
  const sheen='#ff'+[222-42*warmth,185-71*warmth].map(n=>Math.round(n).toString(16)).join('')
  const power=s.strength/100,adapt=Math.min(1.18,.88+(190-face.level)/420)
@@ -63,7 +62,8 @@ export function paint(source,face,s,target){
    const diff=Math.abs(a[i]-r)+Math.abs(a[i+1]-g)+Math.abs(a[i+2]-b)
    // Retain local light and fine surface detail while evening colour.
    const light=(a[i]-r)*.3+(a[i+1]-g)*.59+(a[i+2]-b)*.11
-   a[i]=r+.73*light;a[i+1]=g+.73*light;a[i+2]=b+.73*light
+   const value=light<0?.85*light:light
+   a[i]=r+value;a[i+1]=g+value;a[i+2]=b+value
    a[i+3]=Math.max(0,255-diff*1.35)
   }
   sc.putImageData(image,0,0)
@@ -91,23 +91,16 @@ export function paint(source,face,s,target){
   const outer=at(i?345:116),apple=at(i?425:205)
   const round=s.placement==='apple',sun=s.placement==='sun'
   const cheek=mix(apple,outer,round?.13:sun?.29:.32+s.lift*.035)
-  glow(outer,.33,.22,angle,'#ac5934',s.bronze*.0028,'multiply')
-  glow(cheek,round?.255:.315,round?.225:.19,angle,s.blush,s.cheeks*.004,'soft-light')
-  glow(cheek,round?.21:.27,round?.195:.17,angle,s.blush,s.cheeks*.0019)
-  if(sun)glow(mix(cheek,at(5),.52),.32,.113,tilt,s.blush,s.cheeks*.0016,'soft-light')
-  glow(mix(at(i?427:207),outer,.27),.34,.165,angle,'#703e31',s.sculpt*.0023,'multiply')
-  glow(at(i?365:136),.24,.08,tilt-side*.8,'#674538',s.sculpt*.003,'multiply')
-
-  // Blend blush up the cheekbone and catch light over the high point.
+  // Blend pigment into the photo's own light. Shape the cheek once,
+  // with a broad, warm falloff even when a preset has very bold eyes.
   const cheekbone=mix(cheek,at(i?263:33),.33)
-  glow(mix(cheek,outer,.46),.24,.14,angle,s.blush,s.cheeks*.0018)
-  glow(cheekbone,.24,.135,angle,sheen,s.light*.0016,'screen')
-  glow(cheekbone,.17,.094,angle,sheen,s.light*(bold?.0021:.0015),'screen')
-  if(bold){
-   glow(mix(outer,at(i?427:207),.68),.28,.13,angle,'#6a3628',s.sculpt*.002,'multiply')
-  }
-
-  if(s.matchId)glow(cheek,.265,.17,angle,s.blush,s.cheeks*.0026)
+  const hollow=mix(at(i?427:207),outer,.38)
+  const shadeStrength=(1-.32*cached.softness)*Math.min(1,face.level/145)
+  glow(outer,.39,.255,angle,'#cf8256',s.bronze*.0026,'color')
+  glow(hollow,.37,.22,angle,'#ab6853',s.sculpt*.0024*shadeStrength,'soft-light')
+  glow(cheek,round?.29:.35,round?.245:.213,angle,s.blush,s.cheeks*.0046,'color')
+  if(sun)glow(mix(cheek,at(5),.52),.32,.113,tilt,s.blush,s.cheeks*.0014,'color')
+  glow(cheekbone,.26,.148,angle,sheen,s.light*.00185,'screen')
  }
  glow(at(6),.042,.16,tilt,sheen,s.light*.00145,'screen')
  glow(at(4),.06,.045,tilt,sheen,s.light*.00165,'screen')

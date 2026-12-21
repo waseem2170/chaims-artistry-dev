@@ -1,6 +1,14 @@
 // name, lips, blush, shadow, finish, lashes, strength, coverage, cheeks, bronze,
 // sculpt, light, shadow depth, liner width, wing, shimmer, brow, cheek lift
 export const looks=[
+ ['Peach Amethyst','#ad5968','#db7c76','#552959','Glossy','XL',94,48,53,20,34,52,91,53,true,true,46,3],
+ ['Lagoon Gold','#a85a48','#da8469','#124445','Satin','XL',96,45,46,44,37,48,98,63,true,true,54,4],
+ ['Rose Cobalt','#974458','#d67288','#203669','Glossy','Dramatic',95,50,53,14,32,55,94,58,true,true,51,2],
+ ['Fig & Copper','#823c50','#c67174','#4b193d','Satin','XL',95,57,51,43,50,57,92,65,false,true,52,3],
+ ['Pearl Sage','#ac6657','#de8770','#40553d','Glossy','Dramatic',90,42,45,30,30,57,86,42,false,true,43,2],
+ ['Mango Orchid','#af4856','#e58370','#8a2863','Satin','XL',93,54,53,26,34,49,94,59,true,false,50,2],
+ ['Iced Denim','#975866','#c2697c','#2a415f','Satin','XL',95,48,43,12,34,54,96,60,false,true,52,2],
+ ['Copper Moss','#984e40','#d87659','#3f4628','Glossy','Dramatic',93,52,53,52,41,62,95,58,true,true,50,3],
  ['Rose Satin','#a34859','#ce6775','#723749','Satin','Medium',83,41,59,23,29,51,70,44,false,true,43,2],
  ['Bronze Halo','#95533e','#c67958','#48241c','Glossy','Dramatic',95,60,44,74,63,76,96,59,false,true,61,4],
  ['Plum Flick','#763048','#aa5768','#361e36','Matte','Dramatic',96,65,57,20,61,58,98,86,true,false,66,5],
@@ -56,6 +64,14 @@ export const looks=[
 export const keys='name lip blush shadow finish lashes strength coverage cheeks bronze sculpt light shade width wing shimmer brow lift'.split(' ')
 // Vary application technique separately from colour and strength.
 const accents={
+ 'Peach Amethyst':{design:'wing',lashStyle:'flared',shape:'Cat eye',edgeColor:'#693549',gloss:64},
+ 'Lagoon Gold':{design:'halo',lashStyle:'open',edgeColor:'#6e392d',glitter:'#ffe099',glitterAmount:26},
+ 'Rose Cobalt':{design:'ombré',lashStyle:'flared',shape:'Siren',placement:'apple',edgeColor:'#633345'},
+ 'Fig & Copper':{design:'spotlight',lashStyle:'wispy',edgeColor:'#592239',lipAmount:77},
+ 'Pearl Sage':{design:'petal',lashStyle:'open',edgeColor:'#734532',placement:'apple',gloss:69},
+ 'Mango Orchid':{design:'ombré',lashStyle:'wispy',edgeColor:'#75323c',placement:'sun'},
+ 'Iced Denim':{design:'cut crease',lashStyle:'open',edgeColor:'#664253',glitter:'#d9e7fa',glitterAmount:25},
+ 'Copper Moss':{design:'wing',lashStyle:'flared',shape:'Siren',edgeColor:'#663125'},
  'Cocoa Matte':{design:'wing',edgeColor:'#743e32',lipAmount:73},
  'Saffron Silk':{design:'ombré',edgeColor:'#743e2f'},
  'Rosewood':{design:'smudge',edgeColor:'#592633',edge:48},
@@ -108,6 +124,10 @@ const accents={
 }
 // Inner lid and crease colours paired with the outer shadow in each row.
 const palettes={
+ 'Peach Amethyst':['#ffcf98','#c87981'],'Lagoon Gold':['#ffdb85','#388a84'],
+ 'Rose Cobalt':['#ffc6b8','#b7759c'],'Fig & Copper':['#f4b474','#ad5650'],
+ 'Pearl Sage':['#f4ebce','#96a177'],'Mango Orchid':['#ffd271','#ed8051'],
+ 'Iced Denim':['#d0ecff','#81759d'],'Copper Moss':['#ffbd80','#b46d41'],
  'Timeless Bride':['#f4cfb2','#ad7c60'],'Golden Bride':['#ffdfa0','#bc804d'],
  'Modern Bride':['#ebc6ba','#a27362'],'Moroccan Bride':['#fdd492','#a67b51'],
  'Rose Satin':['#f4c6bc','#b36a74'],'Bronze Halo':['#ffd89e','#af6943'],
@@ -136,7 +156,8 @@ const palettes={
  'Cocoa Matte':['#dfc4ad','#93634e'],'Full Glam':['#f8ceaf','#a56753']
 }
 // Lead with contrasting designs. Interleave older favourites across intensities.
-const recent=['Rose Satin','Bronze Halo','Plum Flick','Jade Silk','Ruby Velvet','Lilac Ice','Mocha Smoke','Sunset Melt','Olive Gold','Blue Hour','Timeless Bride','Golden Bride','Modern Bride','Moroccan Bride']
+const mixes=['Peach Amethyst','Lagoon Gold','Rose Cobalt','Fig & Copper','Pearl Sage','Mango Orchid','Iced Denim','Copper Moss']
+const recent=['Rose Satin',...mixes,'Bronze Halo','Plum Flick','Jade Silk','Ruby Velvet','Lilac Ice','Mocha Smoke','Sunset Melt','Olive Gold','Blue Hour','Timeless Bride','Golden Bride','Modern Bride','Moroccan Bride']
 const featured=[...recent,'Natural Glow','Black Cherry','Ocean Glass','Apricot Sun','Arabian Glam','Cloud Rose','Emerald Night','Soft Glam','Berry Stain','Gilded Onyx','Pink Muse','Denim Flick','Honey Glaze','Silver Smoke']
 const rank=new Map(featured.map((name,i)=>[name,i]))
 looks.sort(([a],[b])=>(rank.get(a)??rank.size)-(rank.get(b)??rank.size))
@@ -145,7 +166,7 @@ export const groups={
  All:looks.map((_,i)=>i),
  New:select(([name])=>recent.includes(name)),
  Soft:select(r=>r[6]<=80||['Rose Satin','Soft Glam','Honey Glaze','Peach Veil','Apricot Sun','Cherry Tea','Pink Muse'].includes(r[0])),
- Colour:select(([name])=>/Matcha|Ocean|Lilac|Orchid|Olive|Denim|Emerald|Plum|Pink|Berry|Midnight|Quartz|Jade|Sunset|Blue Hour|Ruby/.test(name)),
+ Colour:select(([name])=>mixes.includes(name)||/Matcha|Ocean|Lilac|Orchid|Olive|Denim|Emerald|Plum|Pink|Berry|Midnight|Quartz|Jade|Sunset|Blue Hour|Ruby/.test(name)),
  Gloss:select(r=>r[4]==='Glossy'),
  Glam:select(r=>r[6]>=90||['Timeless Bride','Full Glam'].includes(r[0]))
 }
@@ -158,4 +179,19 @@ export function preset(index=0){
   finish:row[4]==='Matte'?'Matte':'Satin',gloss:row[4]==='Glossy'?72:0,lipAmount:bold?70:61,edge:bold?42:25,edgeColor:'#693c36',liner:'#000000',
   lashAmount:bold?97:88,thickness:{Natural:32,Medium:51,Dramatic:74,XL:88}[lashes],
   shape:row[14]?'Cat eye':'Classic',glitter:'#ffedc8',glitterAmount:accents[name]?.glitter?58:0,...accents[name]}
+}
+
+// Cheek shades are separate from liner and eye pigments.
+export const blushShades={
+ '#e99585':'Peach','#dc7770':'Coral','#d96685':'Rose','#dd89a0':'Petal',
+ '#bc5775':'Berry','#bf6757':'Terracotta','#cb8272':'Rosewood','#db9070':'Apricot'
+}
+// Match the cheek's colour relative to nearby skin. A shadow or a hair
+// across the sampled cheek must never become a dark swatch.
+export function matchedBlush(cheek,base){
+ const [r,g,b]=cheek.map((v,i)=>v-base[i])
+ if(r-g<3)return '#cb8272'
+ if(b-g>7)return r-g>22?'#bc5775':'#d96685'
+ if(b-g<-8)return r-g>22?'#bf6757':'#db9070'
+ return r-g>16?'#dc7770':'#e99585'
 }

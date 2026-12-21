@@ -1,7 +1,7 @@
-import {match} from './inspiration.js?v=atelier29'
+import {match} from './inspiration.js?v=atelier34'
 import {canvas,photo,detect} from './photo.js?v=atelier29'
-import {paint} from './paint.js?v=atelier29'
-import {looks,preset,groups} from './looks.js?v=atelier28'
+import {paint} from './paint.js?v=atelier34'
+import {looks,preset,groups,blushShades} from './looks.js?v=atelier34'
 import {resetZoom,output,clearDownloads} from './preview.js?v=atelier31'
 const $=id=>document.getElementById(id)
 $('lookCount').textContent=looks.length
@@ -222,7 +222,7 @@ function choices(parent,key,values){
  for(const [label,value] of Object.entries(values))button(row,label,()=>change({...look,[key]:value}),look[key]===value)
 }
 function colours(parent,key,label){
- const names={'#bd7362':'Rosewood','#e39180':'Peach','#bb5267':'Berry','#a22b40':'Cherry','#731730':'Wine','#b88553':'Caramel','#714336':'Mocha','#492638':'Plum','#231315':'Espresso','#101016':'Black','#243951':'Navy','#16584b':'Emerald'}
+ const names=key==='blush'?blushShades:{'#bd7362':'Rosewood','#e39180':'Peach','#bb5267':'Berry','#a22b40':'Cherry','#731730':'Wine','#b88553':'Caramel','#714336':'Mocha','#492638':'Plum','#231315':'Espresso','#101016':'Black','#243951':'Navy','#16584b':'Emerald'}
  const title=el(parent,'small')
  const row=el(parent,'div','','strip')
  const colours=[...new Set([base()[key],...Object.keys(names),look[key]])]

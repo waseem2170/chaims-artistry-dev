@@ -1,3 +1,4 @@
+import {matchedBlush} from './looks.js?v=atelier34'
 import {detect} from './photo.js?v=atelier29'
 
 const clamp=(v,min,max)=>Math.round(Math.max(min,Math.min(max,v)))
@@ -35,7 +36,7 @@ export async function match(c){
  const reflective=shine>40&&level(pearl)>level(base)-10
  return {
   lip:colour(lip,1.22),edgeColor:hex(lip.map(v=>v*.7)),edge:34,lipAmount:88,finish:'Glossy',
-  blush:colour(cheek,1.55),cheeks:clamp(38+chroma(cheek)*.63,30,94),
+  blush:matchedBlush(cheek,base),cheeks:clamp(38+chroma(cheek)*.43,30,78),
   shadow:colour(shadow,1.65),shade:clamp(52+chroma(shadow)*.68,42,98),
   width:clamp(30+depth*.55,20,95),shape:depth>72?'Cat eye':'Classic',
   lashes:depth>72?'Dramatic':'Medium',lashAmount:clamp(50+depth*.45,45,98),

@@ -5,7 +5,7 @@ import {readFile} from 'node:fs/promises'
 // Capture raw RGBA before any browser compositing or colour management.
 const dataModule=text=>import('data:text/javascript;base64,'+Buffer.from(text).toString('base64'))
 const load=name=>readFile(new URL('./atelier/'+name,import.meta.url),'utf8')
-const {looks,preset}=await dataModule(await load('looks.js'))
+const {looks,preset,groups,blushShades,matchedBlush}=await dataModule(await load('looks.js'))
 const source=await load('pigment.js')
 function canvas(width,height){
  const ctx={
@@ -88,4 +88,27 @@ test('Texture and soft edges are retained in a matte look',()=>{
  const at=(x,y,j)=>data[(y*400+x)*4+j]
  check(Math.abs(at(200,265,0)-at(201,265,0))>1,'flat lips')
  check(at(200,243,3)>0&&at(200,243,3)<at(200,256,3),'hard lip edge')
+})
+
+test('Preset, selectable and matched blush stay in the cheek palette',()=>{
+ const colours=[...Object.keys(blushShades),...looks.map((_,i)=>preset(i).blush)]
+ for(const colour of colours){
+  assert.match(colour,/^#[a-f0-9]{6}$/i)
+  const [r,g,b]=colour.slice(1).match(/../g).map(v=>parseInt(v,16))
+  check(r>g&&r>b&&.299*r+.587*g+.114*b>85,colour)
+ }
+ for(const sample of [[0,0,0],[24,28,40],[70,48,38],[252,177,150],[182,81,120]]){
+  check(Object.hasOwn(blushShades,matchedBlush(sample,[130,85,66])))
+ }
+})
+test('New colour blends pair three different pigments with fuller lashes',()=>{
+ const blends=groups.Colour.filter(i=>groups.New.includes(i)).map(i=>preset(i))
+ const fuller=blends.filter(l=>['Dramatic','XL'].includes(l.lashes))
+ const mixes=new Set()
+ for(const s of fuller){
+  const shades=[s.inner,s.crease,s.shadow]
+  assert.equal(new Set(shades).size,3)
+  mixes.add(shades.join('/'))
+ }
+ check(mixes.size>=8)
 })

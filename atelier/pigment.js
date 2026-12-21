@@ -256,7 +256,7 @@ export function prepareEye(image,lid,lower,brow,tilt,side,level,softness){
  }
  return {
   shadeEye,
-  drawLashes:prepareLashes(area,span,end,upper,side,tilt,lid[0],softness),
+  drawLashes:prepareLashes(area,span,end,upper,ceiling,side,tilt,lid[0],softness),
   shadeBrow:prepareBrow(image,brow,side,tilt,level)
  }
 }
@@ -306,7 +306,7 @@ function softenInk(ctx,sigma){
 }
 
 // Supersample the lashes, then adapt their edge softness to the photo.
-function prepareLashes(area,span,end,upper,side,tilt,origin,softness){
+function prepareLashes(area,span,end,upper,ceiling,side,tilt,origin,softness){
  const {w,h,left,top}=area
  const scale=Math.min(1,138/span),quality=span<80?4:2
  const fitted=canvas(Math.ceil(w*scale),Math.ceil(h*scale))
@@ -361,26 +361,33 @@ function prepareLashes(area,span,end,upper,side,tilt,origin,softness){
    }
    if(s.thickness&&s.lashAmount){
     const flared=s.lashStyle==='flared',open=s.lashStyle==='open'
-    const length={Natural:.15,Medium:.205,Dramatic:.26,XL:.32}[s.lashes]
+    const length={Natural:.16,Medium:.25,Dramatic:.35,XL:.425}[s.lashes]
     const weight=s.thickness/100,clusters=11+Math.round(weight*6)
     let seed=812+side
     const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
     pen.fillStyle='#000'
     for(let n=0;n<clusters;n++){
      const centre=(n+.42+rand()*.22)/clusters
-     const tuft=length*(.78+rand()*.3)*(open?.77+.44*Math.sin(centre*Math.PI):flared?1.26-.58*centre:n%3===1?1.15:.92)
-     for(let j=0;j<3+Math.round(weight*4);j++){
+     // A longer centre fibre and shorter crossing fibres form a tapered
+     // fan. Cap the rise at the actual brow rather than painting over it.
+     const profile=open?.78+.4*Math.sin(centre*Math.PI):flared?1.32-.65*centre:n%3===1?1.15:.93
+     const tuft=length*(.84+rand()*.28)*profile
+     const strands=3+Math.round(weight*5)
+     for(let j=0;j<strands;j++){
+      const fan=j/(strands-1)-.5
       const u=Math.min(.91,Math.max(.012,.92*centre+(rand()-.5)/clusters))
       const x=u*end,y=upper(x)
-      const size=tuft*(.4+.6*Math.sin(Math.PI*(.18+u*.82)))*(.64+rand()*.43)
-      const curl=((flared?1.16:open?.67:.96)*(1-u)-.33*u+(rand()-.5)*.49)
-      const reach=size*curl,rise=size*(.95-.4*Math.abs(curl))
-      const thick=(.005+weight*.012)*(.72+rand()*.54)
-      pen.globalAlpha=s.lashAmount*.01*(.26+.67*weight)*(.65+.34*rand())*smooth(.96,.61,u)
+      const size=tuft*(.49+.51*Math.sin(Math.PI*(.18+u*.82)))*(1.02-.62*Math.abs(fan)+rand()*.16)
+      const curl=(flared?1.07:open?.57:.83)*(1-u)-.33*u+fan*.53+(rand()-.5)*.24
+      const reach=Math.min(size*curl,x+.39)
+      const clearance=Math.max(.07,ceiling(x-reach)-y)
+      const rise=Math.min(size*(1-.39*Math.abs(curl)),clearance*(.67+.26*rand()))
+      const thick=(.005+weight*.014)*(.76+rand()*.48)
+      pen.globalAlpha=s.lashAmount*.01*(.34+.65*weight)*(.71+.28*rand())*smooth(.96,.61,u)
       pen.beginPath()
       pen.moveTo(x-thick/2,y)
-      pen.bezierCurveTo(x-.45*reach-thick/2,y+.13*rise,x-.92*reach,y+.46*rise,x-reach,y+rise)
-      pen.bezierCurveTo(x-.92*reach+thick*.32,y+.46*rise,x-.45*reach+thick/2,y+.13*rise,x+thick/2,y)
+      pen.bezierCurveTo(x-.49*reach-thick/2,y+.15*rise,x-.98*reach-thick*.24,y+.59*rise,x-reach,y+rise)
+      pen.bezierCurveTo(x-.98*reach+thick*.24,y+.59*rise,x-.49*reach+thick/2,y+.15*rise,x+thick/2,y)
       pen.fill()
      }
     }
