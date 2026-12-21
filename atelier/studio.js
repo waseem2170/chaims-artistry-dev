@@ -1,5 +1,5 @@
-import {match} from './inspiration.js?v=atelier34'
-import {canvas,photo,detect} from './photo.js?v=atelier29'
+import {match} from './inspiration.js?v=atelier35'
+import {canvas,photo,detect} from './photo.js?v=atelier35'
 import {paint} from './paint.js?v=atelier34'
 import {looks,preset,groups,blushShades} from './looks.js?v=atelier34'
 import {resetZoom,output,clearDownloads} from './preview.js?v=atelier31'

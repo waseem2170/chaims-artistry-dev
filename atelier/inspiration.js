@@ -1,5 +1,5 @@
 import {matchedBlush} from './looks.js?v=atelier34'
-import {detect} from './photo.js?v=atelier29'
+import {detect} from './photo.js?v=atelier35'
 
 const clamp=(v,min,max)=>Math.round(Math.max(min,Math.min(max,v)))
 const level=([r,g,b])=>.3*r+.59*g+.11*b

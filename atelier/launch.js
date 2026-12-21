@@ -28,7 +28,7 @@ document.querySelectorAll('[data-atelier]').forEach(button=>button.onclick=()=>{
   frame=document.createElement('iframe')
   frame.allowFullscreen=true
   frame.title='Makeup try-on'
-  frame.src=new URL('studio.html?v=atelier34&service='+button.dataset.atelier,import.meta.url)
+  frame.src=new URL('studio.html?v=atelier35&service='+button.dataset.atelier,import.meta.url)
   dialog.append(frame)
  }else frame.contentWindow.postMessage({service:button.dataset.atelier},location.origin)
  history.pushState({atelier:true},'',location.href)

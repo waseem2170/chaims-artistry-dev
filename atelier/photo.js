@@ -3,8 +3,10 @@ export function canvas(w,h){
  c.width=w;c.height=h
  return c
 }
+const maxPhotoMB=100
 export async function photo(file,sample){
- if(file&&(!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type)||file.size>25*1024**2))throw Error('Choose a JPEG, PNG or WebP under 25 MB. For HEIC, try exporting a JPEG.')
+ if(file&&file.size>maxPhotoMB*1024**2)throw Error(`Choose a photo up to ${maxPhotoMB} MB.`)
+ if(file&&!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type))throw Error('Choose a JPEG, PNG or WebP. For HEIC, try exporting a JPEG.')
  const url=file?URL.createObjectURL(file):'../assets/makeup-comparisons-natural.png'
  const img=new Image()
  try{
@@ -18,7 +20,12 @@ export async function photo(file,sample){
   // Keep the orientation decoded by the browser for both camera and library photos.
   ctx.drawImage(img,0,!file&&sample==='bridal'?h:0,w,h,0,0,c.width,c.height)
   return c
- }finally{if(file)URL.revokeObjectURL(url)}
+ }finally{
+  if(file){
+   img.removeAttribute('src')
+   URL.revokeObjectURL(url)
+  }
+ }
 }
 let engine
 export function prepare(){
