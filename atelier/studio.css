@@ -3,18 +3,85 @@
 :root{--gold:#efd0a9;--wine:#29070c;--rule:#ddbd973d;background:var(--wine);color:#fff2df;font:14px/1.45 'DM Sans',Arial,sans-serif}
 body{margin:0;height:100vh;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:grid;grid-template-rows:54px minmax(0,1fr)}
 header,footer,.services,#tabs,.row,.strip{display:flex;align-items:center}
-header{padding:0 12px 0 18px;justify-content:space-between;border-bottom:1px solid var(--rule)}
-header img{width:88px}header span,small{font-size:10px;color:var(--gold);text-transform:uppercase;letter-spacing:.18em}
+header{position:relative;justify-content:center;border-bottom:1px solid var(--rule)}
+#close{position:absolute;right:10px;display:grid;place-items:center;color:var(--gold);border-radius:50%}
+#close:active{background:#ffdfb71f}
+header img{width:96px}small{font-size:10px;color:var(--gold);text-transform:uppercase;letter-spacing:.18em}
 button{color:inherit;background:none;border:0;font:inherit;min-height:44px;min-width:44px;cursor:pointer;padding:0 10px;touch-action:manipulation}
 button:disabled{opacity:.35}button:hover{color:#d39d74}
-#close,#done,#undo,#redo{font-size:25px}
+#done,#undo,#redo{font-size:25px}
 .gold,.outline{border-radius:40px;padding:12px 20px;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
 .gold,.gold:hover{color:var(--wine);background:var(--gold)}.outline{border:1px solid #deb88cAA}
-#intro{overflow:auto;display:grid;grid-template-rows:minmax(115px,1fr) auto}
-.portrait{background:linear-gradient(transparent 65%,var(--wine)),url(../assets/makeup-comparisons-natural.png) 100% 68%/200% auto;background-position:center,right 68%;background-size:cover,200% auto}
-#intro section{padding:14px 7vw 20px;margin:auto;text-align:center;max-width:580px}
-h1,h2{font:500 clamp(32px,9vw,54px)/1.04 'Cormorant Garamond',Georgia,serif;margin:10px 0}em{color:var(--gold)}
-p{margin:10px 0 18px;color:#ebd5c7}#intro button{display:block;width:100%;margin:7px 0}
+/* Try-on preview. Each quadrant of the same photograph is a matched crop. */
+#intro{
+ display:grid;grid-template-rows:minmax(208px,1fr) auto;overflow:auto;overscroll-behavior:contain;
+ background:radial-gradient(ellipse at 50% 32%,#51191f,transparent 72%),#200508
+}
+.makeup-comparison{
+ --reveal:50%;position:relative;margin:0;min-width:0;overflow:hidden;
+ background:linear-gradient(115deg,#512a29,#26070a)
+}
+.comparison-photo{position:absolute;inset:0;container-type:size;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+.demoFace{
+ /* Keep the divider between the model’s eyes at each aspect ratio. */
+ --crop:max(125cqw,75cqh);--origin:calc(50cqw - var(--crop) * .598);
+ position:absolute;inset:0;overflow:hidden;pointer-events:none
+}
+.demoFace img{
+ position:absolute;width:calc(var(--crop) * 2);height:auto;max-width:none;
+ left:calc(var(--origin) - var(--crop));
+ bottom:calc((100cqh - var(--crop) * 1.333333) * .56)
+}
+.bare{clip-path:inset(0 calc(100% - var(--reveal)) 0 0)}
+.bare img{left:var(--origin)}
+.comparison-photo:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#1b040625,transparent 20%,transparent 73%,#260709a8)}
+.comparison-photo input{position:absolute;margin:0;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+.comparison-photo:focus-within{outline:2px solid var(--gold);outline-offset:-3px}
+.revealLine,.beforeLabel,.afterLabel,.makeup-comparison figcaption{position:absolute;pointer-events:none;z-index:1}
+.revealLine{top:0;bottom:0;left:var(--reveal);width:1px;background:#fff0dace;box-shadow:0 0 5px #1e060944}
+.revealLine svg{position:absolute;top:74%;left:0;transform:translate(-50%,-50%);background:#260709c9;color:#ffe4bf;border-radius:50%;border:1px solid #ffe4bfaa;box-shadow:0 3px 12px #1e060933}
+.beforeLabel,.afterLabel,.makeup-comparison figcaption{font-size:10px;text-transform:uppercase;letter-spacing:.15em}
+.beforeLabel,.afterLabel{top:16px;padding:6px 12px;border-radius:22px;background:#280609bd;color:#ffefdd}
+.beforeLabel{left:16px}.afterLabel{right:16px}
+.makeup-comparison figcaption{bottom:15px;left:50%;transform:translateX(-50%);white-space:nowrap;text-shadow:0 1px 6px #160507;background:#28060985;border-radius:20px;padding:5px 12px}
+#intro section{margin:auto;text-align:center;width:min(100%,464px);padding:clamp(16px,2.7dvh,32px) 24px 16px}
+#intro h1{margin:0;letter-spacing:-.025em}
+#intro h1+p{margin:6px 0 18px;color:#e4c9c1}
+#intro button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;margin-top:10px}
+#intro button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#intro #sample{margin:2px 0 0;color:var(--gold);font-size:13px}
+#intro .fine{margin:3px auto 0;max-width:36em;text-wrap:balance}
+#intro .guidance{margin:2px auto 12px}
+.privacyNote{border-top:1px solid var(--rule);padding-top:9px}
+@media(min-width:760px),(orientation:landscape) and (max-height:560px){
+ #intro{grid-template-columns:minmax(0,1.1fr) minmax(320px,1fr);grid-template-rows:100%}
+ #intro section{padding:24px 28px;max-height:100%;overflow:auto}
+ #intro h1{font-size:clamp(36px,5vw,62px)}
+ .makeup-comparison{border-right:1px solid var(--rule)}
+}
+@media(max-height:780px){
+ #intro section{padding:12px 18px}
+ #intro .guidance{display:none}
+ #intro h1{font-size:34px}
+ #intro h1+p{margin:4px 0 12px;font-size:13px}
+ #intro button{margin-top:7px;min-height:44px}
+ #intro #sample{margin:0}
+ .privacyNote{padding-top:6px}
+ .makeup-comparison figcaption{bottom:8px;font-size:9px}
+}
+@container (height < 300px){
+ .revealLine svg{top:52%;height:34px;width:34px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #intro section>*{animation:rise .46s ease-out backwards}
+ #intro button{animation-delay:.09s;transition:transform .18s ease}
+ #intro button:active{transform:scale(.98)}
+ #intro .privacyNote{animation-delay:.18s}
+ .makeup-comparison{animation:demoIn .55s ease-out}
+ @keyframes demoIn{from{opacity:0}}
+}
+h1,h2{font:500 clamp(38px,10vw,62px)/1.04 'Cormorant Garamond',Georgia,serif;margin:10px 0}em{color:var(--gold)}
+p{margin:10px 0 18px;color:#ebd5c7}
 .fine{font-size:11px;color:#d4b8af;margin:8px 0}
 #edit{display:grid;grid-template-rows:minmax(0,1fr) clamp(265px,40dvh,350px)}
 #preview{position:relative;min-height:0;min-width:0;background:#160507}
@@ -40,7 +107,7 @@ p{margin:10px 0 18px;color:#ebd5c7}#intro button{display:block;width:100%;margin
 .swatch{border-radius:50%;background:var(--c);border:7px solid var(--wine);outline:1px solid var(--rule)}
 .swatch[aria-pressed=true]{outline-color:var(--gold);box-shadow:none}
 footer{padding:8px 0;gap:10px;border-top:1px solid var(--rule);border-bottom:0}
-footer .gold{flex:1}footer .outline{width:34%;color:var(--gold);border-color:#deb88c70}
+footer .gold{flex:1}footer .outline{width:43%;white-space:nowrap;letter-spacing:.07em;padding-inline:4px;color:var(--gold);border-color:#deb88c70}
 dialog{background:var(--wine);color:inherit;border:1px solid var(--rule);margin:auto auto 0;padding:16px 20px 24px;width:min(100%,560px);max-width:100%;max-height:55dvh;border-radius:22px 22px 0 0}
 dialog::backdrop{background:#12030566}#done{float:right}h2{font-size:30px}
 #options>button{display:block;width:100%;border-bottom:1px solid var(--rule)}
@@ -50,9 +117,7 @@ dialog::backdrop{background:#12030566}#done{float:right}h2{font-size:30px}
 #pin{position:absolute;right:10px;top:10px;width:26%;z-index:3;padding:0}#pin img{width:100%;border:1px solid var(--gold)}
 @media(max-height:680px){#edit{grid-template-rows:minmax(0,1fr) 266px}.strip img{height:56px}.strip{padding:3px 0}}
 @media(min-width:760px),(orientation:landscape) and (max-height:560px){
- #edit,#intro{grid-template-columns:56% minmax(0,1fr);grid-template-rows:100%}
- #intro section{padding:24px;max-height:100%;overflow:auto}
- .portrait{background-position:center,right bottom;background-size:cover,auto 200%}
+ #edit{grid-template-columns:56% minmax(0,1fr);grid-template-rows:100%}
  #panel{padding:0 3vw}.strip img{height:125px;width:100px}
  #tabs button{font-size:14px}dialog{margin:auto 0 0 auto;max-width:44%;max-height:88dvh}
 }
@@ -66,8 +131,6 @@ dialog::backdrop{background:#12030566}#done{float:right}h2{font-size:30px}
 #sheet .row input{width:32%}
 #sheet .row{border-bottom:1px solid var(--rule)}
 @media(max-height:760px){#tools .strip img{height:60px}.strip{padding:3px 0}}
-.portrait{background:none;container-type:size;position:relative;overflow:hidden}
-.portrait:before{content:'';position:absolute;inset:0;background:linear-gradient(transparent 77%,var(--wine)),url(../assets/makeup-comparisons-natural.png) right bottom/max(200cqw,150cqh) auto;background-position:center,right calc(100% + max(0px,(133.33cqw - 100cqh)*.55));background-size:cover,max(200cqw,150cqh) auto}
 #bar:after{left:var(--offset,16px)}
 @media(min-width:1000px){#tools{padding-top:24px}.strip img{width:128px;height:165px}.strip button{font-size:13px}.row{margin-top:14px}}
 @media(max-height:680px) and (orientation:portrait){
@@ -100,7 +163,7 @@ footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
 #sheet.editing [aria-pressed=true]{background:#5b2529}
 #sheet.editing .swatch[aria-pressed=true]{background:var(--c)}
 #done{position:sticky;top:0;background:var(--wine);z-index:2}
-#inspo[data-active=true]{color:var(--gold);text-decoration:underline}
+#inspo[data-active=true]{color:var(--gold);border-color:var(--gold);background:#efd0a918}
 @media(min-width:760px),(orientation:landscape) and (max-height:560px){#sheet.editing{max-height:88dvh}}
 @media(prefers-reduced-motion:reduce){#loading span:before,#loading i{animation:none}}
 #sheet[open]{display:flex;flex-direction:column;overflow:hidden}
@@ -117,9 +180,13 @@ footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
 #browse{font-size:12px;color:var(--gold);text-decoration:underline;text-underline-offset:4px;padding:0 6px}
 #currentLook{font-size:clamp(16px,5vw,24px);line-height:1.04}
 #sheet.gallery{max-height:68dvh}
-.filters{display:flex;position:sticky;top:0;z-index:1;background:var(--wine);border-bottom:1px solid var(--rule);margin-bottom:12px}
+/* Keep thumbnails in their own scroll area, below the category menu. */
+.filters{display:none;flex:none;border-bottom:1px solid var(--rule)}
+#sheet.gallery .filters{display:flex}
+#sheet.gallery #options{min-height:0;overflow-x:hidden;touch-action:pan-y pinch-zoom}
+#sheet.gallery #heading{margin-bottom:2px}
 .filters button{flex:1;min-width:0;padding:0 2px;font-size:13px}
-.lookGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 7px;padding:1px 1px 10px}
+.lookGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 7px;padding:12px 3px 10px}
 .lookGrid button,.lookRail button{position:relative;padding:2px 2px 5px;font-size:12px;line-height:1.25}
 .lookGrid button{align-self:start;display:flex;flex-direction:column;align-items:center;text-align:center}
 #options .lookGrid img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;margin-bottom:6px;max-height:none}

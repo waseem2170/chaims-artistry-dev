@@ -1,6 +1,6 @@
 const dialog=document.createElement('dialog')
 dialog.id='atelier'
-dialog.setAttribute('aria-label','The Virtual Atelier')
+dialog.setAttribute('aria-label','Makeup try-on')
 document.body.append(dialog)
 let frame,scrollTop,booking,previousNote
 function withoutPrevious(value){return value.split("\n").filter(line=>line!==previousNote).join("\n").trim()}
@@ -27,8 +27,8 @@ document.querySelectorAll('[data-atelier]').forEach(button=>button.onclick=()=>{
  if(!frame){
   frame=document.createElement('iframe')
   frame.allowFullscreen=true
-  frame.title='The Virtual Atelier'
-  frame.src=new URL('studio.html?v=atelier31&service='+button.dataset.atelier,import.meta.url)
+  frame.title='Makeup try-on'
+  frame.src=new URL('studio.html?v=atelier32&service='+button.dataset.atelier,import.meta.url)
   dialog.append(frame)
  }else frame.contentWindow.postMessage({service:button.dataset.atelier},location.origin)
  history.pushState({atelier:true},'',location.href)

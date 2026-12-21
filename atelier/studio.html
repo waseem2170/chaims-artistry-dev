@@ -1,15 +1,34 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Virtual Atelier · CHAIMS Artistry</title><link rel="stylesheet" href="studio.css?v=atelier31">
-<header><img src="../assets/logo-transparent.png" alt="CHAIMS Artistry"><span>The Virtual Atelier</span><button id="close" aria-label="Close studio">×</button></header>
-<main id="intro"><div class="portrait"></div><section>
-<small>THE VIRTUAL ATELIER</small><h1>Discover <em>Your Look</em></h1>
-<p>Explore our signature makeup looks on your own features.</p>
-<button class="gold" id="camera">Take a Selfie</button>
-<button class="outline" id="upload">Upload a Photo</button>
-<button id="sample">Try a Sample Model</button>
-<p class="fine">Face the camera in daylight, without glasses or heavy makeup. If the camera is unavailable, choose a photo from your library.</p>
-<p class="fine">Photos stay in this tab unless you download or share them. Closing keeps your session until you clear it or reload.</p>
-<p class="fine disclaimer"></p></section></main>
+<title>Makeup try-on · CHAIMS Artistry</title><link rel="stylesheet" href="studio.css?v=atelier32">
+<header>
+<img src="../assets/logo-transparent.png" alt="CHAIMS Artistry">
+<button id="close" aria-label="Minimize try-on" title="Minimize try-on">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 13h16"/></svg>
+</button>
+</header>
+<main id="intro">
+<figure class="makeup-comparison">
+<div class="comparison-photo">
+<div class="demoFace"><img src="../assets/makeup-comparisons-natural.png" alt="A model wearing makeup" draggable="false"></div>
+<div class="demoFace bare"><img src="../assets/makeup-comparisons-natural.png" alt="The same model before makeup" draggable="false"></div>
+<input type="range" min="0" max="100" value="50" aria-label="Compare the model before and after makeup">
+<span class="revealLine" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 16l-4 4 4 4m10-8 4 4-4 4"/></svg></span>
+<span class="beforeLabel">Before</span><span class="afterLabel">After</span>
+</div>
+<figcaption>Drag to compare</figcaption>
+</figure>
+<section>
+<h1>Try on <em>makeup</em></h1>
+<p>Explore <span id="lookCount"></span> looks on your own face.</p>
+<button class="gold" id="camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h4L9 4h6l2 2.5h4a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>Take a Selfie</button>
+<button class="outline" id="upload"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m3 17 4-4 3 3 5-5 6 6"/></svg>Upload a Photo</button>
+<button id="sample">Try a Sample Model <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+<p class="fine guidance">For best results, face the camera in daylight without glasses or heavy makeup.</p>
+<div class="privacyNote">
+<p class="fine" id="photoNotice">Your try-on photos stay temporarily in your device’s memory. We never save them online.</p>
+<p class="fine disclaimer"></p>
+</div>
+</section></main>
 <main id="edit" hidden>
 <section id="preview">
 <div id="frame">
@@ -47,12 +66,13 @@
 <section id="panel">
 <div class="services"><span id="currentLook" aria-live="polite"></span><button id="browse" aria-haspopup="dialog">Browse looks</button><button id="undo" aria-label="Undo">↶</button><button id="redo" aria-label="Redo">↷</button></div>
 <div id="tabs"></div><div id="tools"></div>
-<footer><button id="inspo" class="outline">Inspo</button><button id="book" class="gold">Book Now</button></footer>
+<footer><button id="inspo" class="outline" aria-haspopup="dialog">Match a look</button><button id="book" class="gold">Book Now</button></footer>
 </section></main>
-<dialog id="sheet" aria-labelledby="heading"><h2 id="heading" tabindex="-1" autofocus></h2><button id="done" aria-label="Close panel">×</button><div id="options"></div></dialog>
+<dialog id="sheet" aria-labelledby="heading"><h2 id="heading" tabindex="-1" autofocus></h2><button id="done" aria-label="Close panel">×</button><div class="filters" role="group" aria-label="Look categories"></div><div id="options"></div></dialog>
 <input hidden id="library" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif">
 <input hidden id="capture" type="file" accept="image/*" capture="user">
 <input hidden id="refs" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple>
 <dialog id="loading" aria-labelledby="loadingText"><div role="status"><span aria-hidden="true">✦</span><strong id="loadingText"></strong><i></i></div></dialog>
 <div id="status"  role="status" hidden></div>
-<script type="module" src="studio.js?v=atelier31"></script></html>
+<script type="module" src="../assets/comparison.js?v=20261211back"></script>
+<script type="module" src="studio.js?v=atelier32"></script></html>

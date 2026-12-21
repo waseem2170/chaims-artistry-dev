@@ -4,7 +4,8 @@ import {paint} from './paint.js?v=atelier29'
 import {looks,preset,groups} from './looks.js?v=atelier28'
 import {resetZoom,output,clearDownloads} from './preview.js?v=atelier31'
 const $=id=>document.getElementById(id)
-const disclaimer='Use these looks as inspiration. Colours and finishes may look different in person.'
+$('lookCount').textContent=looks.length
+const disclaimer='Colours and finishes may look different in person.'
 document.querySelector('.disclaimer').textContent=disclaimer
 const original=$('original'),result=$('result'),tools=$('tools'),sheet=$('sheet'),options=$('options')
 let bookingService=new URLSearchParams(location.search).get('service')==='bridal'?'bridal':'guest'
@@ -44,7 +45,6 @@ window.onmessage=e=>{
  if(!e.data.action&&['guest','bridal'].includes(e.data.service)){
   collapse()
   bookingService=e.data.service
-  if(source&&!busy&&!sheet.open)browse()
  }
 }
 function notice(message,duration=5000){
@@ -113,7 +113,6 @@ for(const [id,input] of [['camera','capture'],['upload','library'],['replace','l
 $('sample').onclick=()=>load()
 function render(){
  cancelAnimationFrame(raf)
- $('inspo').textContent=references.some(r=>r.id===look.matchId)?'Inspo ✓':'Inspo'
  $('inspo').dataset.active=String(references.some(r=>r.id===look.matchId))
  paint(source,face,look,result)
  $('undo').disabled=!past.length;$('redo').disabled=!future.length
@@ -183,7 +182,8 @@ function applyPreset(s){
 $('browse').onclick=browse
 function browse(){
  modal('Find your look')
- const filters=el(options,'div','','filters')
+ const filters=sheet.querySelector('.filters')
+ filters.replaceChildren()
  const grid=el(options,'div','','lookGrid')
  function show(group){
   for(const b of filters.children)b.setAttribute('aria-pressed',String(group===b.textContent))
@@ -228,7 +228,7 @@ function colours(parent,key,label){
  const colours=[...new Set([base()[key],...Object.keys(names),look[key]])]
  function select(){
   const clear=key==='lip'&&!look.lipAmount
-  title.textContent=label+' · '+(clear?'Clear':names[look[key]]||(base()[key]===look[key]?'Preset':'Inspo'))
+  title.textContent=label+' · '+(clear?'Clear':names[look[key]]||(base()[key]===look[key]?'Preset':'Matched'))
   for(const [i,b] of Array.from(row.children).entries())b.setAttribute('aria-pressed',String(!clear&&colours[i]===look[key]))
  }
  for(const colour of colours){
@@ -301,7 +301,7 @@ function controls(){
   const shades={'#ffedc8':'Champagne','#e1e6fa':'Silver','#ffc17a':'Gold','#f49db8':'Rose','#be9bfc':'Lilac','#85d5cc':'Jade'}
   const title=el(parent,'small')
   const strip=el(parent,'div','','strip')
-  if(!shades[look.glitter])shades[look.glitter]=look.matchId?'Inspo':'Preset'
+  if(!shades[look.glitter])shades[look.glitter]=look.matchId?'Matched':'Preset'
   const palette=Object.keys(shades)
   function mark(){
    title.textContent='Eye glitter · '+(look.glitterAmount?shades[look.glitter]:'Off')
@@ -314,7 +314,7 @@ function controls(){
     parent.querySelector('input').value=look.glitterAmount
     parent.querySelector('output').textContent=look.glitterAmount+'%'
    })
-   b.className='swatch';b.style.setProperty('--c',hex);b.setAttribute('aria-label',shades[hex]||'Inspo')
+   b.className='swatch';b.style.setProperty('--c',hex);b.setAttribute('aria-label',shades[hex]||'Matched')
   }
   mark();range(parent,'glitterAmount','Intensity')
   parent.querySelector('input').addEventListener('input',mark)
@@ -397,8 +397,8 @@ async function discard(){
 $('inspo').onclick=()=>inspiration()
 $('privacy').onclick=()=>{
  modal('Your photos')
- el(options,'p','Try on as many looks as you like, right on your device. The Atelier doesn’t upload your photos or save them online.')
- el(options,'p','Your photos stay in this tab until you clear them or reload the page. You choose whether to share a photo or attach it to a booking.')
+ el(options,'p',$('photoNotice').textContent)
+ el(options,'p','Minimizing keeps your photos and edits ready for you. Clear them here or reload the page to remove them. Sharing or attaching a photo to a booking is always your choice.')
  el(options,'p',disclaimer,'fine')
  const policy=el(options,'a','Read our privacy policy')
  policy.href='../privacy.html'
@@ -410,10 +410,10 @@ function applyMatch(index){
  const ref=references[index]
  if(!ref.settings)return notice(ref.error)
  if(look.matchId===ref.id)return
- change({...look,...ref.settings,finish:'Satin',gloss:72,name:'Inspo mix',matchId:ref.id,strength:94})
+ change({...look,...ref.settings,finish:'Satin',gloss:72,name:'Matched look',matchId:ref.id,strength:94})
  resetZoom();sheet.close()
  document.body.append($('status'))
- notice('Inspo applied · Approximate colours and eye finish. Undo to revert.',3800)
+ notice('Look matched · Colours and eye finish are approximate. Undo to revert.',3800)
 }
 function pin(index){
  $('pin')?.remove()
@@ -429,7 +429,7 @@ function removeRef(i){
  render();inspiration()
 }
 function inspiration(index){
- modal('Bring Your Inspiration')
+ modal('Match a look')
  if(index!==undefined){
   el(options,'img').src=references[index].url
   const ref=references[index],active=look.matchId===ref.id
