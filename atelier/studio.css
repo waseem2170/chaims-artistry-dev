@@ -338,3 +338,18 @@ footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
 .viewfinder.flipped>*:is(video,canvas){transform:scaleX(-1)}
 #cameraStatus{padding:24px;text-align:center;max-width:320px}
 .cameraActions{display:grid;align-items:center;grid-template-columns:1fr minmax(128px,42%) 1fr;padding:16px 4px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--rule)}
+
+.blushShapes{display:flex;justify-content:center;gap:8px;margin:4px auto}
+.blushShapes button{width:54px;height:44px;padding:2px;color:var(--gold);border:1px solid var(--rule);border-radius:14px}
+.blushShapes svg{display:block;width:100%;height:100%}
+.blushShapes [aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold);background:#61282d}
+@media(max-width:759px) and (orientation:portrait){
+ #edit:has(#tools .blushShapes){grid-template-rows:minmax(0,1fr) clamp(358px,41dvh,385px)}
+}
+@container (height < 236px) and (width >= 300px){
+ #edit:has(#tools .blushShapes) #photoTools{flex-direction:column;right:4px;top:3px}
+ #edit:has(#tools .blushShapes) #photoTools button{height:clamp(28px,18cqh,40px);width:38px;min-width:38px}
+ #edit:has(#tools .blushShapes) #photoTools svg{width:17px;height:17px}
+ #edit:has(#tools .blushShapes) #photoExports{right:50px;bottom:3px}
+ #edit:has(#tools .blushShapes) .tag.after{right:52px;bottom:46px}
+}

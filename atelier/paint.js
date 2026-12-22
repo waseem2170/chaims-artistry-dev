@@ -1,6 +1,6 @@
 import {faceOutline,skinWeight} from './complexion.mjs?v=atelier39'
 import {lookPower,foundationRGB} from './looks.js?v=atelier37'
-import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier37'
+import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier41'
 import {canvas} from './photo.js?v=atelier38'
 const lips=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146]
 const mouth=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95]
@@ -164,19 +164,22 @@ export function paint(source,face,s,target){
   const side=i?1:-1,angle=tilt-side*.32
   const mix=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t)
   const outer=at(i?345:116),apple=at(i?425:205)
-  const round=s.placement==='apple',sun=s.placement==='sun'
-  const cheek=mix(apple,outer,round?.13:sun?.29:.32+s.lift*.035)
-  // Blend pigment into the photo's own light. Shape the cheek once,
-  // with a broad, warm falloff even when a preset has very bold eyes.
-  const cheekbone=mix(cheek,at(i?263:33),.33)
+  const round=s.placement==='apple',sun=s.placement==='sun',lifted=s.placement==='lifted'
+  const center=mix(apple,outer,round?.10:sun?.25:lifted?.74:s.placement==='sweep'?.45:.32+s.lift*.035)
+  const cheek=lifted?mix(center,at(i?263:33),.17):center
+  const cheekbone=mix(center,at(i?263:33),.33)
+  // Vary the pigment footprint independently from the contour and light.
+  const rx=round?.247:sun?.36:lifted?.32:.394
+  const ry=round?.242:sun?.168:lifted?.146:.175
+  const sweep=tilt-side*(round?0:sun?.06:lifted?.72:.42)
   const hollow=mix(at(i?427:207),outer,.38)
   const shadeStrength=(1-.32*cached.softness)*Math.min(1,face.level/145)
   glow(outer,.39,.255,angle,'#cf8256',s.bronze*.0026/Math.max(1,power),'color')
   glow(hollow,.37,.22,angle,'#ab6853',s.sculpt*.0024*shadeStrength*definition,'soft-light')
-  glow(cheek,round?.29:.35,round?.245:.213,angle,s.blush,s.cheeks*.0046*cheekGain,'color')
+  glow(cheek,rx,ry,sweep,s.blush,s.cheeks*.0046*cheekGain,'color')
   // A soft second pass maintains blush contrast on similarly coloured bases.
-  if(baseOpacity&&s.cheeks)glow(cheek,round?.32:.39,round?.26:.24,angle,s.blush,s.cheeks*.0021*baseOpacity/Math.max(1,power),'source-over')
-  if(sun)glow(mix(cheek,at(5),.52),.32,.113,tilt,s.blush,s.cheeks*.0014*cheekGain,'color')
+  if(baseOpacity&&s.cheeks)glow(cheek,rx*1.1,ry*1.1,sweep,s.blush,s.cheeks*.0021*baseOpacity/Math.max(1,power),'source-over')
+  if(sun)glow(mix(cheek,at(5),.71),.35,.124,tilt,s.blush,s.cheeks*.0024*cheekGain,'color')
   glow(cheekbone,.26,.148,angle,sheen,s.light*.00185*definition,'screen')
  }
  glow(at(6),.042,.16,tilt,sheen,s.light*.00145*definition,'screen')

@@ -1,8 +1,8 @@
 import {setupCamera} from './camera.js?v=atelier40'
-import {showcase} from './showcase.js?v=atelier39'
+import {showcase} from './showcase.js?v=atelier41'
 import {match} from './inspiration.js?v=atelier38'
 import {canvas,photo,detect} from './photo.js?v=atelier38'
-import {paint} from './paint.js?v=atelier39'
+import {paint} from './paint.js?v=atelier41'
 import {looks,preset,groups,blushShades,foundationShades,foundationRGB} from './looks.js?v=atelier37'
 import {resetZoom,output,clearDownloads} from './preview.js?v=atelier31'
 const $=id=>document.getElementById(id)
@@ -108,7 +108,13 @@ async function load(file,framePhoto){
   const c=framePhoto??await photo(file,bookingService),f=await detect(c)
   // Always start a new portrait with its own match, keeping other edits.
   if(opening)look=featured.selected()
-  else look={...look,foundation:'Match'}
+  else{
+   // A new portrait always starts with its own skin match.
+   const edits={...look.edits}
+   delete edits.foundation
+   look={...look,edits,foundation:'Match'}
+   past.length=future.length=0
+  }
   source=c;face=f;thumbs.clear()
   for(const target of [original,result]){target.width=c.width;target.height=c.height}
   original.getContext('2d').drawImage(source,0,0)
@@ -132,6 +138,15 @@ function render(){
  paint(source,face,look,result)
  $('undo').disabled=!past.length;$('redo').disabled=!future.length
 
+}
+// Store only the controls the client touched. Each history entry owns
+// its edits, so Undo can also restore them after a reset.
+function edit(patch,record=true,refresh=true){
+ const edits={...look.edits,...patch}
+ change({...look,...patch,edits},record,refresh)
+}
+function withEdits(next){
+ return look.edits?{...next,...look.edits,edits:look.edits}:next
 }
 function change(next,record=true,refresh=true){
  if(record){past.push(look);if(past.length>80)past.shift();future.length=0}
@@ -161,6 +176,7 @@ function clearTiles(parent){
  parent.replaceChildren()
 }
 function thumbnail(parent,s,action,selected,portfolio){
+ s=withEdits(s)
  const b=button(parent,s.name,action,selected),img=new Image()
  img.alt=''
  const key=JSON.stringify(s)
@@ -182,7 +198,7 @@ function thumbnail(parent,s,action,selected,portfolio){
   img.src=thumbs.get(key)
  }
  b.prepend(img)
- if(portfolio)img.src=portfolio
+ if(portfolio&&!look.edits)img.src=portfolio
  else if(selected||thumbs.has(key))draw()
  else{pending.set(img,draw);near.observe(img)}
  const palette=el(b,'span','','palette')
@@ -191,7 +207,7 @@ function thumbnail(parent,s,action,selected,portfolio){
 }
 function applyPreset(s){
  tab='Looks'
- change(s)
+ change(withEdits(s))
  if(sheet.open)sheet.close()
 }
 $('browse').onclick=browse
@@ -214,7 +230,7 @@ function browse(){
 }
 const base=()=>preset(look.index)
 function range(parent,key,label){
- const update=value=>({...look,[key]:value})
+ const update=value=>({[key]:value})
  const row=el(parent,'div','','row')
  el(row,'span',label)
  const input=el(row,'input'),value=el(row,'output',look[key]+'%')
@@ -222,19 +238,26 @@ function range(parent,key,label){
  let first=true
  input.oninput=()=>{
   value.textContent=input.value+'%'
-  change(update(+input.value),first,false);first=false
+  edit(update(+input.value),first,false);first=false
  }
- input.onchange=()=>first=true
+ input.onchange=()=>{
+  first=true
+  if(key==='strength')refreshLookRail()
+ }
  if(advanced){
-  const toggle=button(row,look[key]?'Off':'On',()=>change(update(look[key]?0:base()[key]||50)))
+  const toggle=button(row,look[key]?'Off':'On',()=>edit(update(look[key]?0:base()[key]||50)))
   input.addEventListener('input',()=>toggle.textContent=look[key]?'Off':'On')
-  button(row,'Reset',()=>change(update(base()[key])))
+  button(row,'Reset',()=>{
+   const edits={...look.edits}
+   delete edits[key]
+   change({...look,[key]:base()[key],edits})
+  })
  }
  return row
 }
 function choices(parent,key,values){
  const row=el(parent,'div','','row choices')
- for(const [label,value] of Object.entries(values))button(row,label,()=>change({...look,[key]:value}),look[key]===value)
+ for(const [label,value] of Object.entries(values))button(row,label,()=>edit({[key]:value}),look[key]===value)
 }
 function colours(parent,key,label){
  const names=key==='blush'?blushShades:{'#bd7362':'Rosewood','#e39180':'Peach','#bb5267':'Berry','#a22b40':'Cherry','#731730':'Wine','#b88553':'Caramel','#714336':'Mocha','#492638':'Plum','#231315':'Espresso','#101016':'Black','#243951':'Navy','#16584b':'Emerald'}
@@ -249,10 +272,10 @@ function colours(parent,key,label){
  for(const colour of colours){
   const b=button(row,'',()=>{
    if(key==='lip'&&!look.lipAmount){
-    change({...look,lip:colour,lipAmount:base().lipAmount})
+    edit({lip:colour,lipAmount:base().lipAmount})
     return
    }
-   if(look[key]!==colour)change({...look,[key]:colour},true,false)
+   edit({[key]:colour},true,false)
    select()
   })
   b.className='swatch';b.style.setProperty('--c',colour)
@@ -260,6 +283,27 @@ function colours(parent,key,label){
  }
  select()
  return select
+}
+const blushShapes={
+ apple:['Round','M9 22a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0'],
+ sweep:['Cheekbone sweep','M6 17Q10 19 18 21Q19 27 12 25Q7 23 6 17'],
+ lifted:['Lifted','M6 12Q8 16 15 19Q14 23 9 21Q5 18 6 12'],
+ sun:['Sun-kissed','M6 19Q12 21 21 19V23Q9 27 6 19']
+}
+function blushPicker(parent){
+ const row=el(parent,'div','','blushShapes')
+ row.setAttribute('role','group')
+ row.setAttribute('aria-label','Blush placement')
+ for(const [placement,[name,path]] of Object.entries(blushShapes)){
+  const b=button(row,'',()=>edit({placement}),(look.placement||'sweep')===placement)
+  b.setAttribute('aria-label',name)
+  b.title=name
+  b.innerHTML=`<svg viewBox="0 0 42 39" aria-hidden="true">
+   <path d="M5 15C5 6 12 2 21 2S37 6 37 15Q37 27 27 34Q21 39 15 34Q5 27 5 15Z" fill="#d89e7a" fill-opacity=".12" stroke="currentColor"/>
+   <g fill="#ff827f"><path d="${path}"/><path transform="translate(42 0) scale(-1 1)" d="${path}"/></g>
+   <path d="M10 15q3 2 6 0m10 0q3 2 6 0M18 29q3 1.5 6 0" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>
+  </svg>`
+ }
 }
 let faceProduct='Foundation'
 function complexion(parent){
@@ -273,6 +317,7 @@ function complexion(parent){
  }
  if(faceProduct==='Blush'){
   colours(parent,'blush','Blush')
+  blushPicker(parent)
   range(parent,'cheeks','Blush')
  }else{
   const title=el(parent,'small')
@@ -285,9 +330,8 @@ function complexion(parent){
   }
   for(const shade of foundationShades){
    const b=button(strip,'',()=>{
-    if(look.foundation===shade&&look.coverage)return
-    if(!look.coverage)return change({...look,foundation:shade,coverage:base().coverage})
-    change({...look,foundation:shade},true,false)
+    if(!look.coverage)return edit({foundation:shade,coverage:base().coverage})
+    edit({foundation:shade},true,false)
     mark()
    })
    b.className='swatch'
@@ -315,7 +359,7 @@ function products(parent){
    const finishes=el(parent,'div','','row choices')
    const finish=()=>look.gloss?'Glossy':look.finish
    for(const name of ['Matte','Satin','Glossy']){
-    button(finishes,name,()=>change(name==='Glossy'?{...look,gloss:look.gloss||72}:{...look,finish:name,gloss:0}),finish()===name)
+    button(finishes,name,()=>edit(name==='Glossy'?{gloss:look.gloss||72}:{finish:name,gloss:0}),finish()===name)
    }
    gloss.querySelector('input').addEventListener('input',()=>{
     for(const b of finishes.children)b.setAttribute('aria-pressed',String(finish()===b.textContent))
@@ -323,8 +367,8 @@ function products(parent){
    colours(parent,'edgeColor','Lip liner');range(parent,'edge','Lip liner')
   }else{
    colour.classList.add('lipRow');gloss.classList.add('lipRow')
-   button(colour,'Clear',()=>change({...look,lipAmount:0,edge:0})).setAttribute('aria-label','Clear lipstick and liner')
-   const toggle=button(gloss,'',()=>change({...look,gloss:look.gloss?0:72}))
+   button(colour,'Clear',()=>edit({lipAmount:0,edge:0})).setAttribute('aria-label','Clear lipstick and liner')
+   const toggle=button(gloss,'',()=>edit({gloss:look.gloss?0:72}))
    toggle.setAttribute('aria-label','Toggle lip gloss')
    const mark=()=>{
     toggle.textContent=look.gloss?'Off':'On'
@@ -349,6 +393,17 @@ function products(parent){
   complexion(parent)
  }
 }
+function refreshLookRail(){
+ const strip=tools.querySelector('.lookRail')
+ if(!strip)return
+ const x=strip.scrollLeft
+ clearTiles(strip)
+ looks.forEach((row,i)=>{
+  const s=preset(i)
+  thumbnail(strip,s,()=>applyPreset(s),!look.matchId&&look.index===i,row[18])
+ })
+ strip.scrollLeft=x
+}
 function controls(){
  $('currentLook').textContent=look.name
  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.textContent===tab)
@@ -367,7 +422,7 @@ function controls(){
   }
   for(const hex of palette){
    const b=button(strip,'',()=>{
-    change({...look,glitter:hex,glitterAmount:look.glitterAmount||60},true,false)
+    edit({glitter:hex,glitterAmount:look.glitterAmount||60},true,false)
     mark()
     parent.querySelector('input').value=look.glitterAmount
     parent.querySelector('output').textContent=look.glitterAmount+'%'
@@ -376,13 +431,10 @@ function controls(){
   }
   mark();range(parent,'glitterAmount','Intensity')
   parent.querySelector('input').addEventListener('input',mark)
-  button(parent.querySelector('.row'),'Off',()=>change({...look,glitterAmount:0}))
+  button(parent.querySelector('.row'),'Off',()=>edit({glitterAmount:0}))
  }else if(tab==='Looks'){
-  const strip=el(parent,'div','','strip lookRail')
-  looks.forEach((row,i)=>{
-   const s=preset(i)
-   thumbnail(strip,s,()=>applyPreset(s),!look.matchId&&look.index===i,row[18])
-  })
+  el(parent,'div','','strip lookRail')
+  refreshLookRail()
   range(parent,'strength','Intensity')
  }else{
   if(!advanced)button(parent,tab==='Eyes'?'Liner & lashes':tab==='Face'?'More +':'More adjustments',()=>{advanced=true;modal(tab==='Eyes'?'Liner & lashes':tab);controls()}).className='adjust'
@@ -469,7 +521,7 @@ function applyMatch(index){
  const ref=references[index]
  if(!ref.settings)return notice(ref.error)
  if(look.matchId===ref.id)return
- change({...look,...ref.settings,finish:'Satin',gloss:72,name:'Matched look',matchId:ref.id,strength:50,baseStrength:94})
+ change(withEdits({...look,...ref.settings,finish:'Satin',gloss:72,name:'Matched look',matchId:ref.id,strength:50,baseStrength:94}))
  resetZoom();sheet.close()
  document.body.append($('status'))
  notice('Look matched · Colours and eye finish are approximate. Undo to revert.',3800)
@@ -561,5 +613,5 @@ $('download').onclick=()=>{
 }
 $('book').onclick=()=>{
  const s=look
- send('book',['Atelier · '+bookingService+' · '+s.name,'Intensity '+s.strength+'%','Lips '+s.lip+' '+s.finish+' '+s.lipAmount+'%','Lip gloss '+s.gloss+'%','Lip liner '+s.edgeColor+' '+s.edge+'%','Shadow '+(s.design&&!s.matchId?s.design+' ':'')+[s.inner,s.crease,s.shadow].join('/')+' '+(s.shimmer?'shimmer':'matte')+' '+s.shade+'%','Glitter '+s.glitter+' '+s.glitterAmount+'%','Liner '+s.liner+' '+s.shape+' '+s.width+'%','Lashes '+s.lashes+' '+s.lashStyle+' weight '+s.thickness+'% mascara '+s.lashAmount+'%','Brows '+s.brow+'%','Foundation '+(s.coverage?s.foundation+' '+s.coverage+'%':'off'),'Blush '+s.blush+' '+s.cheeks+'%','Bronzer '+s.bronze+'%','Contour '+s.sculpt+'%','Highlight '+s.light+'%'].join(' · '))
+ send('book',['Atelier · '+bookingService+' · '+s.name,'Intensity '+s.strength+'%','Lips '+s.lip+' '+s.finish+' '+s.lipAmount+'%','Lip gloss '+s.gloss+'%','Lip liner '+s.edgeColor+' '+s.edge+'%','Shadow '+(s.design&&!s.matchId?s.design+' ':'')+[s.inner,s.crease,s.shadow].join('/')+' '+(s.shimmer?'shimmer':'matte')+' '+s.shade+'%','Glitter '+s.glitter+' '+s.glitterAmount+'%','Liner '+s.liner+' '+s.shape+' '+s.width+'%','Lashes '+s.lashes+' '+s.lashStyle+' weight '+s.thickness+'% mascara '+s.lashAmount+'%','Brows '+s.brow+'%','Foundation '+(s.coverage?s.foundation+' '+s.coverage+'%':'off'),'Blush '+s.blush+' '+s.cheeks+'% ('+blushShapes[s.placement||'sweep'][0]+')','Bronzer '+s.bronze+'%','Contour '+s.sculpt+'%','Highlight '+s.light+'%'].join(' · '))
 }

@@ -168,7 +168,7 @@ export function prepareEye(image,lid,lower,brow,tilt,side,level,softness){
   return seed/4294967296
  }
  const flecks=[]
- for(let j=0;j<130;j++){
+ for(let j=0;j<210;j++){
   const t=.1+.78*(.72*random()+.28*random())
   const x=t*end
   const space=Math.min(gap,ceiling(x)-upper(x))
@@ -241,9 +241,13 @@ export function prepareEye(image,lid,lower,brow,tilt,side,level,softness){
   }
   if(s.glitterAmount){
    const density=s.glitterAmount/100,metal=pigment(s.glitter)
+   // Keep the subtle end unchanged. Above halfway, reveal extra fine
+   // flecks and brighten their cores without enlarging the particles.
+   const extra=smooth(.5,1,density)
+   const limit=density+extra*80/130
    for(const {i,glint,threshold} of flecks){
-    if(threshold>=density)break
-    const alpha=clamp(glint*power*(.62+.38*density)*smooth(0,.045,density-threshold))
+    if(threshold>=limit)break
+    const alpha=clamp(glint*power*(.62+.38*density+.78*extra)*smooth(0,.045,limit-threshold))
     const k=4*i,previous=pixels[k+3]/255
     const combined=previous+(1-previous)*alpha
     if(!combined)continue
