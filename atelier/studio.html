@@ -1,5 +1,5 @@
 <!doctype html><html lang="en" class="preparing"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Makeup try-on · CHAIMS Artistry</title><link rel="stylesheet" href="studio.css?v=atelier43">
+<title>Makeup try-on · CHAIMS Artistry</title><link rel="stylesheet" href="studio.css?v=atelier46">
 <style>.preparing body{visibility:hidden}.preparing{background:#260709}</style>
 <header>
 <img src="../assets/logo-transparent.png" alt="CHAIMS Artistry">
@@ -36,6 +36,14 @@
 <button id="shutter" class="cta primary" disabled>Take selfie</button>
 <button id="flipCamera" disabled aria-pressed="false" aria-label="Flip horizontally">Flip</button>
 </div>
+</dialog>
+<dialog id="photoSource" aria-labelledby="sourceTitle">
+<form method="dialog"><button class="dismiss" aria-label="Close upload"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>
+<h2 id="sourceTitle">Upload a <em>photo</em></h2>
+<p id="sourceHelp">Select an image in Files, or copy a photo in Photos and paste it here.</p>
+<button id="chooseFile" class="cta primary">Choose from Files</button>
+<button id="pastePhoto" class="cta second">Paste photo</button>
+<p id="pasteNotice" role="status" hidden></p>
 </dialog>
 <dialog id="privacyInfo" aria-labelledby="privacyTitle" aria-describedby="privacySummary">
 <form method="dialog">
@@ -85,14 +93,16 @@
 <section id="panel">
 <div class="services"><span id="currentLook" aria-live="polite"></span><button id="undo" aria-label="Undo">↶</button><button id="redo" aria-label="Redo">↷</button></div>
 <div id="tabs"></div><div id="tools"></div>
-<footer><details id="lookMenu">
-<summary class="outline">Browse a look <svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 7l5-5 5 5" stroke="currentColor" fill="none" stroke-width="1.5"/></svg></summary>
+<footer><div id="lookActions" class="outline">
+<button id="lookAction" aria-haspopup="dialog">Browse a look</button>
+<details id="lookMenu">
+<summary aria-label="Choose look action"><svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 7l5-5 5 5" stroke="currentColor" fill="none" stroke-width="1.5"/></svg></summary>
 <div><button id="browse" aria-haspopup="dialog">Browse a look</button><button id="inspo" aria-haspopup="dialog">Match a look</button></div>
-</details><button id="book" class="gold">Book Now</button></footer>
+</details></div><button id="book" class="gold">Book Now</button></footer>
 </section></main>
 <dialog id="sheet" aria-labelledby="heading"><h2 id="heading" tabindex="-1" autofocus></h2><button id="done" aria-label="Close panel">×</button><div class="filters" role="group" aria-label="Look categories"></div><div id="options"></div></dialog>
 <input hidden id="library" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif">
 <input hidden id="refs" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple>
 <dialog id="loading" aria-labelledby="loadingText"><div role="status"><span aria-hidden="true">✦</span><strong id="loadingText"></strong><i></i></div></dialog>
 <div id="status"  role="status" hidden></div>
-<script type="module" src="studio.js?v=atelier45"></script></html>
+<script type="module" src="studio.js?v=atelier46"></script></html>

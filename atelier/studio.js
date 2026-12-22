@@ -54,7 +54,29 @@ expand.onclick=()=>{
  if(document.fullscreenEnabled&&frame.requestFullscreen)frame.requestFullscreen().catch(()=>{})
 }
 document.addEventListener('fullscreenchange',()=>expanded(document.fullscreenElement===frame))
-const lookMenu=$('lookMenu')
+const lookMenu=$('lookMenu'),lookAction=$('lookAction')
+let selectedAction
+function selectAction(action){
+ selectedAction=action
+ lookAction.textContent=action.textContent
+ for(const option of lookMenu.querySelectorAll('button')){
+  option.setAttribute('aria-current',String(option===action))
+ }
+}
+selectAction($('browse'))
+function openSelectedAction(){
+ lookMenu.open=false
+ if(selectedAction===$('browse'))browse()
+ else inspiration()
+}
+lookAction.onclick=openSelectedAction
+for(const option of lookMenu.querySelectorAll('button')){
+ option.onclick=()=>{
+  selectAction(option)
+  lookAction.focus({preventScroll:true})
+  openSelectedAction()
+ }
+}
 document.addEventListener('pointerdown',e=>{
  if(!lookMenu.contains(e.target))lookMenu.open=false
 })
@@ -68,7 +90,7 @@ document.onkeydown=e=>{
   lookMenu.querySelector('summary').focus()
   return
  }
- if(e.key!=='Escape'||sheet.open||privacyInfo.open||$('selfie').open||busy)return
+ if(e.key!=='Escape'||sheet.open||photoSource.open||privacyInfo.open||$('selfie').open||busy)return
  if(document.body.classList.contains('expanded')){
   e.preventDefault()
   collapse()
@@ -77,7 +99,7 @@ document.onkeydown=e=>{
 window.onmessage=e=>{
  if(e.origin!==location.origin||e.source!==parent)return
  if(e.data.action==='enter')return reveal()
- if(e.data.action==='suspend'){lookMenu.open=false;return stopCamera()}
+ if(e.data.action==='suspend'){lookMenu.open=false;photoSource.close();return stopCamera()}
  if(e.data.error)return notice(e.data.error)
  if(!e.data.action&&['guest','bridal'].includes(e.data.service)){
   collapse()
@@ -154,11 +176,47 @@ async function load(file,framePhoto){
  if(opening&&source)browse()
 }
 const stopCamera=setupCamera(c=>load(null,c))
-$('upload').onclick=$('replace').onclick=()=>$('library').click()
-$('library').onchange=e=>{
- const [file]=e.target.files
- e.target.value=''
- if(file)load(file)
+const library=$('library'),photoSource=$('photoSource'),pasteNotice=$('pasteNotice')
+// WebKit offers the camera whenever an image type is requested. Ask
+// for Files on iOS, then validate the selected image locally in photo().
+const appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent)||
+ (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+if(appleMobile)library.accept='application/octet-stream'
+else if(/Android/.test(navigator.userAgent))library.removeAttribute('accept')
+$('upload').onclick=$('replace').onclick=()=>{
+ if(!appleMobile||!navigator.clipboard?.read)return library.click()
+ pasteNotice.hidden=true
+ photoSource.showModal()
+}
+$('chooseFile').onclick=()=>library.click()
+library.onchange=()=>{
+ const [file]=library.files
+ library.value=''
+ if(!file)return
+ photoSource.close()
+ load(file)
+}
+$('pastePhoto').onclick=async()=>{
+ const paste=$('pastePhoto')
+ paste.disabled=true
+ pasteNotice.hidden=true
+ try{
+  const items=await navigator.clipboard.read()
+  for(const item of items){
+   const type=item.types.find(t=>/^image\/(jpeg|png|webp|heic|heif)$/i.test(t))
+   if(!type)continue
+   const blob=await item.getType(type)
+   if(!photoSource.open)return
+   photoSource.close()
+   return load(blob)
+  }
+  pasteNotice.textContent='Copy a photo in Photos first, then tap Paste photo.'
+ }catch{
+  pasteNotice.textContent='Couldn’t paste. Allow Paste when prompted or choose an image from Files.'
+ }finally{
+  paste.disabled=false
+  if(photoSource.open)pasteNotice.hidden=false
+ }
 }
 $('sample').onclick=()=>load()
 function render(){
@@ -239,7 +297,6 @@ function applyPreset(s){
  change(withEdits(s))
  if(sheet.open)sheet.close()
 }
-$('browse').onclick=browse
 function browse(){
  modal('Find your look')
  const filters=sheet.querySelector('.filters')
@@ -536,6 +593,7 @@ async function discard(){
  past.length=future.length=references.length=0
  for(const c of [source,original,result])c.width=c.height=0
  for(const input of ['capture','library','refs'])$(input).value=''
+ selectAction($('browse'))
  source=face=replaceAt=null
  referenceId=0;advanced=false;tab='Looks';Object.assign(activeProduct,defaults);look=preset()
  collapse()
@@ -553,7 +611,6 @@ async function discard(){
  busy=false
  $('camera').focus({preventScroll:true})
 }
-$('inspo').onclick=()=>inspiration()
 $('privacy').onclick=()=>{
  modal('Your photos')
  el(options,'p',$('privacySummary').textContent)

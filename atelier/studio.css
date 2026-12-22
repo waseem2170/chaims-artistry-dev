@@ -244,8 +244,8 @@ footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
 }
 #intro .home{width:min(100%,560px);margin:auto;text-align:center;padding:var(--space) 0 16px;overflow:hidden}
 #intro h1{font:400 clamp(29px,9.7vw,46px)/1.04 Georgia,serif;letter-spacing:-.043em;margin:0 0 var(--space)}
-#intro svg,#privacyInfo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;flex:none}
-#intro button,#privacyInfo button{display:flex;align-items:center;justify-content:center;gap:10px;padding:0}
+#intro svg,:is(#privacyInfo,#photoSource) svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#intro button,:is(#privacyInfo,#photoSource) button{display:flex;align-items:center;justify-content:center;gap:10px;padding:0}
 .deck{position:relative;height:calc(var(--card)*1.32);touch-action:pan-y pinch-zoom;isolation:isolate;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .faceCard{position:absolute;left:50%;top:0;width:var(--card);aspect-ratio:190/249;margin-left:calc(var(--card)*-.5);overflow:hidden;border:1px solid #ffe4c488;border-radius:13px;background:#220306;box-shadow:0 8px 20px #17020466;backface-visibility:hidden;-webkit-tap-highlight-color:transparent}
 .faceCard img{position:absolute;top:-3%;width:119%;left:-15%;pointer-events:none}
@@ -291,17 +291,17 @@ footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
  .actions button,.selector button{transition:transform .18s ease}
  .actions button:active,.selector button:active{transform:scale(.97)}
 }
-#privacyInfo{background:linear-gradient(150deg,#421017,#28060b 64%);border:1px solid #deb17a69;border-radius:24px;color:#ffefdf;padding:28px 24px 23px;max-width:100%;width:min(365px,calc(100vw - 32px));max-height:calc(100dvh - 40px);margin:auto;text-align:left;overscroll-behavior:contain;box-shadow:0 18px 48px #17000466}
-#privacyInfo::backdrop{background:#160105aa;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
-#privacyInfo .dismiss{position:absolute;right:9px;top:10px;display:grid;place-items:center;width:44px;height:44px;color:var(--gold)}
-#privacyInfo .seal{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid #deb17a75;color:var(--gold);margin-bottom:16px}
-#privacyInfo h2{margin:0 0 15px;font:400 31px/1.1 Georgia,serif;letter-spacing:-.03em}
-#privacyInfo p{font-size:14px;line-height:1.55;margin:12px 0 0;color:#efd9cf;text-wrap:pretty}
-#privacyInfo strong{font-weight:500;color:#ffdbac}
-#privacyInfo .primary{margin-top:22px;height:46px}
+:is(#privacyInfo,#photoSource){background:linear-gradient(150deg,#421017,#28060b 64%);border:1px solid #deb17a69;border-radius:24px;color:#ffefdf;padding:28px 24px 23px;max-width:100%;width:min(365px,calc(100vw - 32px));max-height:calc(100dvh - 40px);margin:auto;text-align:left;overscroll-behavior:contain;box-shadow:0 18px 48px #17000466}
+:is(#privacyInfo,#photoSource)::backdrop{background:#160105aa;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+:is(#privacyInfo,#photoSource) .dismiss{position:absolute;right:9px;top:10px;display:grid;place-items:center;width:44px;height:44px;color:var(--gold)}
+:is(#privacyInfo,#photoSource) .seal{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid #deb17a75;color:var(--gold);margin-bottom:16px}
+:is(#privacyInfo,#photoSource) h2{margin:0 0 15px;font:400 31px/1.1 Georgia,serif;letter-spacing:-.03em}
+:is(#privacyInfo,#photoSource) p{font-size:14px;line-height:1.55;margin:12px 0 0;color:#efd9cf;text-wrap:pretty}
+:is(#privacyInfo,#photoSource) strong{font-weight:500;color:#ffdbac}
+:is(#privacyInfo,#photoSource) .primary{margin-top:22px;height:46px}
 @media(prefers-reduced-motion:no-preference){
- #privacyInfo[open]{animation:revealInfo .32s cubic-bezier(.22,.75,.22,1)}
- #privacyInfo[open]::backdrop{animation:dim .24s ease}
+ :is(#privacyInfo,#photoSource)[open]{animation:revealInfo .32s cubic-bezier(.22,.75,.22,1)}
+ :is(#privacyInfo,#photoSource)[open]::backdrop{animation:dim .24s ease}
  @keyframes revealInfo{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
  @keyframes dim{from{opacity:0}to{opacity:1}}
 }
@@ -352,11 +352,18 @@ footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
 
 #selfie:has(#still:not([hidden])) #cancelCamera{position:absolute;z-index:1;top:calc(10px + env(safe-area-inset-top));left:12px;border:1px solid var(--rule);border-radius:24px;padding:0 16px;background:#23080ad9;color:var(--gold)}
 
-#lookMenu{width:47%;position:relative;z-index:5}
-#lookMenu summary{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;cursor:pointer;font-size:clamp(10px,2.85vw,13px)}
+#lookActions{width:48%;min-width:145px;position:relative;z-index:5;display:flex;align-items:center;padding:0;letter-spacing:.04em}
+#lookAction{flex:1;min-width:0;font:inherit;font-size:clamp(10px,2.85vw,13px);letter-spacing:inherit;text-transform:uppercase;padding:0 2px 0 7px;border-radius:26px 0 0 26px}
+#lookMenu summary{display:flex;align-items:center;justify-content:center;min-height:44px;width:44px;cursor:pointer;border-radius:0 26px 26px 0}
+#lookMenu summary:before{content:'';position:absolute;right:43px;width:1px;height:20px;background:#deb88c70}
+#lookMenu summary:focus-visible,#lookAction:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+#lookMenu svg{transition:transform .18s ease}
 #lookMenu summary::-webkit-details-marker{display:none}
 #lookMenu[open] svg{transform:rotate(180deg)}
 #lookMenu>div{position:absolute;bottom:calc(100% + 8px);left:0;min-width:max(100%,165px);background:#390e14;box-shadow:0 6px 26px #16020699;border-radius:16px;border:1px solid #deb88c70;overflow:hidden}
-#lookMenu button{display:block;width:100%;padding:0 18px;font-size:14px;text-align:left;min-height:48px}
+#lookMenu button{display:block;letter-spacing:normal;color:#fff2df;width:100%;padding:0 18px;font-size:14px;text-align:left;min-height:48px}
 #lookMenu button+button{border-top:1px solid var(--rule)}
 #lookMenu button:hover,#lookMenu button:focus-visible{background:#56212a}
+#lookMenu button[aria-current=true]{color:var(--gold);background:#efd0a910}
+#lookMenu button[aria-current=true]:after{content:'✓';float:right}
+@media(max-width:340px){#lookActions{letter-spacing:0;min-width:140px}}
