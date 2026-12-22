@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Makeup try-on · CHAIMS Artistry</title><link rel="stylesheet" href="studio.css?v=atelier37">
+<title>Makeup try-on · CHAIMS Artistry</title><link rel="stylesheet" href="studio.css?v=atelier40">
 <header>
 <img src="../assets/logo-transparent.png" alt="CHAIMS Artistry">
 <button id="close" aria-label="Minimize try-on" title="Minimize try-on">
@@ -22,6 +22,19 @@
 
 </section>
 </main>
+<dialog id="selfie" aria-label="Take a selfie">
+<input hidden id="capture" type="file" accept="image/*" capture="user">
+<div class="viewfinder">
+<video id="live" autoplay muted playsinline hidden></video>
+<canvas id="still" hidden></canvas>
+<p id="cameraStatus" role="status"></p>
+</div>
+<div class="cameraActions">
+<button id="cancelCamera">Cancel</button>
+<button id="shutter" class="cta primary" disabled>Take selfie</button>
+<button id="flipCamera" disabled aria-pressed="false" aria-label="Flip horizontally">Flip</button>
+</div>
+</dialog>
 <dialog id="privacyInfo" aria-labelledby="privacyTitle" aria-describedby="privacySummary">
 <form method="dialog">
 <button class="dismiss" aria-label="Close photo privacy"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -74,8 +87,7 @@
 </section></main>
 <dialog id="sheet" aria-labelledby="heading"><h2 id="heading" tabindex="-1" autofocus></h2><button id="done" aria-label="Close panel">×</button><div class="filters" role="group" aria-label="Look categories"></div><div id="options"></div></dialog>
 <input hidden id="library" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif">
-<input hidden id="capture" type="file" accept="image/*" capture="user">
 <input hidden id="refs" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple>
 <dialog id="loading" aria-labelledby="loadingText"><div role="status"><span aria-hidden="true">✦</span><strong id="loadingText"></strong><i></i></div></dialog>
 <div id="status"  role="status" hidden></div>
-<script type="module" src="studio.js?v=atelier39"></script></html>
+<script type="module" src="studio.js?v=atelier40"></script></html>

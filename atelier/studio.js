@@ -1,3 +1,4 @@
+import {setupCamera} from './camera.js?v=atelier40'
 import {showcase} from './showcase.js?v=atelier39'
 import {match} from './inspiration.js?v=atelier38'
 import {canvas,photo,detect} from './photo.js?v=atelier38'
@@ -40,7 +41,7 @@ expand.onclick=()=>{
 }
 document.addEventListener('fullscreenchange',()=>expanded(document.fullscreenElement===frame))
 document.onkeydown=e=>{
- if(e.key!=='Escape'||sheet.open||privacyInfo.open||busy)return
+ if(e.key!=='Escape'||sheet.open||privacyInfo.open||$('selfie').open||busy)return
  if(document.body.classList.contains('expanded')){
   e.preventDefault()
   collapse()
@@ -48,6 +49,7 @@ document.onkeydown=e=>{
 }
 window.onmessage=e=>{
  if(e.origin!==location.origin||e.source!==parent)return
+ if(e.data.action==='suspend')return stopCamera()
  if(e.data.error)return notice(e.data.error)
  if(!e.data.action&&['guest','bridal'].includes(e.data.service)){
   collapse()
@@ -97,13 +99,13 @@ function modal(title){
 }
 $('done').onclick=()=>sheet.close()
 sheet.onclose=()=>{advanced=false;clearTiles(options);if(source&&!busy)controls()}
-async function load(file){
+async function load(file,framePhoto){
  if(busy)return
  const opening=!source
  await startLoading('Preparing your portrait…')
  $('edit').inert=true
  try{
-  const c=await photo(file,bookingService),f=await detect(c)
+  const c=framePhoto??await photo(file,bookingService),f=await detect(c)
   // Always start a new portrait with its own match, keeping other edits.
   if(opening)look=featured.selected()
   else look={...look,foundation:'Match'}
@@ -116,9 +118,12 @@ async function load(file){
  finally{stopLoading();$('edit').inert=false}
  if(opening&&source)browse()
 }
-for(const [id,input] of [['camera','capture'],['upload','library'],['replace','library']]){
- $(id).onclick=()=>$(input).click()
- $(input).onchange=e=>{if(e.target.files.length)load(e.target.files[0]);e.target.value=''}
+const stopCamera=setupCamera(c=>load(null,c))
+$('upload').onclick=$('replace').onclick=()=>$('library').click()
+$('library').onchange=e=>{
+ const [file]=e.target.files
+ e.target.value=''
+ if(file)load(file)
 }
 $('sample').onclick=()=>load()
 function render(){

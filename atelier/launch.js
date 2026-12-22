@@ -6,6 +6,7 @@ let frame,scrollTop,booking,previousNote
 function withoutPrevious(value){return value.split("\n").filter(line=>line!==previousNote).join("\n").trim()}
 function close(){
  if(!dialog.open)return
+ frame?.contentWindow?.postMessage({action:'suspend'},location.origin)
  dialog.close()
  window.scrollTo({top:scrollTop,behavior:'instant'})
  if(booking){
@@ -27,8 +28,9 @@ document.querySelectorAll('[data-atelier]').forEach(button=>button.onclick=()=>{
  if(!frame){
   frame=document.createElement('iframe')
   frame.allowFullscreen=true
+  frame.allow="camera 'self'"
   frame.title='Makeup try-on'
-  frame.src=new URL('studio.html?v=atelier39&service='+button.dataset.atelier,import.meta.url)
+  frame.src=new URL('studio.html?v=atelier40&service='+button.dataset.atelier,import.meta.url)
   dialog.append(frame)
  }else frame.contentWindow.postMessage({service:button.dataset.atelier},location.origin)
  history.pushState({atelier:true},'',location.href)

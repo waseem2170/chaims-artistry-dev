@@ -329,3 +329,12 @@ footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
  .faceProducts button{padding-inline:3px}
 }
 .foundationShades{gap:clamp(0px,calc((100% - 352px)/7),8px)}
+
+#selfie{width:min(100%,660px);max-width:100%;height:100dvh;max-height:100dvh;margin:auto;padding:0;border:0;border-radius:0}
+#selfie[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
+#selfie::backdrop{background:#160507}
+.viewfinder{position:relative;background:#160507;display:grid;place-items:center}
+.viewfinder video,.viewfinder canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:none}
+.viewfinder.flipped>*:is(video,canvas){transform:scaleX(-1)}
+#cameraStatus{padding:24px;text-align:center;max-width:320px}
+.cameraActions{display:grid;align-items:center;grid-template-columns:1fr minmax(128px,42%) 1fr;padding:16px 4px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--rule)}
