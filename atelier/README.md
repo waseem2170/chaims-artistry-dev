@@ -5,7 +5,7 @@ From the repository root run `python3 -m http.server 8795 --bind 127.0.0.1` and 
 ## Changed files
 
 - index.html
-- assets/comparison.js (shared before-and-after demo)
+- atelier/showcase.js and atelier/featured/*.webp (six featured looks and their original sample portrait)
 - atelier/launch.js
 - atelier/looks.js
 - atelier/photo.js

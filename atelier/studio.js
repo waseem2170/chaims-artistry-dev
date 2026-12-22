@@ -1,3 +1,4 @@
+import {showcase} from './showcase.js?v=atelier36'
 import {match} from './inspiration.js?v=atelier35'
 import {canvas,photo,detect} from './photo.js?v=atelier35'
 import {paint} from './paint.js?v=atelier34'
@@ -5,8 +6,14 @@ import {looks,preset,groups,blushShades} from './looks.js?v=atelier34'
 import {resetZoom,output,clearDownloads} from './preview.js?v=atelier31'
 const $=id=>document.getElementById(id)
 $('lookCount').textContent=looks.length
-const disclaimer='Colours and finishes may look different in person.'
-document.querySelector('.disclaimer').textContent=disclaimer
+const featured=showcase()
+const privacyInfo=$('privacyInfo')
+document.querySelector('.note').onclick=()=>privacyInfo.showModal()
+privacyInfo.onclick=e=>{
+ if(e.target!==privacyInfo)return
+ const b=privacyInfo.getBoundingClientRect()
+ if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)privacyInfo.close()
+}
 const original=$('original'),result=$('result'),tools=$('tools'),sheet=$('sheet'),options=$('options')
 let bookingService=new URLSearchParams(location.search).get('service')==='bridal'?'bridal':'guest'
 let look=preset()
@@ -33,7 +40,7 @@ expand.onclick=()=>{
 }
 document.addEventListener('fullscreenchange',()=>expanded(document.fullscreenElement===frame))
 document.onkeydown=e=>{
- if(e.key!=='Escape'||sheet.open||busy)return
+ if(e.key!=='Escape'||sheet.open||privacyInfo.open||busy)return
  if(document.body.classList.contains('expanded')){
   e.preventDefault()
   collapse()
@@ -97,6 +104,7 @@ async function load(file){
  $('edit').inert=true
  try{
   const c=await photo(file,bookingService),f=await detect(c)
+  if(opening)look=featured.selected()
   source=c;face=f;thumbs.clear()
   for(const target of [original,result]){target.width=c.width;target.height=c.height}
   original.getContext('2d').drawImage(source,0,0)
@@ -386,6 +394,7 @@ async function discard(){
  $('close').disabled=false
  $('intro').hidden=false
  $('intro').scrollTop=0
+ featured.enter()
  if(motion){
   motion.cancel()
   $('intro').animate([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'})
@@ -397,9 +406,9 @@ async function discard(){
 $('inspo').onclick=()=>inspiration()
 $('privacy').onclick=()=>{
  modal('Your photos')
- el(options,'p',$('photoNotice').textContent)
+ el(options,'p',$('privacySummary').textContent)
  el(options,'p','Minimizing keeps your photos and edits ready for you. Clear them here or reload the page to remove them. Sharing or attaching a photo to a booking is always your choice.')
- el(options,'p',disclaimer,'fine')
+ el(options,'p',document.querySelector('.disclaimer').textContent,'fine')
  const policy=el(options,'a','Read our privacy policy')
  policy.href='../privacy.html'
  policy.target='_blank'
