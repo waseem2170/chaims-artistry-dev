@@ -263,25 +263,118 @@ export function prepareEye(image,lid,lower,brow,tilt,side,level,softness){
  }
  return {
   shadeEye,
+  conceal:prepareConcealer(area,bottom,end,level),
   drawLashes:prepareLashes(area,span,end,upper,bottom,ceiling,side,tilt,lid[0],softness),
   shadeBrow:prepareBrow(image,brow,side,tilt,level)
  }
 }
 
-function prepareBrow(image,brow,side,tilt,level){
- const span=Math.max(1,Math.hypot(brow[4][0]-brow[0][0],brow[4][1]-brow[0][1]))
- const area=patch(image,brow[0],tilt,-side,span,[-.04,1.04,-.45,.42])
- const {local,light,pixels}=area
- const high=curve(brow.slice(0,5).map(local)),low=curve(brow.slice(5).reverse().map(local))
- const end=local(brow[4])[0]
+// Borrow colour from the upper cheek on this side of the face. Keep
+// the tear duct, waterline and lash roots clear even at full strength.
+function prepareConcealer(area,bottom,end,level){
+ const {pixels,src,light,detail}=area
+ const samples=[[],[],[]]
  area.each((i,x,y)=>{
-  const edge=Math.min(high(x)-y,y-low(x))
-  const hair=smooth(1.05,.41,light[i]/level)
-  const weight=smooth(-.035,.053,edge)*smooth(0,.15,x)*smooth(end,end-.22,x)
-  pixels.set([54,35,30,Math.round(255*hair*weight)],i*4)
+  const depth=bottom(x)-y
+  if(x<.19*end||x>.8*end||depth<.34||depth>.53||light[i]<level*.55||light[i]>level*1.35)return
+  for(let j=0;j<3;j++)samples[j].push(src[i*4+j])
+ })
+ const rgb=samples.map(channel=>channel.sort((a,b)=>a-b)[channel.length>>1])
+ if(!rgb.every(Number.isFinite))return ()=>{}
+ const cheek=luma(...rgb),corrected=new Uint8ClampedArray(pixels.length)
+ area.each((i,x,y)=>{
+  const depth=bottom(x)-y,t=x/end
+  const fade=smooth(.018,.138,depth)*smooth(.50,.19,depth)*
+   smooth(-.16,.22,t)*smooth(1.07,.79,t)
+  const L=light[i],skin=smooth(.22,.62,L/cheek)
+  if(!fade||!skin)return
+  const dark=clamp((cheek-L)/(.45*cheek))
+  const lift=Math.max(0,Math.min(.30*cheek,(cheek-L)*.62+.029*cheek))
+  for(let j=0;j<3;j++){
+   const warmth=[.045,.002,-.04][j]*dark*cheek
+   corrected[i*4+j]=L+lift+.24*detail[i]+.75*(rgb[j]-cheek)+.25*(src[i*4+j]-L)+warmth
+  }
+  corrected[i*4+3]=255*fade*skin*(.52+.48*dark)
  })
  return (target,s,power)=>{
-  if(s.brow)area.draw(target,'multiply',s.brow*.0038*power)
+  if(!s.concealer)return
+  pixels.set(corrected)
+  area.draw(target,'source-over',clamp(power*s.concealer*.011))
+ }
+}
+
+function prepareBrow(image,brow,side,tilt,level){
+ const span=Math.max(1,Math.hypot(brow[4][0]-brow[0][0],brow[4][1]-brow[0][1]))
+ const area=patch(image,brow[0],tilt,-side,span,[-.12,1.08,-.45,.52])
+ const {local,light,pixels,position,w,h}=area
+ const high=curve(brow.slice(0,5).map(local)),low=curve(brow.slice(5).reverse().map(local))
+ const end=Math.max(.12,local(brow[4])[0])
+ // Fit the pencil to visible brow hairs. Mesh brow points often sit
+ // slightly above the real brow, especially on the inner half.
+ const rows=[],steps=22
+ for(let k=0;k<=steps;k++){
+  const x=k/steps*end,mid=(high(x)+low(x))/2
+  let sum=0,moment=0
+  for(let j=-16;j<=16;j++){
+   const y=mid+j*.01,[u,v]=position(x,y).map(Math.floor)
+   if(u<0||u>=w||v<0||v>=h)continue
+   const mass=smooth(.91,.34,light[v*w+u]/level)*bell(j,11)
+   sum+=mass;moment+=y*mass
+  }
+  rows.push([x,(moment+mid*3)/(sum+3)])
+ }
+ const axis=curve(rows.map(([x,y],i)=>[x,(rows[Math.max(0,i-1)][1]+2*y+rows[Math.min(steps,i+1)][1])/4]))
+ const radius=x=>Math.min(.118,Math.max(.056,(high(x)-low(x))*.56))*(.36+.64*smooth(0,.35,x/end))
+ const pencil=new Uint8ClampedArray(pixels.length),fibres=new Float32Array(w*h)
+ area.each((i,x,y)=>{
+  const t=x/end,dist=(y-axis(x))/radius(x)
+  const hair=smooth(1.06,.39,light[i]/level)
+  const taper=smooth(-.035,.13,t)*smooth(1.025,.79,t)
+  const fill=bell(dist,.91)*(.33+.52*hair)+.26*bell(dist+.71,.32)
+  pencil[i*4+3]=255*taper*fill
+ })
+ // Stable, tapered strokes. The inner hairs brush upward, the arch
+ // sweeps outward and the shorter tail follows the natural curve.
+ let seed=762+side
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ for(let n=0;n<83;n++){
+  const t=.045+.935*(n+random())/83,x=end*t
+  const reach=(.026+.122*smooth(.98,.28,t))*(.66+.6*random())
+  const rise=(.46+.64*random())*(.42+.70*smooth(.06,.68,t))
+  const root=axis(x)-radius(x)*(.49+.47*random())
+  const tip=Math.max(-.025,x-reach)
+  const height=axis(tip)+radius(x)*rise+.032*smooth(.38,.86,t)
+  const opacity=(.42+.56*random())*smooth(.02,.2,t)*smooth(1,.86,t)
+  const length=Math.ceil(span*Math.hypot(x-tip,height-root)*1.6)+1
+  for(let k=0;k<length;k++){
+   const a=k/length
+   const [u,v]=position(x+(tip-x)*a*a,root+(height-root)*a)
+   const width=Math.max(.46,span*.0046)*(1-.5*a)
+   const r=Math.ceil(width*1.65)
+   for(let j=Math.max(0,Math.floor(v)-r);j<Math.min(h,Math.ceil(v)+r);j++){
+    for(let i=Math.max(0,Math.floor(u)-r);i<Math.min(w,Math.ceil(u)+r);i++){
+     const ink=opacity*(1-a**3)*Math.exp(-((i+.5-u)**2+(j+.5-v)**2)/(width*width))
+     fibres[j*w+i]=Math.max(fibres[j*w+i],ink)
+    }
+   }
+  }
+ }
+ return (target,s,power)=>{
+  if(!s.brow&&!s.gel)return
+  pixels.fill(0)
+  const fill=(s.brow||0)*.007,gel=(s.gel||0)*.01
+  for(let i=0;i<light.length;i++){
+   const k=i*4,ink=gel*fibres[i]
+   // A narrow reflection on the lit edge gives gelled hairs definition.
+   const glint=gel*Math.max(0,(fibres[i+w]||0)-fibres[i])*.46
+   const depth=fill*pencil[k+3]/255+ink
+   const total=depth+glint
+   pixels[k+3]=255*clamp(total*power)
+   if(!total)continue
+   const colour=(Math.min(38,level*.215)*depth+level*.91*glint)/total
+   pixels[k]=colour*1.12;pixels[k+1]=colour*.89;pixels[k+2]=colour*.80
+  }
+  area.draw(target)
  }
 }
 
@@ -312,6 +405,17 @@ function softenInk(ctx,sigma){
  ctx.putImageData(ink,0,0)
 }
 
+// Size is shared by both lids. The separate lower slider trims
+// just the lower fringe, including turning it completely off.
+export function lashProfile({lashes,lashAmount,thickness,lowerLashes}){
+ const upper={Natural:.16,Medium:.25,Dramatic:.338,XL:.389}[lashes]
+ const mascara=lashAmount/100,weight=thickness/100,amount=lowerLashes/100
+ return {upper,mascara,weight,
+  lower:(.043+.30*upper)*(.65+.44*amount)*(.81+.19*mascara),
+  width:(.005+.009*amount)*(.68+.46*weight),
+  opacity:amount*mascara}
+}
+
 // Supersample the lashes, then adapt their edge softness to the photo.
 function prepareLashes(area,span,end,upper,bottom,ceiling,side,tilt,origin,softness){
  const {w,h,left,top}=area
@@ -319,7 +423,7 @@ function prepareLashes(area,span,end,upper,bottom,ceiling,side,tilt,origin,softn
  const fitted=canvas(Math.ceil(w*scale),Math.ceil(h*scale))
  const fit=fitted.getContext('2d',{willReadFrequently:true})
  const ink=canvas(fitted.width*quality,fitted.height*quality),pen=ink.getContext('2d',{willReadFrequently:true})
- const sigma=.34+span*scale*(.001+.015*softness)
+ const sigma=.34+span*scale*(.001+.009*softness)
  fit.imageSmoothingQuality='high'
  pen.scale(ink.width/w,ink.height/h)
  pen.translate(origin[0]-left,origin[1]-top)
@@ -366,10 +470,11 @@ function prepareLashes(area,span,end,upper,bottom,ceiling,side,tilt,origin,softn
     }
     pen.fill()
    }
+   const profile=lashProfile(s)
    if(s.thickness&&s.lashAmount){
     const flared=s.lashStyle==='flared',open=s.lashStyle==='open'
-    const length={Natural:.16,Medium:.25,Dramatic:.35,XL:.425}[s.lashes]
-    const weight=s.thickness/100,clusters=11+Math.round(weight*6)
+    const length=profile.upper
+    const weight=profile.weight,clusters=11+Math.round(weight*6)
     let seed=812+side
     const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
     pen.fillStyle='#000'
@@ -377,8 +482,8 @@ function prepareLashes(area,span,end,upper,bottom,ceiling,side,tilt,origin,softn
      const centre=(n+.42+rand()*.22)/clusters
      // A longer centre fibre and shorter crossing fibres form a tapered
      // fan. Cap the rise at the actual brow rather than painting over it.
-     const profile=open?.78+.4*Math.sin(centre*Math.PI):flared?1.32-.65*centre:n%3===1?1.15:.93
-     const tuft=length*(.84+rand()*.28)*profile
+     const fanShape=open?.78+.4*Math.sin(centre*Math.PI):flared?1.32-.65*centre:n%3===1?1.15:.93
+     const tuft=length*(.84+rand()*.28)*fanShape
      const strands=3+Math.round(weight*5)
      for(let j=0;j<strands;j++){
       const fan=j/(strands-1)-.5
@@ -388,9 +493,9 @@ function prepareLashes(area,span,end,upper,bottom,ceiling,side,tilt,origin,softn
       const curl=(flared?1.07:open?.57:.83)*(1-u)-.33*u+fan*.53+(rand()-.5)*.24
       const reach=Math.min(size*curl,x+.39)
       const clearance=Math.max(.07,ceiling(x-reach)-y)
-      const rise=Math.min(size*(1-.39*Math.abs(curl)),clearance*(.67+.26*rand()))
+      const rise=Math.min(size*(1-.39*Math.abs(curl)),clearance*(.64+.25*rand()))
       const thick=(.005+weight*.014)*(.76+rand()*.48)
-      pen.globalAlpha=s.lashAmount*.01*(.34+.65*weight)*(.71+.28*rand())*smooth(.96,.61,u)
+      pen.globalAlpha=profile.mascara*(.46+.54*weight)*(.71+.28*rand())*smooth(.96,.61,u)
       pen.beginPath()
       pen.moveTo(x-thick/2,y)
       pen.bezierCurveTo(x-.49*reach-thick/2,y+.15*rise,x-.98*reach-thick*.24,y+.59*rise,x-reach,y+rise)
@@ -401,8 +506,7 @@ function prepareLashes(area,span,end,upper,bottom,ceiling,side,tilt,origin,softn
    }
    // Short, separated, tapered lower lashes follow the lower lid.
    // Their roots sit just outside the eye and thin towards the tear duct.
-   if(s.lowerLashes){
-    const amount=s.lowerLashes/100
+   if(profile.opacity){
     const count=bold?17:14
     let seed=501+side
     const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -411,10 +515,10 @@ function prepareLashes(area,span,end,upper,bottom,ceiling,side,tilt,origin,softn
      const t=.055+.83*(n+rand()*.65)/count
      const x=t*end,y=bottom(x)-.008
      const taper=smooth(.94,.53,t)
-     const length=(.067+.08*amount)*(.56+rand()*.64)*(.42+.58*taper)
+     const length=profile.lower*(.56+rand()*.64)*(.42+.58*taper)
      const dx=length*((t-.47)*1.65+(rand()-.5)*.52)
-     const width=(.006+.010*amount)*(.76+rand()*.49)
-     pen.globalAlpha=amount*(.68+.3*rand())*taper
+     const width=profile.width*(.76+rand()*.49)
+     pen.globalAlpha=profile.opacity*(.68+.3*rand())*taper
      pen.beginPath()
      pen.moveTo(x-width/2,y)
      pen.quadraticCurveTo(x+dx*.33-width*.36,y-length*.66,x+dx,y-length)
@@ -428,7 +532,7 @@ function prepareLashes(area,span,end,upper,bottom,ceiling,side,tilt,origin,softn
   }
   target.save()
   target.globalCompositeOperation='source-over'
-  target.globalAlpha=clamp(power*(.93-.23*softness))
+  target.globalAlpha=clamp(power*(.97-.13*softness))
   target.imageSmoothingQuality='high'
   target.drawImage(fitted,left,top,w,h)
   target.restore()
@@ -494,14 +598,14 @@ export function prepareLips(image,lips,mouth,level,softness){
    const edge=border[i]
    const opacity=mask[i]*(s.blur?smooth(-.01,.087,edge):1)
    const amount=saturation*(.88+.12*smooth(.0,.06,edge))
-   const pencil=s.edge*.007*bell(edge-.009,.037)
+   const pencil=s.edge*.0094*bell(edge-.014,.045)
    const pigmentLight=L*(brightness+v*.39)+detail[i]*(matte?.08:.18)
    const colourScale=Math.min(1,.32+L/178)*(1+boost*.23)
-   const sheen=reflect*gloss[i]+(matte?0:amount*.17*Math.max(0,v))
+   const sheen=reflect*gloss[i]*.71+(matte?0:amount*.17*Math.max(0,v))
    for(let j=0;j<3;j++){
     const tinted=pigmentLight+(lip[j]-lip[3])*colourScale
     const base=src[k+j]*(1-amount)+tinted*amount
-    const lined=base*(1-pencil)+pencil*(L*.58+(liner[j]-liner[3])*colourScale)
+    const lined=base*(1-pencil)+pencil*(L*.61+detail[i]*.32+(liner[j]-liner[3])*colourScale)
     pixels[k+j]=lined+((255-j*7)-lined)*sheen
    }
    pixels[k+3]=255*Math.min(power,1)*opacity

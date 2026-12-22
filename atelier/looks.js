@@ -1,6 +1,7 @@
 // name, lips, blush, shadow, finish, lashes, base strength, coverage, cheeks, bronze,
 // sculpt, light, shadow depth, liner width, wing, shimmer, brow, cheek lift
 export const looks=[
+ ['Plum Veil','#a95360','#cd746f','#44283f','Glossy','Dramatic',97,76,45,68,52,41,89,59,false,true,65,3],
  ['Peach Amethyst','#ad5968','#db7c76','#552959','Glossy','XL',94,48,53,20,34,52,91,53,true,true,46,3],
  ['Lagoon Gold','#a85a48','#da8469','#124445','Satin','XL',96,45,46,44,37,48,98,63,true,true,54,4],
  ['Rose Cobalt','#974458','#d67288','#203669','Glossy','Dramatic',95,50,53,14,32,55,94,58,true,true,51,2],
@@ -64,6 +65,7 @@ export const looks=[
 export const keys='name lip blush shadow finish lashes baseStrength coverage cheeks bronze sculpt light shade width wing shimmer brow lift'.split(' ')
 // Vary application technique separately from colour and strength.
 const accents={
+ 'Plum Veil':{design:'spotlight',edgeColor:'#692f37',edge:62,gloss:39,lipAmount:70,lashStyle:'flared',thickness:75,lowerLashes:68,gel:82,concealer:86,powder:67,glitter:'#ecd5e3',glitterAmount:18},
  'Peach Amethyst':{design:'wing',lashStyle:'flared',shape:'Cat eye',edgeColor:'#693549',gloss:64},
  'Lagoon Gold':{design:'halo',lashStyle:'open',edgeColor:'#6e392d',glitter:'#ffe099',glitterAmount:26},
  'Rose Cobalt':{design:'ombré',lashStyle:'flared',shape:'Siren',placement:'apple',edgeColor:'#633345'},
@@ -124,6 +126,7 @@ const accents={
 }
 // Inner lid and crease colours paired with the outer shadow in each row.
 const palettes={
+ 'Plum Veil':['#efd5dc','#95647c'],
  'Peach Amethyst':['#ffcf98','#c87981'],'Lagoon Gold':['#ffdb85','#388a84'],
  'Rose Cobalt':['#ffc6b8','#b7759c'],'Fig & Copper':['#f4b474','#ad5650'],
  'Pearl Sage':['#f4ebce','#96a177'],'Mango Orchid':['#ffd271','#ed8051'],
@@ -157,7 +160,7 @@ const palettes={
 }
 // Lead with contrasting designs. Interleave older favourites across intensities.
 const mixes=['Peach Amethyst','Lagoon Gold','Rose Cobalt','Fig & Copper','Pearl Sage','Mango Orchid','Iced Denim','Copper Moss']
-const recent=['Rose Satin',...mixes,'Bronze Halo','Plum Flick','Jade Silk','Ruby Velvet','Lilac Ice','Mocha Smoke','Sunset Melt','Olive Gold','Blue Hour','Timeless Bride','Golden Bride','Modern Bride','Moroccan Bride']
+const recent=['Rose Satin','Plum Veil',...mixes,'Bronze Halo','Plum Flick','Jade Silk','Ruby Velvet','Lilac Ice','Mocha Smoke','Sunset Melt','Olive Gold','Blue Hour','Timeless Bride','Golden Bride','Modern Bride','Moroccan Bride']
 const featured=[...recent,'Natural Glow','Black Cherry','Ocean Glass','Apricot Sun','Arabian Glam','Cloud Rose','Emerald Night','Soft Glam','Berry Stain','Gilded Onyx','Pink Muse','Denim Flick','Honey Glaze','Silver Smoke']
 const rank=new Map(featured.map((name,i)=>[name,i]))
 looks.sort(([a],[b])=>(rank.get(a)??rank.size)-(rank.get(b)??rank.size))
@@ -177,7 +180,10 @@ export function preset(index=0){
  const lashes=accents[name]?.lashes||row[5]
  return {index,lashStyle:row[14]?'flared':'wispy',depth:bold?'full':'soft',...Object.fromEntries(keys.map((k,i)=>[k,row[i]])),inner,crease,
   strength:50,foundation:'Match',
-  finish:row[4]==='Matte'?'Matte':'Satin',gloss:row[4]==='Glossy'?72:0,lipAmount:bold?70:61,edge:bold?42:25,edgeColor:'#693c36',liner:'#000000',
+  coverage:Math.round(30+.7*row[7]),bronze:Math.round(15+.85*row[9]),
+  concealer:Math.round(32+.56*row[7]),powder:Math.round((row[4]==='Matte'?38:17)+.46*row[7]),
+  gel:Math.round(24+.69*row[16]),
+  finish:row[4]==='Matte'?'Matte':'Satin',gloss:row[4]==='Glossy'?72:0,lipAmount:bold?70:61,edge:bold?52:37,edgeColor:'#693c36',liner:'#000000',
   lashAmount:bold?97:88,lowerLashes:bold?78:55,thickness:{Natural:32,Medium:51,Dramatic:74,XL:88}[lashes],
   shape:row[14]?'Cat eye':'Classic',glitter:'#ffedc8',glitterAmount:accents[name]?.glitter?58:0,...accents[name]}
 }

@@ -1,9 +1,9 @@
 import {setupCamera} from './camera.js?v=atelier42'
-import {showcase} from './showcase.js?v=atelier43'
+import {showcase} from './showcase.js?v=atelier45'
 import {match} from './inspiration.js?v=atelier38'
 import {canvas,photo,detect} from './photo.js?v=atelier38'
-import {paint} from './paint.js?v=atelier43'
-import {looks,preset,groups,blushShades,foundationShades,foundationRGB} from './looks.js?v=atelier43'
+import {paint} from './paint.js?v=atelier45'
+import {looks,preset,groups,blushShades,foundationShades,foundationRGB} from './looks.js?v=atelier45'
 import {resetZoom,output,clearDownloads} from './preview.js?v=atelier31'
 const $=id=>document.getElementById(id)
 $('lookCount').textContent=looks.length
@@ -375,6 +375,8 @@ function complexion(parent){
   intensity.querySelector('input').setAttribute('aria-label','Foundation intensity')
  }
  if(advanced){
+  range(parent,'concealer','Concealer')
+  range(parent,'powder','Powder')
   range(parent,'bronze','Bronzer')
   range(parent,'sculpt','Contour')
   range(parent,'light','Highlighter')
@@ -431,7 +433,8 @@ function products(parent){
    range(parent,'thickness','Lash weight')
    range(parent,'lashAmount','Mascara')
    range(parent,'lowerLashes','Lower lashes')
-   range(parent,'brow','Brows')
+   range(parent,'brow','Brow pencil')
+   range(parent,'gel','Brow gel')
   }
  }else{
   complexion(parent)
@@ -482,7 +485,7 @@ function controls(){
   refreshLookRail()
   range(parent,'strength','Intensity')
  }else{
-  if(!advanced)button(parent,'More +',()=>{advanced=true;modal(tab==='Eyes'?'Liner & lashes':tab);controls()}).className='adjust'
+  if(!advanced)button(parent,'More +',()=>{advanced=true;modal(tab==='Eyes'?'Eyes & brows':tab);controls()}).className='adjust'
   products(parent)
  }
  parent.scrollTop=y
@@ -658,5 +661,5 @@ $('download').onclick=()=>{
 }
 $('book').onclick=()=>{
  const s=look
- send('book',['Atelier · '+bookingService+' · '+s.name,'Intensity '+s.strength+'%','Lips '+s.lip+' '+s.finish+' '+s.lipAmount+'%','Lip gloss '+s.gloss+'%','Lip liner '+s.edgeColor+' '+s.edge+'%','Shadow '+(s.design&&!s.matchId?s.design+' ':'')+[s.inner,s.crease,s.shadow].join('/')+' '+(s.shimmer?'shimmer':'matte')+' '+s.shade+'%','Glitter '+s.glitter+' '+s.glitterAmount+'%','Liner '+s.liner+' '+s.shape+' '+s.width+'%','Lashes '+s.lashes+' '+s.lashStyle+' weight '+s.thickness+'% mascara '+s.lashAmount+'% lower lashes '+s.lowerLashes+'%','Brows '+s.brow+'%','Foundation '+(s.coverage?s.foundation+' '+s.coverage+'%':'off'),'Blush '+s.blush+' '+s.cheeks+'% ('+blushShapes[s.placement||'sweep'][0]+')','Bronzer '+s.bronze+'%','Contour '+s.sculpt+'%','Highlight '+s.light+'%'].join(' · '))
+ send('book',['Atelier · '+bookingService+' · '+s.name,'Intensity '+s.strength+'%','Lips '+s.lip+' '+s.finish+' '+s.lipAmount+'%','Lip gloss '+s.gloss+'%','Lip liner '+s.edgeColor+' '+s.edge+'%','Shadow '+(s.design&&!s.matchId?s.design+' ':'')+[s.inner,s.crease,s.shadow].join('/')+' '+(s.shimmer?'shimmer':'matte')+' '+s.shade+'%','Glitter '+s.glitter+' '+s.glitterAmount+'%','Liner '+s.liner+' '+s.shape+' '+s.width+'%','Lashes '+s.lashes+' '+s.lashStyle+' weight '+s.thickness+'% mascara '+s.lashAmount+'% lower lashes '+s.lowerLashes+'%','Brow pencil '+s.brow+'% gel '+s.gel+'%','Foundation '+(s.coverage?s.foundation+' '+s.coverage+'%':'off'),'Blush '+s.blush+' '+s.cheeks+'% ('+blushShapes[s.placement||'sweep'][0]+')','Concealer '+s.concealer+'%','Powder '+s.powder+'%','Bronzer '+s.bronze+'%','Contour '+s.sculpt+'%','Highlight '+s.light+'%'].join(' · '))
 }

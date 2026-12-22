@@ -1,6 +1,6 @@
 import {faceOutline,skinWeight,cheekOutline} from './complexion.mjs?v=atelier43'
-import {lookPower,foundationRGB} from './looks.js?v=atelier43'
-import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier43'
+import {lookPower,foundationRGB} from './looks.js?v=atelier45'
+import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier45'
 import {canvas} from './photo.js?v=atelier38'
 const lips=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146]
 const mouth=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95]
@@ -32,7 +32,7 @@ function faceBoundary(w,h,p,d,tilt){
 function cheekLayer(skin,p,d){
  const outline=cheekOutline(p,0)
  const left=Math.max(0,Math.floor(Math.min(...outline.map(v=>v[0]))))
- const top=Math.max(0,Math.floor(Math.min(p[33][1],p[263][1])-.24*d))
+ const top=Math.max(0,Math.floor(Math.min(...outline.map(v=>v[1]))))
  const w=Math.min(skin.width-left,Math.ceil(Math.max(...outline.map(v=>v[0])))-left)
  const h=Math.min(skin.height-top,Math.ceil(Math.max(...outline.map(v=>v[1])))-top)
  const mask=canvas(w,h),mc=mask.getContext('2d')
@@ -115,27 +115,64 @@ export function paint(source,face,s,target){
    blur.width=0
    return sc.getImageData(0,0,w,h).data
   }
+  // The bridge and nose tip have real light-to-shadow transitions even
+  // on soft photos. Measure both in face coordinates, following head roll.
+  const cos=Math.cos(tilt)/d,sin=Math.sin(tilt)/d
+  const [tx,ty]=at(1),[bx,by]=at(6)
+  const tipRadius=Math.max(.16,Math.hypot(at(98)[0]-at(327)[0],at(98)[1]-at(327)[1])*.66/d)
+  const bridgeHeight=Math.max(.20,Math.hypot(tx-bx,ty-by)*.81/d)
+  function noseWeight(x,y){
+   const u=(x-tx)*cos+(y-ty)*sin,v=(y-ty)*cos-(x-tx)*sin
+   const across=(x-bx)*cos+(y-by)*sin,down=(y-by)*cos-(x-bx)*sin
+   const tip=(u/tipRadius)**2+(v/.161)**2
+   const bridge=(across/.155)**2+((down-.08)/bridgeHeight)**2
+   return Math.min(1,Math.max(0,1.58-Math.min(tip,bridge)))
+  }
   const fine=neighbourhood(.012),broad=neighbourhood(.053)
+  // A neutral, translucent powder layer cuts shine only where the
+  // source is bright. Keep it independent of the chosen base colour.
+  const powder=canvas(w,h),pc=powder.getContext('2d')
+  const matte=pc.createImageData(w,h)
   const a=image.data,[r,g,b]=face.rgb
   const level=.3*r+.59*g+.11*b
   const luma=(pixels,i)=>.3*pixels[i]+.59*pixels[i+1]+.11*pixels[i+2]
+  const step=Math.max(1,Math.round(d*.019))
   for(let i=0;i<a.length;i+=4){
    const light=luma(a,i),near=luma(fine,i),local=luma(broad,i)
    const delta=local-near
    const contrast=Math.abs(delta)
    const edge=1/(1+(contrast/17)**2)
-   const correction=edge*delta*.72
    const chroma=Math.abs(a[i]-light-r+level)+Math.abs(a[i+1]-light-g+level)+Math.abs(a[i+2]-light-b+level)
    const confidence=skinWeight(light,local,level,chroma,edge)
+   if(!confidence){a[i+3]=0;continue}
+   // Across a strong edge (smile line, jaw, nostril), preserve
+   // luminance and work mainly on colour. Keep pores in the fine band.
+   const x=(i/4)%w,y=Math.floor(i/4/w)
+   const gradient=x>=step&&x<w-step&&y>=step&&y<h-step?
+    Math.abs(luma(fine,i-step*4)-luma(fine,i+step*4))+
+    Math.abs(luma(fine,i-w*step*4)-luma(fine,i+w*step*4)):0
+   const nose=noseWeight(x,y)
+   const structure=Math.max(nose,Math.min(1,gradient/(level*.16)))
+   const balance=Math.max(-20,Math.min(20,level-local))
+   const correction=edge*(delta*(.46-.69*structure)+balance*.11*(1-structure))+
+    .021*level*(1-.82*structure)+.21*(light-near)
+   const shine=Math.max(0,Math.min(1,(local-level*.96)/(level*.36)))
+   const reflection=Math.min(1,Math.max(0,(light-near)/18))
+   // Pressed powder follows the local undertone. Reduce glare without
+   // painting white highlights or a dark film over shaded skin.
+   const softLight=light-Math.min(.17*light,Math.max(0,light-.93*level)*.48)
+   matte.data[i+3]=255*confidence*(.51*shine+.38*reflection)*(1-.9*structure)
    for(let j=0;j<3;j++){
     const reference=face.rgb[j]-level
     const regional=broad[i+j]-local
-    const tint=.65*regional+.35*reference
-    a[i+j]+=correction+.58*(tint-(a[i+j]-light))
+    const tint=.52*regional+.48*reference
+    matte.data[i+j]=softLight+.72*regional+.28*reference
+    a[i+j]+=correction+(.68-.38*structure)*(tint-(a[i+j]-light))
    }
    a[i+3]*=confidence
   }
   sc.putImageData(image,0,0)
+  pc.putImageData(matte,0,0)
   // Feather foundation away from the lid and brow. Eye pigments use
   // the source portrait for their light, even with a deep foundation.
   sc.save()
@@ -155,12 +192,14 @@ export function paint(source,face,s,target){
    sc.restore()
   }
   sc.restore()
+  pc.globalCompositeOperation='destination-in'
+  pc.drawImage(skin,0,0)
   const boundary=faceBoundary(w,h,p,d,tilt)
-  cached={skin,cheeks:cheekLayer(skin,p,d),foundation:skin,shade:'Match',boundary,shadeEyes,shadeLips,softness}
+  cached={skin,powder,cheeks:cheekLayer(skin,p,d),foundation:skin,shade:'Match',boundary,shadeEyes,shadeLips,softness}
   cache.set(source,cached)
  }
  const coverage=s.coverage/100
- const baseOpacity=coverage*(.7+.2*coverage)*Math.min(1,power)
+ const baseOpacity=coverage*(.88+.12*coverage)*Math.min(1,power)
  if(baseOpacity){
   // Reuse the untinted layer between edits. Recolour only on shade changes.
   if(cached.shade!==s.foundation){
@@ -187,6 +226,14 @@ export function paint(source,face,s,target){
   ctx.drawImage(cached.foundation,0,0)
   ctx.restore()
  }
+ if(s.powder){
+  ctx.save()
+  ctx.globalCompositeOperation='darken'
+  ctx.globalAlpha=Math.min(1,power*s.powder/100)
+  ctx.drawImage(cached.powder,0,0)
+  ctx.restore()
+ }
+ for(const eye of cached.shadeEyes)eye.conceal(ctx,s,power)
  // Keep cheek colour distinct from the underlying tint, without
  // introducing any pigment when its own slider is off.
  const cheekGain=(1+.64*baseOpacity)/Math.max(1,1+(power-1)*.52)
@@ -206,7 +253,13 @@ export function paint(source,face,s,target){
    const sweep=tilt-side*(round?0:sun?.06:lifted?.72:.42)
    const hollow=mix(at(i?427:207),outer,.38)
    const shadeStrength=(1-.32*cached.softness)*Math.min(1,face.level/145)
-   glow(brush,outer,.39,.255,angle,'#cf8256',s.bronze*.0026/Math.max(1,power),'color')
+   // Warm the perimeter and hollow, keeping the cheek apple clear.
+   // Multiply preserves the local light and cannot leave a pale stripe.
+   const bronze=s.bronze*.0034/Math.max(1,power)
+   const temple=mix(at(i?284:54),at(i?356:127),.56)
+   glow(brush,temple,.28,.46,angle,'#d59b78',bronze,'multiply')
+   glow(brush,mix(hollow,outer,.55),.42,.235,tilt-side*.48,'#d59673',bronze,'multiply')
+   glow(brush,outer,.39,.255,angle,'#c27a5c',bronze*.64,'color')
    glow(brush,hollow,.37,.22,angle,'#ab6853',s.sculpt*.0024*shadeStrength*definition,'soft-light')
    glow(brush,cheek,rx,ry,sweep,s.blush,s.cheeks*.0046*cheekGain,'color')
    // A soft second pass maintains blush contrast on similarly coloured bases.
@@ -215,8 +268,8 @@ export function paint(source,face,s,target){
    glow(brush,cheekbone,.26,.148,angle,sheen,s.light*.00185*definition,'screen')
   }
  })
- glow(ctx,at(6),.042,.16,tilt,sheen,s.light*.00145*definition,'screen')
- glow(ctx,at(4),.06,.045,tilt,sheen,s.light*.00165*definition,'screen')
+ glow(ctx,at(6),.042,.16,tilt,sheen,s.light*.00076*definition,'screen')
+ glow(ctx,at(4),.06,.045,tilt,sheen,s.light*.00088*definition,'screen')
  glow(ctx,at(18),.107,.057,tilt,sheen,s.light*.0012*definition,'screen')
  for(const eye of cached.shadeEyes)eye.shadeEye(ctx,s,power)
  ctx.restore()

@@ -15,7 +15,7 @@ function canvas(width,height){
  }
  return {getContext:()=>ctx,width,height}
 }
-const {prepareEye,prepareLips,photoSoftness}=await dataModule(source.replace(/^import \{canvas\} from .*$/m,canvas.toString()))
+const {prepareEye,prepareLips,photoSoftness,lashProfile}=await dataModule(source.replace(/^import \{canvas\} from .*$/m,canvas.toString()))
 function portrait(level=147,noise=true){
  const width=400,height=400,data=new Uint8ClampedArray(width*height*4)
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
@@ -198,5 +198,53 @@ test('Shadow reaches the inner lid and lower lash line while leaving the eye cle
   assert.equal(alpha(190,144),0)
   assert.equal(alpha(160,139),0)
   assert.ok(preset(i).lowerLashes>0)
+ }
+})
+
+test('Complete presets include adjustable complexion, pencil and gel',()=>{
+ for(const index of groups.All){
+  const s=preset(index)
+  for(const key of ['coverage','powder','concealer','bronze','brow','gel','edge']){
+   assert.ok(s[key]>0&&s[key]<=100,s.name+' '+key)
+  }
+ }
+ assert.ok(groups.New.some(i=>preset(i).name==='Plum Veil'))
+})
+
+test('Concealer follows the lower lid without covering the eye or lash roots',()=>{
+ const {conceal,shadeEye}=features(portrait())
+ const before=capture(shadeEye,base)
+ const data=capture(conceal,{...base,concealer:100})
+ const alpha=y=>data[4*(y*400+160)+3]
+ assert.ok(alpha(177)>80)
+ for(const y of [114,142,158,215])assert.equal(alpha(y),0)
+ assert.ok(!capture(conceal,{...base,concealer:0}).some(Boolean))
+ assert.deepEqual(capture(shadeEye,base),before)
+})
+
+test('Brow pencil and gel work independently, with stable strand placement',()=>{
+ const {shadeBrow}=features(portrait())
+ const gel=capture(shadeBrow,{brow:0,gel:88})
+ const fill=capture(shadeBrow,{brow:75,gel:0})
+ assert.ok(gel.some((v,i)=>i%4===3&&v>50))
+ assert.ok(fill.some((v,i)=>i%4===3&&v>50))
+ assert.notDeepEqual(fill,gel)
+ assert.ok(!capture(shadeBrow,{brow:0,gel:0}).some(Boolean))
+ assert.deepEqual(capture(shadeBrow,{brow:0,gel:88}),gel)
+})
+
+test('Lower lashes scale with the upper set and mascara while retaining their own control',()=>{
+ let last=0
+ for(const lashes of ['Natural','Medium','Dramatic','XL']){
+  const s={...base,lashes,lowerLashes:84,lashAmount:100}
+  const profile=lashProfile(s)
+  assert.ok(profile.lower>last&&profile.lower<profile.upper)
+  last=profile.lower
+  const soft=lashProfile({...s,lashAmount:37})
+  assert.ok(soft.opacity<profile.opacity&&soft.lower<profile.lower)
+  assert.equal(lashProfile({...s,lashAmount:0}).opacity,0)
+  const off=lashProfile({...s,lowerLashes:0})
+  assert.equal(off.opacity,0)
+  assert.equal(off.upper,profile.upper)
  }
 })

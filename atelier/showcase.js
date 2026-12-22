@@ -1,4 +1,4 @@
-import {looks,preset} from './looks.js?v=atelier43'
+import {looks,preset} from './looks.js?v=atelier45'
 
 // Pre-rendered on the sample model. Resolve names after the catalogue is sorted.
 const featured=['Golden Bride','Plum Flick','Ruby Velvet','Jade Silk','Rose Satin','Blue Hour']
@@ -19,7 +19,7 @@ export function showcase(){
    const img=new Image()
    img.alt='';img.draggable=false
    if(id==='guest')img.className='original'
-   img.src='featured/'+id+'.webp?v=atelier43'
+   img.src='featured/'+id+'.webp?v=atelier45'
    card.append(img)
   }
   deck.append(card)
