@@ -19,7 +19,7 @@ export function showcase(){
    const img=new Image()
    img.alt='';img.draggable=false
    if(id==='guest')img.className='original'
-   img.src='featured/'+id+'.webp?v=atelier38'
+   img.src='featured/'+id+'.webp?v=atelier39'
    card.append(img)
   }
   deck.append(card)

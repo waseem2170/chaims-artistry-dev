@@ -1,7 +1,7 @@
-import {showcase} from './showcase.js?v=atelier38'
+import {showcase} from './showcase.js?v=atelier39'
 import {match} from './inspiration.js?v=atelier38'
 import {canvas,photo,detect} from './photo.js?v=atelier38'
-import {paint} from './paint.js?v=atelier38'
+import {paint} from './paint.js?v=atelier39'
 import {looks,preset,groups,blushShades,foundationShades,foundationRGB} from './looks.js?v=atelier37'
 import {resetZoom,output,clearDownloads} from './preview.js?v=atelier31'
 const $=id=>document.getElementById(id)

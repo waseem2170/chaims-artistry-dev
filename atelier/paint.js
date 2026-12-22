@@ -1,3 +1,4 @@
+import {faceOutline,skinWeight} from './complexion.mjs?v=atelier39'
 import {lookPower,foundationRGB} from './looks.js?v=atelier37'
 import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier37'
 import {canvas} from './photo.js?v=atelier38'
@@ -6,12 +7,25 @@ const mouth=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88
 const eyes=[[33,246,161,160,159,158,157,173,133],[263,466,388,387,386,385,384,398,362]]
 const lower=[[155,154,153,145,144,163,7],[382,381,380,374,373,390,249]]
 const brows=[[70,63,105,66,107,55,65,52,53,46],[300,293,334,296,336,285,295,282,283,276]]
-const oval=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109]
 function loop(path,a){
  const mid=(p,q)=>p.map((v,i)=>(v+q[i])/2)
  path.moveTo(...mid(a.at(-1),a[0]))
  a.forEach((v,i)=>path.quadraticCurveTo(...v,...mid(v,a[(i+1)%a.length])))
  path.closePath()
+}
+function faceBoundary(w,h,p,d,tilt){
+ const boundary=canvas(w,h),bc=boundary.getContext('2d')
+ const outline=faceOutline(p,d,tilt)
+ // A single feather, widest on the forehead and tucked under the chin.
+ bc.globalCompositeOperation='lighter'
+ bc.globalAlpha=1/64
+ for(let n=0;n<64;n++){
+  const path=new Path2D()
+  const t=.5+Math.asin((n+.5)/32-1)/Math.PI
+  loop(path,outline.map(point=>point(t)))
+  bc.fill(path)
+ }
+ return boundary
 }
 const masks=new WeakMap()
 const miniatureMasks=new WeakMap()
@@ -80,14 +94,8 @@ export function paint(source,face,s,target){
    const contrast=Math.abs(delta)
    const edge=1/(1+(contrast/17)**2)
    const correction=edge*delta*.72
-   // Fade skin correction in the shadows and where direct light reflects.
-   const relative=(light-level)/Math.max(48,level)
-   const shadow=1/(1+(Math.min(0,relative)/.46)**4)
-   const highlight=1/(1+(Math.max(0,light-level)/Math.max(28,(255-level)*.65))**4)
-   const exposure=shadow*highlight
    const chroma=Math.abs(a[i]-light-r+level)+Math.abs(a[i+1]-light-g+level)+Math.abs(a[i+2]-light-b+level)
-   const similarity=1/(1+(chroma/57)**2)
-   const confidence=similarity*exposure*(.38+.62*edge)
+   const confidence=skinWeight(light,local,level,chroma,edge)
    for(let j=0;j<3;j++){
     const reference=face.rgb[j]-level
     const regional=broad[i+j]-local
@@ -116,39 +124,7 @@ export function paint(source,face,s,target){
    sc.restore()
   }
   sc.restore()
-  // Inset the foundation at the hairline, temples and jaw. The other
-  // layers retain their wider mask so blush still reaches the cheekbones.
-  const feather=canvas(w,h),fc=feather.getContext('2d')
-  fc.globalCompositeOperation='lighter'
-  fc.globalAlpha=1/24
-  for(let n=0;n<24;n++){
-   const path=new Path2D(),t=(n+.5)/24
-   const shrink=.02+.21*(t*t*(3-2*t))
-   loop(path,oval.map(id=>{
-    const [x,y]=at(id)
-    return [x+(p[168][0]-x)*shrink,y+(p[168][1]-y)*shrink]
-   }))
-   fc.fill(path)
-  }
-  sc.save()
-  sc.globalCompositeOperation='destination-in'
-  sc.drawImage(feather,0,0)
-  sc.restore()
-  feather.width=0
-  // Average expanded silhouettes. The fade starts inside the mesh so an
-  // underestimated cheek on a turned face never hits a solid polygon edge.
-  const boundary=canvas(w,h),bc=boundary.getContext('2d')
-  bc.globalCompositeOperation='lighter'
-  bc.globalAlpha=1/32
-  for(let n=0;n<32;n++){
-   const path=new Path2D(),grow=(n/31-.24)*d*.26
-   loop(path,oval.map(id=>{
-    const [x,y]=at(id),dx=x-p[168][0],dy=y-p[168][1]
-    const f=grow/Math.max(1,Math.hypot(dx,dy))
-    return [x+dx*f,y+dy*f*.65]
-   }))
-   bc.fill(path)
-  }
+  const boundary=faceBoundary(w,h,p,d,tilt)
   cached={skin,foundation:skin,shade:'Match',boundary,shadeEyes,shadeLips,softness}
   cache.set(source,cached)
  }

@@ -154,3 +154,36 @@ test('Browns progress from a light tan to cocoa on light and deep skin',()=>{
   }
  }
 })
+
+import {faceOutline,skinWeight} from './atelier/complexion.mjs'
+
+test('Coverage reaches above a low forehead landmark and follows head tilt',()=>{
+ for(const tilt of [-.4,0,.4]){
+  const cos=Math.cos(tilt),sin=Math.sin(tilt)
+  const rotate=(x,y)=>[180+x*cos-y*sin,170+x*sin+y*cos]
+  const points=Array.from({length:468},()=>rotate(0,0))
+  points[10]=rotate(0,-60)
+  points[454]=rotate(80,0)
+  points[234]=rotate(-50,0)
+  points[152]=rotate(0,130)
+  const outline=faceOutline(points,100,tilt)
+  const local=(index,t)=>{
+   const [x,y]=outline[index](t)
+   return [(x-180)*cos+(y-170)*sin,(y-170)*cos-(x-180)*sin]
+  }
+  assert.ok(local(0,.5)[1]<-105)
+  assert.ok(local(8,.5)[0]>88)
+  assert.ok(local(28,.5)[0]<-58)
+  assert.ok(local(18,0)[1]<130 && local(18,1)[1]<136)
+ }
+})
+
+test('Skin stays covered in side lighting while hair and glare fade out',()=>{
+ for(const level of [45,110,190]){
+  assert.equal(skinWeight(.73*level,.75*level,level,20,1),1)
+  assert.equal(skinWeight(level+.5*(255-level),level,level,20,1),1)
+  assert.equal(skinWeight(level,.25*level,level,20,1),0)
+  assert.equal(skinWeight(255,level,level,20,1),0)
+  assert.equal(skinWeight(level,level,level,100,1),0)
+ }
+})
