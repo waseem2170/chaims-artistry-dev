@@ -44,8 +44,22 @@ export async function detect(c){
  if(dx<Math.max(58,c.width*.13))throw Error('Move closer so your face fills more of the photo.')
  if(Math.abs(dy/dx)>.54||Math.abs((points[1][0]-x)/dx-.5)>.29||[10,152,234,454].some(i=>points[i].some((v,j)=>v<0||v>=[c.width,c.height][j])))throw Error('Face the camera directly and keep your whole face in view.')
  const ctx=c.getContext('2d')
- const skin=[50,280,151,205,425].map(i=>ctx.getImageData(...points[i],1,1).data)
- const rgb=[0,1,2].map(j=>skin.map(v=>v[j]).sort((a,b)=>a-b)[2])
+ // Sample small patches across both cheeks, the forehead and chin.
+ // Medians keep a stray hair, specular glint or blemish from defining the match.
+ const radius=Math.max(1,Math.round(dx*.022)),size=radius*2+1
+ const median=values=>values.sort((a,b)=>a-b)[Math.floor(values.length/2)]
+ const skin=[50,280,151,205,425,9,175].map(i=>{
+  const [x,y]=points[i]
+  const pixels=ctx.getImageData(Math.round(x)-radius,Math.round(y)-radius,size,size).data
+  const channels=[[],[],[]]
+  for(let k=0;k<pixels.length;k+=4){
+   if(pixels[k+3]<128)continue
+   for(let j=0;j<3;j++)channels[j].push(pixels[k+j])
+  }
+  return channels.map(median)
+ }).filter(rgb=>rgb.every(Number.isFinite))
+ if(skin.length<3)throw Error('Please use a clear portrait in even light.')
+ const rgb=[0,1,2].map(j=>median(skin.map(v=>v[j])))
  const level=rgb.reduce((a,b)=>a+b)/3
  if(level<20||level>248)throw Error('Try softer daylight so your features are visible.')
  return {points,rgb,level}

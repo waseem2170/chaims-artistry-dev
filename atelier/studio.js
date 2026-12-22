@@ -1,7 +1,7 @@
-import {showcase} from './showcase.js?v=atelier37'
-import {match} from './inspiration.js?v=atelier35'
-import {canvas,photo,detect} from './photo.js?v=atelier35'
-import {paint} from './paint.js?v=atelier37'
+import {showcase} from './showcase.js?v=atelier38'
+import {match} from './inspiration.js?v=atelier38'
+import {canvas,photo,detect} from './photo.js?v=atelier38'
+import {paint} from './paint.js?v=atelier38'
 import {looks,preset,groups,blushShades,foundationShades,foundationRGB} from './looks.js?v=atelier37'
 import {resetZoom,output,clearDownloads} from './preview.js?v=atelier31'
 const $=id=>document.getElementById(id)
@@ -104,7 +104,9 @@ async function load(file){
  $('edit').inert=true
  try{
   const c=await photo(file,bookingService),f=await detect(c)
+  // Always start a new portrait with its own match, keeping other edits.
   if(opening)look=featured.selected()
+  else look={...look,foundation:'Match'}
   source=c;face=f;thumbs.clear()
   for(const target of [original,result]){target.width=c.width;target.height=c.height}
   original.getContext('2d').drawImage(source,0,0)
