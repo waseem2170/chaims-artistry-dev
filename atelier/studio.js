@@ -1,4 +1,4 @@
-import {setupCamera} from './camera.js?v=atelier40'
+import {setupCamera} from './camera.js?v=atelier42'
 import {showcase} from './showcase.js?v=atelier41'
 import {match} from './inspiration.js?v=atelier38'
 import {canvas,photo,detect} from './photo.js?v=atelier38'

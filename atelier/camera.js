@@ -4,12 +4,16 @@ export function setupCamera(onCapture){
  const $=id=>document.getElementById(id)
  const dialog=$('selfie'),video=$('live'),still=$('still'),status=$('cameraStatus')
  const shutter=$('shutter'),flip=$('flipCamera'),capture=$('capture')
- let session=0,stream,preview
- function release(){
+ let session=0,stream,preview,native=false
+ function stopStream(){
   stream?.getTracks().forEach(track=>track.stop())
   stream=null
   video.srcObject=null
-  video.hidden=still.hidden=true
+  video.hidden=true
+ }
+ function release(){
+  stopStream()
+  $('retake').hidden=still.hidden=true
   still.width=still.height=0
   preview=null
  }
@@ -35,14 +39,20 @@ export function setupCamera(onCapture){
   input.hidden=false
   status.hidden=true
   shutter.disabled=flip.disabled=false
-  shutter.textContent=input===video?'Take selfie':'Use photo'
+  $('retake').hidden=input!==still
+  shutter.textContent=input===video?'Take selfie':'Use selfie'
  }
- $('camera').onclick=async()=>{
-  const id=++session
+ $('camera').onclick=()=>{
+  native=false
   setFlip(false)
-  message('Opening camera…')
   dialog.showModal()
-  if(!navigator.mediaDevices?.getUserMedia){
+  openCamera()
+ }
+ $('retake').onclick=()=>openCamera()
+ async function openCamera(){
+  const id=++session
+  message('Opening camera…')
+  if(native||!navigator.mediaDevices?.getUserMedia){
    message('Check your selfie before applying makeup.',true)
    return capture.click()
   }
@@ -50,7 +60,11 @@ export function setupCamera(onCapture){
    const feed=await navigator.mediaDevices.getUserMedia({
     video:{facingMode:{ideal:'user'},width:{ideal:1920},height:{ideal:1440}},audio:false
    })
-   if(id!==session||document.hidden){if(id===session)close();feed.getTracks().forEach(track=>track.stop());return}
+   if(id!==session||document.hidden){
+    if(id===session)close()
+    feed.getTracks().forEach(track=>track.stop())
+    return
+   }
    stream=feed
    feed.getVideoTracks()[0].onended=()=>{
     if(id===session&&stream===feed)message('The camera stopped. Try your device camera.',true)
@@ -71,6 +85,7 @@ export function setupCamera(onCapture){
   const [file]=capture.files
   capture.value=''
   if(!file)return close()
+  native=true
   const id=session
   message('Preparing your selfie…')
   try{
@@ -84,11 +99,18 @@ export function setupCamera(onCapture){
  flip.onclick=()=>setFlip(flip.getAttribute('aria-pressed')!=='true')
  shutter.onclick=()=>{
   if(!preview)return capture.click()
-  const w=preview===video?video.videoWidth:still.width
-  const h=preview===video?video.videoHeight:still.height
-  if(!w||!h||preview===video&&video.readyState<2)return message('No camera image. Try your device camera.',true)
-  const scale=Math.min(1,1440/Math.max(w,h))
-  const frame=canvas(Math.round(w*scale),Math.round(h*scale))
+  if(preview===video){
+   const w=video.videoWidth,h=video.videoHeight
+   if(!w||!h||video.readyState<2)return message('No camera image. Try your device camera.',true)
+   const scale=Math.min(1,1440/Math.max(w,h))
+   still.width=Math.round(w*scale)
+   still.height=Math.round(h*scale)
+   still.getContext('2d').drawImage(video,0,0,still.width,still.height)
+   stopStream()
+   ready(still)
+   return
+  }
+  const frame=canvas(still.width,still.height)
   const ctx=frame.getContext('2d')
   // Only an explicit Flip changes left and right, before face detection.
   if(flip.getAttribute('aria-pressed')==='true')ctx.setTransform(-1,0,0,1,frame.width,0)
