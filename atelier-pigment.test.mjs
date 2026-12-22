@@ -5,7 +5,7 @@ import {readFile} from 'node:fs/promises'
 // Capture raw RGBA before any browser compositing or colour management.
 const dataModule=text=>import('data:text/javascript;base64,'+Buffer.from(text).toString('base64'))
 const load=name=>readFile(new URL('./atelier/'+name,import.meta.url),'utf8')
-const {looks,preset,groups,blushShades,matchedBlush}=await dataModule(await load('looks.js'))
+const {looks,preset,groups,blushShades,matchedBlush,lookPower,foundationRGB,foundationShades}=await dataModule(await load('looks.js'))
 const source=await load('pigment.js')
 function canvas(width,height){
  const ctx={
@@ -111,4 +111,46 @@ test('New colour blends pair three different pigments with fuller lashes',()=>{
   mixes.add(shades.join('/'))
  }
  check(mixes.size>=8)
+})
+
+test('Every look starts at its original strength at 50% with room to intensify',()=>{
+ for(const [i,row] of looks.entries()){
+  const s=preset(i)
+  assert.equal(s.strength,50)
+  assert.equal(lookPower(s),row[6]/100)
+  assert.equal(lookPower({...s,strength:0}),0)
+  assert.ok(lookPower({...s,strength:100})>lookPower(s))
+  assert.equal(s.foundation,'Match')
+  assert.ok(s.coverage>0&&s.coverage<=100)
+ }
+})
+test('Foundation shades adapt to the sampled portrait and keep values in gamut',()=>{
+ for(const skin of [[65,43,33],[140,95,74],[224,179,156],[251,203,177]]){
+  assert.deepEqual(foundationRGB(skin,'Match'),skin)
+  const shades=foundationShades.map(name=>foundationRGB(skin,name))
+  assert.equal(new Set(shades.map(String)).size,shades.length)
+  for(const rgb of shades)rgb.forEach((v,i)=>assert.ok(v>=Math.floor(skin[i]*.74)&&v<=255))
+ }
+})
+
+test('Warm foundation tones keep the blue channel close to the skin undertone',()=>{
+ for(const rgb of [[70,44,31],[160,119,94],[215,170,139]]){
+  for(const name of foundationShades){
+   const [r,g,b]=foundationRGB(rgb,name)
+   const yellow=(r+g)/2-b
+   assert.ok(yellow-((rgb[0]+rgb[1])/2-rgb[2])<=5,name)
+  }
+ }
+})
+
+test('Browns progress from a light tan to cocoa on light and deep skin',()=>{
+ for(const skin of [[65,43,33],[140,95,74],[224,179,156]]){
+  let previous=skin
+  for(const name of ['Tan','Caramel','Hazelnut','Chestnut','Mocha','Cocoa']){
+   const next=foundationRGB(skin,name)
+   assert.ok(next[0]>next[1]&&next[1]>next[2])
+   assert.ok(next[0]+2*next[1]+next[2]<previous[0]+2*previous[1]+previous[2])
+   previous=next
+  }
+ }
 })

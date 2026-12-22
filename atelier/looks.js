@@ -1,4 +1,4 @@
-// name, lips, blush, shadow, finish, lashes, strength, coverage, cheeks, bronze,
+// name, lips, blush, shadow, finish, lashes, base strength, coverage, cheeks, bronze,
 // sculpt, light, shadow depth, liner width, wing, shimmer, brow, cheek lift
 export const looks=[
  ['Peach Amethyst','#ad5968','#db7c76','#552959','Glossy','XL',94,48,53,20,34,52,91,53,true,true,46,3],
@@ -61,7 +61,7 @@ export const looks=[
  ['Black Cherry','#682637','#ac5460','#522636','Glossy','Dramatic',93,54,52,31,57,44,74,69,true,false,65,4],
  ['Apricot Sun','#bf7767','#e4815b','#9c5037','Satin','Medium',81,29,76,57,24,63,65,34,false,true,31,1],
  ['Gilded Onyx','#ac7266','#b76653','#241d23','Glossy','XL',99,73,55,62,74,73,97,96,true,true,76,6]]
-export const keys='name lip blush shadow finish lashes strength coverage cheeks bronze sculpt light shade width wing shimmer brow lift'.split(' ')
+export const keys='name lip blush shadow finish lashes baseStrength coverage cheeks bronze sculpt light shade width wing shimmer brow lift'.split(' ')
 // Vary application technique separately from colour and strength.
 const accents={
  'Peach Amethyst':{design:'wing',lashStyle:'flared',shape:'Cat eye',edgeColor:'#693549',gloss:64},
@@ -176,6 +176,7 @@ export function preset(index=0){
  const bold=row[6]>=90
  const lashes=accents[name]?.lashes||row[5]
  return {index,lashStyle:row[14]?'flared':'wispy',depth:bold?'full':'soft',...Object.fromEntries(keys.map((k,i)=>[k,row[i]])),inner,crease,
+  strength:50,foundation:'Match',
   finish:row[4]==='Matte'?'Matte':'Satin',gloss:row[4]==='Glossy'?72:0,lipAmount:bold?70:61,edge:bold?42:25,edgeColor:'#693c36',liner:'#000000',
   lashAmount:bold?97:88,thickness:{Natural:32,Medium:51,Dramatic:74,XL:88}[lashes],
   shape:row[14]?'Cat eye':'Classic',glitter:'#ffedc8',glitterAmount:accents[name]?.glitter?58:0,...accents[name]}
@@ -194,4 +195,33 @@ export function matchedBlush(cheek,base){
  if(b-g>7)return r-g>22?'#bc5775':'#d96685'
  if(b-g<-8)return r-g>22?'#bf6757':'#db9070'
  return r-g>16?'#dc7770':'#e99585'
+}
+
+// A preset's original application is the midpoint. Keep the range continuous
+// and let the pigment renderer control saturation above that point.
+export function lookPower({strength,baseStrength}){
+ const amount=strength<=50?strength/50:1+(strength-50)*.014
+ return baseStrength/100*amount
+}
+
+// Scale brown shades with the sampled skin so they retain its undertone.
+// Keep the darkest tint close enough to blend into the neck and hairline.
+const browns={
+ Tan:[.95,.93,.92],
+ Caramel:[.94,.885,.87],
+ Hazelnut:[.89,.86,.84],
+ Chestnut:[.875,.805,.80],
+ Mocha:[.815,.785,.79],
+ Cocoa:[.77,.74,.745]
+}
+const undertones={
+ Match:[0,0,0],Rose:[10,-3,6],Peach:[11,1,1],Golden:[5,1,-2],
+ Olive:[-3,2,-2],Light:[16,16,17]
+}
+export const foundationShades=['Match',...Object.keys(browns),...Object.keys(undertones).slice(1)]
+export function foundationRGB(rgb,shade){
+ const gains=browns[shade]
+ if(gains)return rgb.map((value,i)=>Math.round(value*gains[i]))
+ const offsets=undertones[shade]||undertones.Match
+ return rgb.map((value,i)=>Math.round(Math.max(value*.74,Math.min(255,value+offsets[i]))))
 }

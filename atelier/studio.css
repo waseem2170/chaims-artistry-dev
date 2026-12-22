@@ -312,3 +312,20 @@ footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
  #intro .selector{margin-top:5px}
  #intro .second{margin-top:5px}
 }
+
+/* Keep both complexion products and the active intensity within reach. */
+.faceProducts{display:flex;gap:12px;align-items:center}
+.faceProducts button{padding:0 6px;min-height:34px;font-size:13px}
+#tools:has(.faceProducts) .strip{padding-block:2px}
+#tools:has(.faceProducts) small{line-height:24px;text-align:center}
+#tools:has(.faceProducts) .row{margin-top:0}
+#tools:has(.faceProducts) .adjust{min-height:34px}
+#sheet .faceProducts{justify-content:center}
+@media(max-width:759px) and (orientation:portrait){
+ #edit:has(#tools .faceProducts){grid-template-rows:minmax(0,1fr) clamp(304px,40dvh,350px)}
+}
+@media(max-width:360px){
+ .faceProducts{gap:4px}
+ .faceProducts button{padding-inline:3px}
+}
+.foundationShades{gap:clamp(0px,calc((100% - 352px)/7),8px)}

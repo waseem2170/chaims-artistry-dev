@@ -1,4 +1,5 @@
-import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier34'
+import {lookPower,foundationRGB} from './looks.js?v=atelier37'
+import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier37'
 import {canvas} from './photo.js?v=atelier29'
 const lips=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146]
 const mouth=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95]
@@ -22,7 +23,7 @@ export function paint(source,face,s,target){
  const tilt=Math.atan2(p[263][1]-p[33][1],p[263][0]-p[33][0])
  const warmth=Math.max(0,Math.min(1,(185-face.level)/100))
  const sheen='#ff'+[222-42*warmth,185-71*warmth].map(n=>Math.round(n).toString(16)).join('')
- const power=s.strength/100,adapt=Math.min(1.18,.88+(190-face.level)/420)
+ const power=lookPower(s),adapt=Math.min(1.18,.88+(190-face.level)/420)
  // Start again from the untouched photo, including any transparent pixels.
  ctx.clearRect(0,0,w,h)
  ctx.drawImage(source,0,0,w,h)
@@ -57,14 +58,29 @@ export function paint(source,face,s,target){
   const softness=masks.get(source)?.softness??photoSoftness(image,p[1],d)
   const shadeEyes=eyes.map((eye,i)=>prepareEye(image,eye.map(at),lower[i].map(at),brows[i].map(at),tilt,i?1:-1,face.level,softness))
   const shadeLips=prepareLips(image,lips.map(at),mouth.map(at),face.level,softness)
+  // Blend toward local illumination to soften small variations without
+  // flattening the whole face. Leave edges, hair and deep shadows alone.
+  const blur=canvas(Math.max(1,Math.round(w/(d*.04))),Math.max(1,Math.round(h/(d*.04))))
+  const low=blur.getContext('2d')
+  low.imageSmoothingQuality='high'
+  low.drawImage(skin,0,0,blur.width,blur.height)
+  sc.drawImage(blur,0,0,w,h)
+  const smooth=sc.getImageData(0,0,w,h).data
   const a=image.data,[r,g,b]=face.rgb
   for(let i=0;i<a.length;i+=4){
-   const diff=Math.abs(a[i]-r)+Math.abs(a[i+1]-g)+Math.abs(a[i+2]-b)
-   // Retain local light and fine surface detail while evening colour.
-   const light=(a[i]-r)*.3+(a[i+1]-g)*.59+(a[i+2]-b)*.11
-   const value=light<0?.85*light:light
-   a[i]=r+value;a[i+1]=g+value;a[i+2]=b+value
-   a[i+3]=Math.max(0,255-diff*1.35)
+   const dr=a[i]-r,dg=a[i+1]-g,db=a[i+2]-b
+   const light=dr*.3+dg*.59+db*.11
+   const local=(smooth[i]-r)*.3+(smooth[i+1]-g)*.59+(smooth[i+2]-b)*.11
+   const correction=Math.max(-12,Math.min(12,local-light))
+   // Even out small variations in brightness separately from hue. Preserve
+   // most of each pixel’s undertone even at full foundation coverage.
+   const value=correction*.68
+   const chroma=Math.abs(dr-light)+Math.abs(dg-light)+Math.abs(db-light)
+   const similarity=Math.max(0,1-chroma/105)*Math.max(0,1-(light/Math.min(110,face.level*.73))**2)
+   a[i]+=value+.36*(light-dr)
+   a[i+1]+=value+.36*(light-dg)
+   a[i+2]+=value+.36*(light-db)
+   a[i+3]*=similarity
   }
   sc.putImageData(image,0,0)
   // Average expanded silhouettes. The fade starts inside the mesh so an
@@ -81,10 +97,33 @@ export function paint(source,face,s,target){
    }))
    bc.fill(path)
   }
-  cached={skin,boundary,shadeEyes,shadeLips,softness}
+  cached={skin,foundation:skin,shade:'Match',boundary,shadeEyes,shadeLips,softness}
   cache.set(source,cached)
  }
- layer('#ffffff',s.coverage*.0036);ctx.drawImage(cached.skin,0,0)
+ if(s.coverage){
+  // Reuse the untinted layer between edits. Recolour only on shade changes.
+  if(cached.shade!==s.foundation){
+   if(s.foundation==='Match')cached.foundation=cached.skin
+   else{
+    const tinted=cached.foundation===cached.skin?canvas(w,h):cached.foundation
+    const pixels=cached.skin.getContext('2d').getImageData(0,0,w,h)
+    const a=pixels.data
+    const [dr,dg,db]=foundationRGB(face.rgb,s.foundation).map((v,i)=>v-face.rgb[i])
+    for(let i=0;i<a.length;i+=4){
+     if(!a[i+3])continue
+     a[i]+=dr;a[i+1]+=dg;a[i+2]+=db
+    }
+    tinted.getContext('2d').putImageData(pixels,0,0)
+    cached.foundation=tinted
+   }
+   cached.shade=s.foundation
+  }
+  ctx.save()
+  const coverage=s.coverage/100
+  ctx.globalAlpha=coverage*(.7+.2*coverage)*Math.min(1,power)
+  ctx.drawImage(cached.foundation,0,0)
+  ctx.restore()
+ }
  for(let i=0;i<2;i++){
   const side=i?1:-1,angle=tilt-side*.32
   const mix=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t)
@@ -96,7 +135,7 @@ export function paint(source,face,s,target){
   const cheekbone=mix(cheek,at(i?263:33),.33)
   const hollow=mix(at(i?427:207),outer,.38)
   const shadeStrength=(1-.32*cached.softness)*Math.min(1,face.level/145)
-  glow(outer,.39,.255,angle,'#cf8256',s.bronze*.0026,'color')
+  glow(outer,.39,.255,angle,'#cf8256',s.bronze*.0026/Math.max(1,power),'color')
   glow(hollow,.37,.22,angle,'#ab6853',s.sculpt*.0024*shadeStrength,'soft-light')
   glow(cheek,round?.29:.35,round?.245:.213,angle,s.blush,s.cheeks*.0046,'color')
   if(sun)glow(mix(cheek,at(5),.52),.32,.113,tilt,s.blush,s.cheeks*.0014,'color')

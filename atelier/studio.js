@@ -1,8 +1,8 @@
-import {showcase} from './showcase.js?v=atelier36'
+import {showcase} from './showcase.js?v=atelier37'
 import {match} from './inspiration.js?v=atelier35'
 import {canvas,photo,detect} from './photo.js?v=atelier35'
-import {paint} from './paint.js?v=atelier34'
-import {looks,preset,groups,blushShades} from './looks.js?v=atelier34'
+import {paint} from './paint.js?v=atelier37'
+import {looks,preset,groups,blushShades,foundationShades,foundationRGB} from './looks.js?v=atelier37'
 import {resetZoom,output,clearDownloads} from './preview.js?v=atelier31'
 const $=id=>document.getElementById(id)
 $('lookCount').textContent=looks.length
@@ -254,6 +254,50 @@ function colours(parent,key,label){
  select()
  return select
 }
+let faceProduct='Foundation'
+function complexion(parent){
+ const switcher=el(parent,'div','','faceProducts')
+ for(const name of ['Foundation','Blush']){
+  button(switcher,name,()=>{
+   faceProduct=name
+   parent.scrollTop=0
+   controls()
+  },faceProduct===name)
+ }
+ if(faceProduct==='Blush'){
+  colours(parent,'blush','Blush')
+  range(parent,'cheeks','Blush')
+ }else{
+  const title=el(parent,'small')
+  const strip=el(parent,'div','','strip foundationShades')
+  function mark(){
+   title.textContent='Shade · '+(look.foundation==='Match'?'Skin match':look.foundation)
+   for(const [i,b] of Array.from(strip.children).entries()){
+    b.setAttribute('aria-pressed',String(foundationShades[i]===look.foundation))
+   }
+  }
+  for(const shade of foundationShades){
+   const b=button(strip,'',()=>{
+    if(look.foundation===shade&&look.coverage)return
+    if(!look.coverage)return change({...look,foundation:shade,coverage:base().coverage})
+    change({...look,foundation:shade},true,false)
+    mark()
+   })
+   b.className='swatch'
+   b.style.setProperty('--c','rgb('+foundationRGB(face.rgb,shade).join(',')+')')
+   b.title=shade==='Match'?'Skin match':shade
+   b.setAttribute('aria-label','Foundation '+b.title)
+  }
+  mark()
+  const intensity=range(parent,'coverage','Intensity')
+  intensity.querySelector('input').setAttribute('aria-label','Foundation intensity')
+ }
+ if(advanced){
+  range(parent,'bronze','Bronzer')
+  range(parent,'sculpt','Contour')
+  range(parent,'light','Highlighter')
+ }
+}
 function products(parent){
  if(tab==='Lips'){
   const markLip=colours(parent,'lip','Lipstick')
@@ -295,8 +339,7 @@ function products(parent){
    range(parent,'brow','Brows')
   }
  }else{
-  colours(parent,'blush','Blush');range(parent,'cheeks','Blush');range(parent,'coverage','Coverage')
-  if(advanced){range(parent,'bronze','Bronzer');range(parent,'sculpt','Contour');range(parent,'light','Highlighter')}
+  complexion(parent)
  }
 }
 function controls(){
@@ -335,7 +378,7 @@ function controls(){
   })
   range(parent,'strength','Intensity')
  }else{
-  if(!advanced)button(parent,tab==='Eyes'?'Liner & lashes':'More adjustments',()=>{advanced=true;modal(tab==='Eyes'?'Liner & lashes':tab);controls()}).className='adjust'
+  if(!advanced)button(parent,tab==='Eyes'?'Liner & lashes':tab==='Face'?'More +':'More adjustments',()=>{advanced=true;modal(tab==='Eyes'?'Liner & lashes':tab);controls()}).className='adjust'
   products(parent)
  }
  parent.scrollTop=y
@@ -348,7 +391,7 @@ function controls(){
   }
  })
 }
-for(const name of ['Looks','Lips','Eyes','Glitter','Face'])button($('tabs'),name,()=>{tab=name;clearTiles(tools);controls()})
+for(const name of ['Looks','Lips','Eyes','Glitter','Face'])button($('tabs'),name,()=>{tab=name;tools.scrollTop=0;clearTiles(tools);controls()})
 $('reset').onclick=()=>{resetZoom();change(base());notice('Preset restored. Undo to bring back your edits.',2200)}
 $('deletePhoto').onclick=()=>{
  modal('Delete this photo?')
@@ -387,7 +430,7 @@ async function discard(){
  for(const c of [source,original,result])c.width=c.height=0
  for(const input of ['capture','library','refs'])$(input).value=''
  source=face=replaceAt=null
- referenceId=0;advanced=false;tab='Looks';look=preset()
+ referenceId=0;advanced=false;tab='Looks';faceProduct='Foundation';look=preset()
  collapse()
  $('edit').hidden=true
  $('edit').inert=false
@@ -419,7 +462,7 @@ function applyMatch(index){
  const ref=references[index]
  if(!ref.settings)return notice(ref.error)
  if(look.matchId===ref.id)return
- change({...look,...ref.settings,finish:'Satin',gloss:72,name:'Matched look',matchId:ref.id,strength:94})
+ change({...look,...ref.settings,finish:'Satin',gloss:72,name:'Matched look',matchId:ref.id,strength:50,baseStrength:94})
  resetZoom();sheet.close()
  document.body.append($('status'))
  notice('Look matched · Colours and eye finish are approximate. Undo to revert.',3800)
@@ -511,5 +554,5 @@ $('download').onclick=()=>{
 }
 $('book').onclick=()=>{
  const s=look
- send('book',['Atelier · '+bookingService+' · '+s.name,'Intensity '+s.strength+'%','Lips '+s.lip+' '+s.finish+' '+s.lipAmount+'%','Lip gloss '+s.gloss+'%','Lip liner '+s.edgeColor+' '+s.edge+'%','Shadow '+(s.design&&!s.matchId?s.design+' ':'')+[s.inner,s.crease,s.shadow].join('/')+' '+(s.shimmer?'shimmer':'matte')+' '+s.shade+'%','Glitter '+s.glitter+' '+s.glitterAmount+'%','Liner '+s.liner+' '+s.shape+' '+s.width+'%','Lashes '+s.lashes+' '+s.lashStyle+' weight '+s.thickness+'% mascara '+s.lashAmount+'%','Brows '+s.brow+'%','Coverage '+s.coverage+'%','Blush '+s.blush+' '+s.cheeks+'%','Bronzer '+s.bronze+'%','Contour '+s.sculpt+'%','Highlight '+s.light+'%'].join(' · '))
+ send('book',['Atelier · '+bookingService+' · '+s.name,'Intensity '+s.strength+'%','Lips '+s.lip+' '+s.finish+' '+s.lipAmount+'%','Lip gloss '+s.gloss+'%','Lip liner '+s.edgeColor+' '+s.edge+'%','Shadow '+(s.design&&!s.matchId?s.design+' ':'')+[s.inner,s.crease,s.shadow].join('/')+' '+(s.shimmer?'shimmer':'matte')+' '+s.shade+'%','Glitter '+s.glitter+' '+s.glitterAmount+'%','Liner '+s.liner+' '+s.shape+' '+s.width+'%','Lashes '+s.lashes+' '+s.lashStyle+' weight '+s.thickness+'% mascara '+s.lashAmount+'%','Brows '+s.brow+'%','Foundation '+(s.coverage?s.foundation+' '+s.coverage+'%':'off'),'Blush '+s.blush+' '+s.cheeks+'%','Bronzer '+s.bronze+'%','Contour '+s.sculpt+'%','Highlight '+s.light+'%'].join(' · '))
 }

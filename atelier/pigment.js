@@ -194,6 +194,7 @@ export function prepareEye(image,lid,lower,brow,tilt,side,level,softness){
   const outer=pigment(s.shadow),mid=pigment(s.crease),inner=pigment(s.inner)
   const dark=s.depth==='full',smoke=type==='smoke',halo=type==='halo'
   const cut=type==='cut crease',smudge=type==='smudge',lifted=type==='wing'
+  const boost=Math.max(0,power-1)
   const amount=power*s.shade/100
   const wingDepth=lifted?.91:smoke?.86:smudge?.35:dark?.61:.40
   if(!amount&&!s.glitterAmount)return
@@ -231,10 +232,10 @@ export function prepareEye(image,lid,lower,brow,tilt,side,level,softness){
    const value=L*(1-shade*.53-.14*arc-.18*root-outerBlend*.115)+
     Math.max(0,pigmentLight)*.37*exposed+(255-L)*sheen*exposed
    const surface=clamp(.65+L/420)
-   const tint=(below?.42:.80)*surface*(1-.12*softness)
+   const tint=(below?.42:.80)*surface*(1-.12*softness)*(1+boost*.45)
    for(let j=0;j<3;j++){
     const chroma=inner[j]*brightWeight+mid[j]*transition+outer[j]*depth-grey
-    pixels[k+j]=value+(src[k+j]-L)*(1-tint)+chroma*tint+detail[i]*.16
+    pixels[k+j]=value*(1-boost*.17*darkWeight)+(src[k+j]-L)*(1-clamp(tint))+chroma*tint+detail[i]*.16
    }
    pixels[k+3]=255*clamp(amount*density*coverage)
   }
@@ -242,7 +243,7 @@ export function prepareEye(image,lid,lower,brow,tilt,side,level,softness){
    const density=s.glitterAmount/100,metal=pigment(s.glitter)
    for(const {i,glint,threshold} of flecks){
     if(threshold>=density)break
-    const alpha=glint*power*(.62+.38*density)*smooth(0,.045,density-threshold)
+    const alpha=clamp(glint*power*(.62+.38*density)*smooth(0,.045,density-threshold))
     const k=4*i,previous=pixels[k+3]/255
     const combined=previous+(1-previous)*alpha
     if(!combined)continue
@@ -398,7 +399,7 @@ function prepareLashes(area,span,end,upper,ceiling,side,tilt,origin,softness){
   }
   target.save()
   target.globalCompositeOperation='source-over'
-  target.globalAlpha=power*(.93-.23*softness)
+  target.globalAlpha=clamp(power*(.93-.23*softness))
   target.imageSmoothingQuality='high'
   target.drawImage(fitted,left,top,w,h)
   target.restore()
@@ -455,9 +456,10 @@ export function prepareLips(image,lips,mouth,level,softness){
   if(!s.lipAmount&&!s.gloss&&!s.edge)return
   const lip=pigment(s.lip),liner=pigment(s.edgeColor)
   const matte=s.finish==='Matte'
-  const saturation=s.lipAmount*(matte?.0097:.009)*(1-.14*softness)
+  const boost=Math.max(0,power-1)
+  const saturation=clamp(s.lipAmount*(matte?.0097:.009)*(1-.14*softness)*(1+boost*.56))
   const brightness=.32+.68*lip[3]/133
-  const reflect=s.gloss/100
+  const reflect=s.gloss/100*(1+boost*.38)
   for(const i of usable){
    const k=i*4,L=light[i],v=centre[i]
    const edge=border[i]
@@ -465,7 +467,7 @@ export function prepareLips(image,lips,mouth,level,softness){
    const amount=saturation*(.88+.12*smooth(.0,.06,edge))
    const pencil=s.edge*.007*bell(edge-.009,.037)
    const pigmentLight=L*(brightness+v*.39)+detail[i]*(matte?.08:.18)
-   const colourScale=Math.min(1,.32+L/178)
+   const colourScale=Math.min(1,.32+L/178)*(1+boost*.23)
    const sheen=reflect*gloss[i]+(matte?0:amount*.17*Math.max(0,v))
    for(let j=0;j<3;j++){
     const tinted=pigmentLight+(lip[j]-lip[3])*colourScale
@@ -473,7 +475,7 @@ export function prepareLips(image,lips,mouth,level,softness){
     const lined=base*(1-pencil)+pencil*(L*.58+(liner[j]-liner[3])*colourScale)
     pixels[k+j]=lined+((255-j*7)-lined)*sheen
    }
-   pixels[k+3]=255*power*opacity
+   pixels[k+3]=255*Math.min(power,1)*opacity
   }
   area.draw(target)
  }
