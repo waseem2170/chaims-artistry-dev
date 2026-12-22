@@ -1,4 +1,4 @@
-import {looks,preset} from './looks.js?v=atelier37'
+import {looks,preset} from './looks.js?v=atelier43'
 
 // Pre-rendered on the sample model. Resolve names after the catalogue is sorted.
 const featured=['Golden Bride','Plum Flick','Ruby Velvet','Jade Silk','Rose Satin','Blue Hour']
@@ -19,7 +19,7 @@ export function showcase(){
    const img=new Image()
    img.alt='';img.draggable=false
    if(id==='guest')img.className='original'
-   img.src='featured/'+id+'.webp?v=atelier41'
+   img.src='featured/'+id+'.webp?v=atelier43'
    card.append(img)
   }
   deck.append(card)
@@ -123,11 +123,18 @@ export function showcase(){
  })
  reduce.addEventListener('change',reset)
  settle()
- deck.style.visibility='hidden'
- const initial=cards.filter((_,i)=>Math.abs(pos(i))<=1)
- Promise.allSettled(initial.map(card=>card.firstChild.decode())).then(()=>{
-  deck.style.visibility=''
-  if(!document.getElementById('intro').hidden)enter()
- })
- return {selected,enter}
+ // Wait for the logo, every carousel photo (including the original),
+ // and the fonts actually used by the opening layout.
+ // Resolve font requests after the final card captions have laid out.
+ deck.getBoundingClientRect()
+ const images=Array.from(document.images)
+ const ready=Promise.all([
+  ...images.map(img=>img.decode?img.decode():new Promise((resolve,reject)=>{
+   if(img.complete)return img.naturalWidth?resolve():reject()
+   img.addEventListener('load',resolve,{once:true})
+   img.addEventListener('error',reject,{once:true})
+  })),
+  document.fonts?.ready
+ ])
+ return {selected,enter,ready}
 }

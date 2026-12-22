@@ -39,7 +39,7 @@ p{margin:10px 0 18px;color:#ebd5c7}
 .swatch{border-radius:50%;background:var(--c);border:7px solid var(--wine);outline:1px solid var(--rule)}
 .swatch[aria-pressed=true]{outline-color:var(--gold);box-shadow:none}
 footer{padding:8px 0;gap:10px;border-top:1px solid var(--rule);border-bottom:0}
-footer .gold{flex:1}footer .outline{width:43%;white-space:nowrap;letter-spacing:.07em;padding-inline:4px;color:var(--gold);border-color:#deb88c70}
+footer .gold{flex:1}footer .outline{width:100%;white-space:nowrap;letter-spacing:.07em;padding-inline:4px;color:var(--gold);border-color:#deb88c70}
 dialog{background:var(--wine);color:inherit;border:1px solid var(--rule);margin:auto auto 0;padding:16px 20px 24px;width:min(100%,560px);max-width:100%;max-height:55dvh;border-radius:22px 22px 0 0}
 dialog::backdrop{background:#12030566}#done{float:right}h2{font-size:30px}
 #options>button{display:block;width:100%;border-bottom:1px solid var(--rule)}
@@ -109,7 +109,7 @@ footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
 .refTile .removeRef{position:absolute;right:0;top:18px;display:grid;place-items:center;min-height:44px;width:44px;color:white;font:22px/1 Georgia;background:radial-gradient(circle,#29070cee 46%,transparent 49%)}
 #tabs button{padding-inline:3px}
 @media(max-width:360px){#tools .row input[type=range]{width:34%}}
-#browse{font-size:12px;color:var(--gold);text-decoration:underline;text-underline-offset:4px;padding:0 6px}
+
 #currentLook{font-size:clamp(16px,5vw,24px);line-height:1.04}
 #sheet.gallery{max-height:68dvh}
 /* Keep thumbnails in their own scroll area, below the category menu. */
@@ -135,7 +135,7 @@ footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
  #tools .lookRail img{height:clamp(45px,calc(40dvh - 258px),90px);width:84px;object-position:center 45%}
  #tools .lookRail{scrollbar-width:none}
 }
-@media(max-width:359px){#browse,.filters button,.lookGrid button{font-size:11px}#sheet.gallery{padding-inline:10px}}
+@media(max-width:359px){.filters button,.lookGrid button{font-size:11px}#sheet.gallery{padding-inline:10px}}
 @media(max-height:700px){.lookRail .palette{display:none}.lookRail button{padding-bottom:1px}}
 @media(min-width:760px),(orientation:landscape) and (max-height:560px){
  #sheet.gallery{max-height:92dvh}
@@ -229,7 +229,6 @@ footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
 #tools .lipRow button{font-size:12px;color:var(--gold);padding:0;text-decoration:underline;text-underline-offset:3px}
 #tools .lipRow button:disabled{text-decoration:none}
 @media(max-height:840px) and (max-width:759px) and (orientation:portrait){
- #edit:has(.lipRow){grid-template-rows:minmax(0,1fr) clamp(290px,40dvh,350px)}
  #tools:has(.lipRow) .strip{padding-block:1px}
  #tools:has(.lipRow) small,#tools:has(.lipRow) .adjust{line-height:24px;min-height:24px}
  #tools .lipRow,#tools .lipRow button,#tools .lipRow input{min-height:32px;height:32px}
@@ -321,9 +320,6 @@ footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
 #tools:has(.faceProducts) .row{margin-top:0}
 #tools:has(.faceProducts) .adjust{min-height:34px}
 #sheet .faceProducts{justify-content:center}
-@media(max-width:759px) and (orientation:portrait){
- #edit:has(#tools .faceProducts){grid-template-rows:minmax(0,1fr) clamp(304px,40dvh,350px)}
-}
 @media(max-width:360px){
  .faceProducts{gap:4px}
  .faceProducts button{padding-inline:3px}
@@ -344,14 +340,23 @@ footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
 .blushShapes svg{display:block;width:100%;height:100%}
 .blushShapes [aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold);background:#61282d}
 @media(max-width:759px) and (orientation:portrait){
- #edit:has(#tools .blushShapes){grid-template-rows:minmax(0,1fr) clamp(358px,41dvh,385px)}
+ #edit:has(#tools .faceProducts){grid-template-rows:minmax(0,1fr) clamp(358px,41dvh,385px)}
 }
 @container (height < 236px) and (width >= 300px){
- #edit:has(#tools .blushShapes) #photoTools{flex-direction:column;right:4px;top:3px}
- #edit:has(#tools .blushShapes) #photoTools button{height:clamp(28px,18cqh,40px);width:38px;min-width:38px}
- #edit:has(#tools .blushShapes) #photoTools svg{width:17px;height:17px}
- #edit:has(#tools .blushShapes) #photoExports{right:50px;bottom:3px}
- #edit:has(#tools .blushShapes) .tag.after{right:52px;bottom:46px}
+ #edit:has(#tools .faceProducts) #photoTools{flex-direction:column;right:4px;top:3px}
+ #edit:has(#tools .faceProducts) #photoTools button{height:clamp(28px,18cqh,40px);width:38px;min-width:38px}
+ #edit:has(#tools .faceProducts) #photoTools svg{width:17px;height:17px}
+ #edit:has(#tools .faceProducts) #photoExports{right:50px;bottom:3px}
+ #edit:has(#tools .faceProducts) .tag.after{right:52px;bottom:46px}
 }
 
 #selfie:has(#still:not([hidden])) #cancelCamera{position:absolute;z-index:1;top:calc(10px + env(safe-area-inset-top));left:12px;border:1px solid var(--rule);border-radius:24px;padding:0 16px;background:#23080ad9;color:var(--gold)}
+
+#lookMenu{width:47%;position:relative;z-index:5}
+#lookMenu summary{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;cursor:pointer;font-size:clamp(10px,2.85vw,13px)}
+#lookMenu summary::-webkit-details-marker{display:none}
+#lookMenu[open] svg{transform:rotate(180deg)}
+#lookMenu>div{position:absolute;bottom:calc(100% + 8px);left:0;min-width:max(100%,165px);background:#390e14;box-shadow:0 6px 26px #16020699;border-radius:16px;border:1px solid #deb88c70;overflow:hidden}
+#lookMenu button{display:block;width:100%;padding:0 18px;font-size:14px;text-align:left;min-height:48px}
+#lookMenu button+button{border-top:1px solid var(--rule)}
+#lookMenu button:hover,#lookMenu button:focus-visible{background:#56212a}

@@ -1,6 +1,6 @@
-import {faceOutline,skinWeight} from './complexion.mjs?v=atelier39'
-import {lookPower,foundationRGB} from './looks.js?v=atelier37'
-import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier41'
+import {faceOutline,skinWeight,cheekOutline} from './complexion.mjs?v=atelier43'
+import {lookPower,foundationRGB} from './looks.js?v=atelier43'
+import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier43'
 import {canvas} from './photo.js?v=atelier38'
 const lips=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146]
 const mouth=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95]
@@ -27,6 +27,37 @@ function faceBoundary(w,h,p,d,tilt){
  }
  return boundary
 }
+// Work only on the cheek region. Combine a soft inset contour with the
+// skin weights from the original photo so a hair crossing the cheek stays clear.
+function cheekLayer(skin,p,d){
+ const outline=cheekOutline(p,0)
+ const left=Math.max(0,Math.floor(Math.min(...outline.map(v=>v[0]))))
+ const top=Math.max(0,Math.floor(Math.min(p[33][1],p[263][1])-.24*d))
+ const w=Math.min(skin.width-left,Math.ceil(Math.max(...outline.map(v=>v[0])))-left)
+ const h=Math.min(skin.height-top,Math.ceil(Math.max(...outline.map(v=>v[1])))-top)
+ const mask=canvas(w,h),mc=mask.getContext('2d')
+ mc.translate(-left,-top)
+ mc.globalCompositeOperation='lighter'
+ mc.globalAlpha=1/32
+ for(let n=0;n<32;n++){
+  const path=new Path2D()
+  loop(path,cheekOutline(p,.012+.11*n/31))
+  mc.fill(path)
+ }
+ mc.globalAlpha=1
+ mc.globalCompositeOperation='destination-in'
+ mc.drawImage(skin,0,0)
+ const layer=canvas(w,h),brush=layer.getContext('2d')
+ brush.translate(-left,-top)
+ return {apply(ctx,draw){
+  brush.globalCompositeOperation='copy'
+  brush.drawImage(ctx.canvas,0,0)
+  draw(brush)
+  brush.globalCompositeOperation='destination-in'
+  brush.drawImage(mask,left,top)
+  ctx.drawImage(layer,left,top)
+ }}
+}
 const masks=new WeakMap()
 const miniatureMasks=new WeakMap()
 export function paint(source,face,s,target){
@@ -42,14 +73,14 @@ export function paint(source,face,s,target){
  ctx.clearRect(0,0,w,h)
  ctx.drawImage(source,0,0,w,h)
  if(!power)return
- function layer(color,opacity,mode='source-over'){
+ function layer(ctx,color,opacity,mode='source-over'){
   ctx.globalCompositeOperation=mode
   ctx.globalAlpha=Math.min(1,Math.max(0,opacity*power*adapt))
   ctx.fillStyle=ctx.strokeStyle=color
  }
- function glow(pos,rx,ry,angle,color,opacity,mode){
+ function glow(ctx,pos,rx,ry,angle,color,opacity,mode){
   ctx.save();ctx.translate(...pos);ctx.rotate(angle);ctx.scale(rx*d,ry*d)
-  layer(color,mode==='screen'?opacity*Math.min(1,face.level/175)*(1-.35*cached.softness):opacity,mode)
+  layer(ctx,color,mode==='screen'?opacity*Math.min(1,face.level/175)*(1-.35*cached.softness):opacity,mode)
   const g=ctx.createRadialGradient(0,0,0,0,0,1)
   g.addColorStop(0,color);g.addColorStop(.24,color+'df');g.addColorStop(.52,color+'78')
   g.addColorStop(.79,color+'1c');g.addColorStop(1,color+'00')
@@ -125,7 +156,7 @@ export function paint(source,face,s,target){
   }
   sc.restore()
   const boundary=faceBoundary(w,h,p,d,tilt)
-  cached={skin,foundation:skin,shade:'Match',boundary,shadeEyes,shadeLips,softness}
+  cached={skin,cheeks:cheekLayer(skin,p,d),foundation:skin,shade:'Match',boundary,shadeEyes,shadeLips,softness}
   cache.set(source,cached)
  }
  const coverage=s.coverage/100
@@ -160,31 +191,33 @@ export function paint(source,face,s,target){
  // introducing any pigment when its own slider is off.
  const cheekGain=(1+.64*baseOpacity)/Math.max(1,1+(power-1)*.52)
  const definition=1+.42*baseOpacity
- for(let i=0;i<2;i++){
-  const side=i?1:-1,angle=tilt-side*.32
-  const mix=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t)
-  const outer=at(i?345:116),apple=at(i?425:205)
-  const round=s.placement==='apple',sun=s.placement==='sun',lifted=s.placement==='lifted'
-  const center=mix(apple,outer,round?.10:sun?.25:lifted?.74:s.placement==='sweep'?.45:.32+s.lift*.035)
-  const cheek=lifted?mix(center,at(i?263:33),.17):center
-  const cheekbone=mix(center,at(i?263:33),.33)
-  // Vary the pigment footprint independently from the contour and light.
-  const rx=round?.247:sun?.36:lifted?.32:.394
-  const ry=round?.242:sun?.168:lifted?.146:.175
-  const sweep=tilt-side*(round?0:sun?.06:lifted?.72:.42)
-  const hollow=mix(at(i?427:207),outer,.38)
-  const shadeStrength=(1-.32*cached.softness)*Math.min(1,face.level/145)
-  glow(outer,.39,.255,angle,'#cf8256',s.bronze*.0026/Math.max(1,power),'color')
-  glow(hollow,.37,.22,angle,'#ab6853',s.sculpt*.0024*shadeStrength*definition,'soft-light')
-  glow(cheek,rx,ry,sweep,s.blush,s.cheeks*.0046*cheekGain,'color')
-  // A soft second pass maintains blush contrast on similarly coloured bases.
-  if(baseOpacity&&s.cheeks)glow(cheek,rx*1.1,ry*1.1,sweep,s.blush,s.cheeks*.0021*baseOpacity/Math.max(1,power),'source-over')
-  if(sun)glow(mix(cheek,at(5),.71),.35,.124,tilt,s.blush,s.cheeks*.0024*cheekGain,'color')
-  glow(cheekbone,.26,.148,angle,sheen,s.light*.00185*definition,'screen')
- }
- glow(at(6),.042,.16,tilt,sheen,s.light*.00145*definition,'screen')
- glow(at(4),.06,.045,tilt,sheen,s.light*.00165*definition,'screen')
- glow(at(18),.107,.057,tilt,sheen,s.light*.0012*definition,'screen')
+ if(s.cheeks||s.light||s.sculpt||s.bronze)cached.cheeks.apply(ctx,brush=>{
+  for(let i=0;i<2;i++){
+   const side=i?1:-1,angle=tilt-side*.32
+   const mix=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t)
+   const outer=at(i?345:116),apple=at(i?425:205)
+   const round=s.placement==='apple',sun=s.placement==='sun',lifted=s.placement==='lifted'
+   const center=mix(apple,outer,round?.10:sun?.25:lifted?.74:s.placement==='sweep'?.45:.32+s.lift*.035)
+   const cheek=lifted?mix(center,at(i?263:33),.17):center
+   const cheekbone=mix(center,at(i?263:33),.33)
+   // Vary the pigment footprint independently from the contour and light.
+   const rx=round?.247:sun?.36:lifted?.32:.394
+   const ry=round?.242:sun?.168:lifted?.146:.175
+   const sweep=tilt-side*(round?0:sun?.06:lifted?.72:.42)
+   const hollow=mix(at(i?427:207),outer,.38)
+   const shadeStrength=(1-.32*cached.softness)*Math.min(1,face.level/145)
+   glow(brush,outer,.39,.255,angle,'#cf8256',s.bronze*.0026/Math.max(1,power),'color')
+   glow(brush,hollow,.37,.22,angle,'#ab6853',s.sculpt*.0024*shadeStrength*definition,'soft-light')
+   glow(brush,cheek,rx,ry,sweep,s.blush,s.cheeks*.0046*cheekGain,'color')
+   // A soft second pass maintains blush contrast on similarly coloured bases.
+   if(baseOpacity&&s.cheeks)glow(brush,cheek,rx*1.1,ry*1.1,sweep,s.blush,s.cheeks*.0021*baseOpacity/Math.max(1,power),'source-over')
+   if(sun)glow(brush,mix(cheek,at(5),.71),.35,.124,tilt,s.blush,s.cheeks*.0024*cheekGain,'color')
+   glow(brush,cheekbone,.26,.148,angle,sheen,s.light*.00185*definition,'screen')
+  }
+ })
+ glow(ctx,at(6),.042,.16,tilt,sheen,s.light*.00145*definition,'screen')
+ glow(ctx,at(4),.06,.045,tilt,sheen,s.light*.00165*definition,'screen')
+ glow(ctx,at(18),.107,.057,tilt,sheen,s.light*.0012*definition,'screen')
  for(const eye of cached.shadeEyes)eye.shadeEye(ctx,s,power)
  ctx.restore()
  ctx.save()

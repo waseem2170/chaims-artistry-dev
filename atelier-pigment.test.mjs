@@ -187,3 +187,16 @@ test('Skin stays covered in side lighting while hair and glare fade out',()=>{
   assert.equal(skinWeight(level,level,level,100,1),0)
  }
 })
+
+test('Shadow reaches the inner lid and lower lash line while leaving the eye clear',()=>{
+ const {shadeEye}=features(portrait())
+ for(const i of groups.All){
+  const rgba=capture(shadeEye,{...preset(i),shade:100,glitterAmount:0})
+  const alpha=(x,y)=>rgba[(y*400+x)*4+3]
+  assert.ok(alpha(206,134)>35,looks[i][0]+' inner lid')
+  assert.ok(alpha(190,155)>10,looks[i][0]+' lower lash line')
+  assert.equal(alpha(190,144),0)
+  assert.equal(alpha(160,139),0)
+  assert.ok(preset(i).lowerLashes>0)
+ }
+})

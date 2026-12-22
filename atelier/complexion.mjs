@@ -30,3 +30,13 @@ export function skinWeight(light,local,level,chroma,edge){
  const similarity=1-fade(29,88,chroma)
  return similarity*shadow*highlight*(.82+.18*edge)
 }
+
+// Blush stays inside the measured jaw and temples, even when the
+// foundation extends beyond the landmarks to meet the hairline.
+export function cheekOutline(points,inset){
+ const [cx,cy]=points[168]
+ return oval.map(id=>{
+  const [x,y]=points[id]
+  return [x+(cx-x)*inset,y+(cy-y)*inset]
+ })
+}

@@ -129,7 +129,7 @@ const designs={
 
 export function prepareEye(image,lid,lower,brow,tilt,side,level,softness){
  const span=Math.max(1,Math.hypot(lid[0][0]-lid[8][0],lid[0][1]-lid[8][1]))
- const area=patch(image,lid[0],tilt,-side,span,[-.48,1.1,-.60,.91])
+ const area=patch(image,lid[0],tilt,-side,span,[-.48,1.17,-.64,1.1])
  const {local,light,detail,pixels,src}=area
  const upper=curve(lid.map(local)),bottom=curve([lid[0],...lower.slice().reverse(),lid[8]].map(local))
  const ceiling=curve(brow.slice(5).reverse().map(local))
@@ -140,22 +140,23 @@ export function prepareEye(image,lid,lower,brow,tilt,side,level,softness){
  const usable=[]
  area.each((i,x,y)=>{
   const t=x/end
-  if(t<-.44||t>=1.02)return
+  if(t<-.44||t>=1.14)return
   const lash=upper(x),low=bottom(x)
-  const space=Math.max(.16,Math.min(.62,.44*gap+.56*(ceiling(x)-lash)))
+  // Use the full curved gap below the brow, including the inner lid.
+  const space=Math.max(.16,Math.min(.82,.18*gap+.82*(ceiling(x)-lash)))
   // Continue the shadow towards the tail of the brow with a lifted edge.
   const height=(y-lash+Math.min(0,x)*.46)/space
   const lowerGap=low-y
   const skin=smooth(.03,.38,light[i]/Math.max(level,30))
-  const top=smooth(.0,.14,ceiling(x)-y)
-  const opacity=skin*top*smooth(1.015,.80,t)*smooth(-.035,.095,height)
+  const top=smooth(0,.115,ceiling(x)-y)
+  const opacity=skin*top*smooth(1.14,.855,t+.105*smooth(.28,.92,height))*smooth(-.025,.05,height)
   // Carry the outer shade up into the socket even where the lash line
   // curves steeply down. Taper the underside towards the brow tail.
   const socketLift=(y+Math.min(0,x)*.49)/gap
   const depth=bell(t-.095,.29)*bell(socketLift-.59,.56)*
    skin*top*smooth(-.015,.065,y-lash+Math.min(0,x)*.42)
-  const line=t>=0&&t<.96&&lowerGap>0?
-   bell(lowerGap,.074)*smooth(.94,.44,t)*smooth(0,.1,t)*skin:0
+  const line=t>=0&&t<1.06&&lowerGap>0?
+   bell(lowerGap,.095)*smooth(1.06,.76,t)*smooth(0,.07,t)*skin:0
   if((height>=1.12||opacity<.001)&&line<.001&&depth<.001)return
   u[i]=t;v[i]=height;mask[i]=opacity;under[i]=line;socket[i]=depth
   usable.push(i)
@@ -202,21 +203,22 @@ export function prepareEye(image,lid,lower,brow,tilt,side,level,softness){
   for(const i of usable){
    const x=u[i],y=v[i],k=i*4,L=light[i]
    const below=under[i]>0
-   const edge=smooth(-wing,.14,x)
+   const edge=smooth(-wing-.045,.16,x)
    const crease=.49+.12*(.5-x)
    const arc=bell(y-crease,cut?.145:.30)
-   const sweep=lifted?bell(y-.34,.39):1
-   const fade=smooth(reach,.22,y)
+   const sweep=lifted?.56+.44*bell(y-.34,.45):1
+   const fade=smooth(Math.min(1.1,reach+.16),.32,y)
    const outerBlend=socket[i]*wingDepth*smooth(-wing-.055,-.035,x)
-   const coverage=below?under[i]*(smoke?.68:smudge?.56:dark?.42:.23):
+   const coverage=below?under[i]*(smoke?.72:smudge?.62:dark?.5:.34):
     1-(1-mask[i]*edge*fade*sweep)*(1-outerBlend)
    if(coverage<.001)continue
 
    // One blend per pixel. No stacked white spots at the tear ducts.
    const band=bell(y-.24,cut?.21:.35)
-   const lidLight=bell(x-focus,width)*band
+   const innerLid=smooth(.62,.99,x)*bell(y-.23,.48)
+   const lidLight=Math.max(bell(x-focus,width)*band,.62*innerLid)
    const corner=smooth(lifted?.56:.49,.025,x)
-   const outerWeight=below?1:smudge?smooth(.47,.08,y):
+   const outerWeight=below?1-.62*smooth(.42,.95,x):smudge?smooth(.47,.08,y):
     smoke?.5+.5*fade:halo?Math.max(corner,smooth(.55,.88,x)):
     type==='wash'?.29+.42*corner:corner
    const darkWeight=clamp(outerWeight*(1-.5*smooth(.37,.84,y))+(cut?.57:.12)*arc+outerBlend*.45)
@@ -237,7 +239,7 @@ export function prepareEye(image,lid,lower,brow,tilt,side,level,softness){
     const chroma=inner[j]*brightWeight+mid[j]*transition+outer[j]*depth-grey
     pixels[k+j]=value*(1-boost*.17*darkWeight)+(src[k+j]-L)*(1-clamp(tint))+chroma*tint+detail[i]*.16
    }
-   pixels[k+3]=255*clamp(amount*density*coverage)
+   pixels[k+3]=255*clamp(amount*density)*coverage
   }
   if(s.glitterAmount){
    const density=s.glitterAmount/100,metal=pigment(s.glitter)
@@ -261,7 +263,7 @@ export function prepareEye(image,lid,lower,brow,tilt,side,level,softness){
  }
  return {
   shadeEye,
-  drawLashes:prepareLashes(area,span,end,upper,ceiling,side,tilt,lid[0],softness),
+  drawLashes:prepareLashes(area,span,end,upper,bottom,ceiling,side,tilt,lid[0],softness),
   shadeBrow:prepareBrow(image,brow,side,tilt,level)
  }
 }
@@ -311,7 +313,7 @@ function softenInk(ctx,sigma){
 }
 
 // Supersample the lashes, then adapt their edge softness to the photo.
-function prepareLashes(area,span,end,upper,ceiling,side,tilt,origin,softness){
+function prepareLashes(area,span,end,upper,bottom,ceiling,side,tilt,origin,softness){
  const {w,h,left,top}=area
  const scale=Math.min(1,138/span),quality=span<80?4:2
  const fitted=canvas(Math.ceil(w*scale),Math.ceil(h*scale))
@@ -325,7 +327,7 @@ function prepareLashes(area,span,end,upper,ceiling,side,tilt,origin,softness){
  pen.scale(-side*span,-span)
  let last
  return function drawLashes(target,s,power){
-  const key=[s.shape,s.width,s.depth,s.lashes,s.lashStyle,s.thickness,s.lashAmount].join('/')
+  const key=[s.shape,s.width,s.depth,s.lashes,s.lashStyle,s.thickness,s.lashAmount,s.lowerLashes].join('/')
   if(last!==key){
    last=key
    pen.save()
@@ -395,6 +397,29 @@ function prepareLashes(area,span,end,upper,ceiling,side,tilt,origin,softness){
       pen.bezierCurveTo(x-.98*reach+thick*.24,y+.59*rise,x-.49*reach+thick/2,y+.15*rise,x+thick/2,y)
       pen.fill()
      }
+    }
+   }
+   // Short, separated, tapered lower lashes follow the lower lid.
+   // Their roots sit just outside the eye and thin towards the tear duct.
+   if(s.lowerLashes){
+    const amount=s.lowerLashes/100
+    const count=bold?17:14
+    let seed=501+side
+    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+    pen.fillStyle='#100808'
+    for(let n=0;n<count;n++){
+     const t=.055+.83*(n+rand()*.65)/count
+     const x=t*end,y=bottom(x)-.008
+     const taper=smooth(.94,.53,t)
+     const length=(.067+.08*amount)*(.56+rand()*.64)*(.42+.58*taper)
+     const dx=length*((t-.47)*1.65+(rand()-.5)*.52)
+     const width=(.006+.010*amount)*(.76+rand()*.49)
+     pen.globalAlpha=amount*(.68+.3*rand())*taper
+     pen.beginPath()
+     pen.moveTo(x-width/2,y)
+     pen.quadraticCurveTo(x+dx*.33-width*.36,y-length*.66,x+dx,y-length)
+     pen.quadraticCurveTo(x+dx*.33+width*.36,y-length*.66,x+width/2,y)
+     pen.fill()
     }
    }
    fit.clearRect(0,0,fitted.width,fitted.height)
