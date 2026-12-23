@@ -5,7 +5,7 @@ import {requestTime,requestAge} from './admin-time.mjs';
 import {bucket,bookingPage,sortBookings} from './admin-list.mjs?v=20261213payment';
 import {ADMIN_SESSION_MS,requireFreshAdmin} from './admin-session.mjs';
 import {sendBookingEmail} from './booking-email.js?v=20261207attested';
-import {setupStudio} from './artist.js?v=atelier48';
+import {setupStudio} from './artist.js?v=atelier49';
 import {bookingConfig} from './booking-config.js';
 const $=id=>document.getElementById(id),status=t=>$('admin-status').textContent=t;
 let api,currentUser,bookings=[],activeTab='new',sessionVersion=0,page=1,search='',expiryTimer;
@@ -13,7 +13,7 @@ async function guard(){try{await requireFreshAdmin(currentUser);await api.requir
 
 const date=t=>new Intl.DateTimeFormat(locale(),{timeZone:'Europe/Brussels',dateStyle:'full',timeStyle:'short'}).format(new Date(t));
 function text(tag,value,className){const el=document.createElement(tag);el.textContent=value;if(tag==='dd'||tag==='h2')el.setAttribute('translate','no');if(className)el.className=className;return el;}
-const studio=setupStudio({guard,getUser:()=>currentUser,getApi:()=>api,date});
+const studio=setupStudio({guard,getUser:()=>currentUser,date});
 function render(){
  studio.list(bookings);
  const host=$('admin-bookings');host.replaceChildren();host.setAttribute('aria-labelledby','tab-'+activeTab);

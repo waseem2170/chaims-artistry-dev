@@ -538,9 +538,35 @@ async function reserve(id,headers){
  const result=await changeCount(url,headers,updateTime,used+1)
  if(!result.ok)throw new RequestError('Refresh the appointment',409)
  const reserved=await result.json()
- return {count:used+1,release:()=>changeCount(url,headers,reserved.updateTime,used)}
+ return {count:used+1,url,release:()=>changeCount(url,headers,reserved.updateTime,used)}
 }
 
+// Standard GPT Image 2.6 Flare image edits, in millionths of a US dollar.
+// https://developers.openai.com/api/docs/models/gpt-image-2.6-flare
+function estimatedMicros(usage){
+ const {text_tokens:text,image_tokens:image}=usage?.input_tokens_details||{}
+ const output=usage?.output_tokens
+ if(![text,image,output].every(n=>Number.isSafeInteger(n)&&n>=0)||!output)return null
+ if(usage.input_tokens!==text+image)return null
+ const amount=5*text+8*image+30*output
+ return Number.isSafeInteger(amount)?amount:null
+}
+async function recordCost(slot,headers,amount){
+ // A separate field per reserved slot keeps concurrent completions independent.
+ const field='studioCostMicros'+slot.count
+ const query=new URLSearchParams({'updateMask.fieldPaths':field,'currentDocument.exists':'true'})
+ const result=await fetch(slot.url+'?'+query,{method:'PATCH',signal:AbortSignal.timeout(4000),
+  headers:{...headers,'Content-Type':'application/json'},
+  body:JSON.stringify({fields:{[field]:{integerValue:String(amount)}}})})
+ return result.ok
+}
+function renderSize(value){
+ // Match the source framing for the comparison, within the original pixel budget.
+ const ratio=Math.min(3,Math.max(1/3,Number(value)||2/3))
+ const units=Math.sqrt(1024*1536/256/ratio)
+ const w=Math.floor(units*ratio),h=Math.floor(units)
+ return Math.min(w,3*h)*16+'x'+Math.min(h,3*w)*16
+}
 async function preview(request,env,responseHeaders){
  const headers=await authorize(request)
  const form=await boundedFormData(request,6*1024*1024)
@@ -556,9 +582,11 @@ async function preview(request,env,responseHeaders){
  }
  edit.set('model','gpt-image-2.6-flare')
  edit.set('quality','high')
- edit.set('size','1024x1536')
+ edit.set('size',renderSize(form.get('aspect')))
  edit.set('output_format','jpeg')
- edit.set('prompt',instruction)
+ const change=form.get('adjustment')??''
+ if(typeof change!=='string'||change.length>600)throw new RequestError('Invalid makeup adjustments',400)
+ edit.set('prompt',change.trim()?instruction+'\nArtist requests for Mode C (makeup only). Preserve all identity and output requirements. Apply these adjustments to the draft: '+JSON.stringify(change.trim()):instruction)
  const slot=await reserve(id,headers)
  responseHeaders['X-Studio-Uses']=String(slot.count)
  try{
@@ -566,10 +594,18 @@ async function preview(request,env,responseHeaders){
    method:'POST',headers:{Authorization:'Bearer '+env.OPENAI_API_KEY},body:edit,redirect:'error',signal:AbortSignal.timeout(120000)
   })
   if(!result.ok)throw Error()
-  const encoded=(await result.json()).data?.[0]?.b64_json
+  const {data,usage}=await result.json()
+  const encoded=data?.[0]?.b64_json
   if(!encoded?.startsWith('/9j/')||encoded.length>16000000)throw Error()
   const raw=atob(encoded),bytes=new Uint8Array(raw.length)
   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+  // Missing usage or a bookkeeping failure must never discard a paid image.
+  const amount=estimatedMicros(usage)
+  if(amount!==null){
+   responseHeaders['X-Studio-Cost-Micros']=String(amount)
+   const saved=await recordCost(slot,headers,amount).catch(()=>false)
+   responseHeaders['X-Studio-Cost-Saved']=String(saved)
+  }
   return new Response(bytes,{headers:{...responseHeaders,'Content-Type':'image/jpeg'}})
  }catch{
   const released=await slot.release().catch(()=>null)
@@ -582,10 +618,10 @@ export default {async fetch(request,env){
  if(request.headers.get('Origin')!==origin)return new Response('Denied',{status:403})
  const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers':'Authorization, Content-Type, X-Firebase-AppCheck',
-  'Access-Control-Expose-Headers':'X-Studio-Uses','Cache-Control':'no-store','Vary':'Origin','X-Content-Type-Options':'nosniff'}
+  'Access-Control-Expose-Headers':'X-Studio-Uses, X-Studio-Cost-Micros, X-Studio-Cost-Saved','Cache-Control':'no-store','Vary':'Origin','X-Content-Type-Options':'nosniff'}
  const {pathname}=new URL(request.url)
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers})
- if(pathname==='/ready'&&request.method==='GET')return Response.json({ready:!!env.OPENAI_API_KEY},{headers})
+ if(pathname==='/ready'&&request.method==='GET')return Response.json({ready:!!env.OPENAI_API_KEY,adjustments:true},{headers})
  if(pathname!=='/preview'||request.method!=='POST')return new Response('Not found',{status:404,headers})
  if(!env.OPENAI_API_KEY)return new Response('Unavailable',{status:503,headers})
  try{return await preview(request,env,headers)}

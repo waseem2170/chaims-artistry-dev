@@ -7,16 +7,17 @@ import {validToken,jwk} from '../email-worker/app-check-fixture.mjs'
 const origin='https://waseem2170.github.io'
 const env={OPENAI_API_KEY:'test-only'}
 const file=new Blob([Uint8Array.of(255,216,255),new Uint8Array(120)],{type:'image/jpeg'})
-function request(consent='yes',overrides={}){
+function request(consent='yes',overrides={},extra={}){
  const body=new FormData()
  body.append('bookingId','example')
  body.append('before',file,'private-name.jpg')
  body.append('after',file,'private-name.jpg')
  body.append('consent',consent)
  body.append('notes','Never forward')
+ for(const [key,value] of Object.entries(extra))body.set(key,value)
  return new Request('https://worker.test/preview',{method:'POST',headers:{Origin:origin,Authorization:'Bearer fake','X-Firebase-AppCheck':validToken,...overrides},body})
 }
-function setup(t,{enabled=true,status='confirmed',count=0,fail=false,conflict=false}={}){
+function setup(t,{enabled=true,status='confirmed',count=0,fail=false,conflict=false,usage,failCost=false}={}){
  const edits=[],writes=[]
  t.mock.method(globalThis,'fetch',async(url,options)=>{
   if(url.includes('/jwks'))return Response.json({keys:[jwk]})
@@ -25,13 +26,14 @@ function setup(t,{enabled=true,status='confirmed',count=0,fail=false,conflict=fa
   if(url.includes('bookings/example')){
    if(options.method==='PATCH'){
     writes.push({url,body:JSON.parse(options.body)})
+    if(failCost&&url.includes('studioCostMicros'))throw Error('offline')
     return Response.json({updateTime:'v2'},{status:conflict?409:200})
    }
    return Response.json({updateTime:'v1',fields:{studioUses:{integerValue:String(count)},status:{stringValue:status}}})
   }
   if(url==='https://api.openai.com/v1/images/edits'){
    edits.push(options)
-   return Response.json({data:[{b64_json:'/9j/AA=='}]},{status:fail?500:200})
+   return Response.json({usage,data:[{b64_json:'/9j/AA=='}]},{status:fail?500:200})
   }
   throw Error('Unexpected request')
  })
@@ -75,4 +77,41 @@ test('on provider failure undo only our own reservation',async t=>{
  assert.equal(result.status,502)
  assert.equal(result.headers.get('X-Studio-Uses'),'0')
  assert.match(writes[1].url,/currentDocument.updateTime=v2/)
+})
+
+const usage={input_tokens_details:{text_tokens:1000,image_tokens:1000},input_tokens:2000,output_tokens:1400,total_tokens:3400}
+test('estimate uses distinct text, image and output prices and records only this slot',async t=>{
+ const {edits,writes}=setup(t,{count:1,usage})
+ const response=await worker.fetch(request('yes',{},{adjustment:'Softer lashes',aspect:'0.5625'}),env)
+ assert.equal(response.status,200)
+ assert.equal(response.headers.get('X-Studio-Cost-Micros'),'55000')
+ assert.equal(response.headers.get('X-Studio-Cost-Saved'),'true')
+ assert.match(response.headers.get('Access-Control-Expose-Headers'),/X-Studio-Cost-Micros/)
+ assert.match(writes[1].url,/updateMask.fieldPaths=studioCostMicros2/)
+ assert.deepEqual(writes[1].body,{fields:{studioCostMicros2:{integerValue:'55000'}}})
+ assert.match(edits[0].body.get('prompt'),/Softer lashes/)
+ assert.doesNotMatch(edits[0].body.get('prompt'),/Never forward|private-name/)
+ const [w,h]=edits[0].body.get('size').split('x').map(Number)
+ assert.ok(Math.abs(w/h-.5625)<.01&&w%16===0&&h%16===0&&w*h<=1024*1536)
+})
+test('metadata failures do not lose an image or release a paid slot',async t=>{
+ const {writes}=setup(t,{usage,failCost:true})
+ const response=await worker.fetch(request(),env)
+ assert.equal(response.status,200)
+ assert.equal(response.headers.get('X-Studio-Cost-Saved'),'false')
+ assert.equal(response.headers.get('X-Studio-Cost-Micros'),'55000')
+ assert.equal(writes.length,2)
+})
+test('unknown token breakdown leaves the cost unknown',async t=>{
+ const {writes}=setup(t,{usage:{total_tokens:6000}})
+ const response=await worker.fetch(request(),env)
+ assert.equal(response.status,200)
+ assert.equal(response.headers.has('X-Studio-Cost-Micros'),false)
+ assert.equal(writes.length,1)
+})
+test('reject excessive adjustment text before spending',async t=>{
+ const {writes,edits}=setup(t)
+ const response=await worker.fetch(request('yes',{},{adjustment:'x'.repeat(601)}),env)
+ assert.equal(response.status,400)
+ assert.equal(writes.length+edits.length,0)
 })

@@ -12,15 +12,16 @@ const artist=parent!==window&&new URLSearchParams(location.search).has('consulta
 let initialLook
 const featured=showcase()
 if(artist){
- $('book').textContent='Review look'
+ $('book').textContent='Render look'
  $('camera').lastChild.textContent=' Take a portrait'
  $('close').textContent='End'
  $('close').title='End consultation'
  $('close').setAttribute('aria-label','End consultation')
  $('photoExports').hidden=true
- $('privacySummary').textContent='Editing is local. Only a separate AI preview with permission sends the two portraits to OpenAI.'
- $('privacySummary').nextElementSibling.textContent='Ending the consultation clears photos from Studio. Saved makeup settings and notes stay with the appointment.'
+ $('privacySummary').textContent='Atelier edits stay on this device. With client permission, AI Studio sends the original portrait, the Atelier look and any makeup adjustments through Cloudflare to OpenAI for a paid render.'
+ $('privacySummary').nextElementSibling.textContent='OpenAI may retain content for safety for up to 30 days or longer if required. Ending the session clears Studio photos and adjustments. Downloads remain on this device.'
  $('privacySummary').nextElementSibling.nextElementSibling.remove()
+ document.querySelector('.disclaimer').hidden=true
 }
 function reveal(){
  if(!document.documentElement.classList.contains('preparing'))return
@@ -607,7 +608,8 @@ $('privacy').onclick=()=>{
  modal('Your photos')
  el(options,'p',$('privacySummary').textContent)
  if(!artist)el(options,'p','Minimizing keeps your photos and edits ready for you. Clear them here or reload the page to remove them. Sharing or attaching a photo to a booking is always your choice.')
- el(options,'p',document.querySelector('.disclaimer').textContent,'fine')
+ if(artist)el(options,'p',$('privacySummary').nextElementSibling.textContent)
+ else el(options,'p',document.querySelector('.disclaimer').textContent,'fine')
  const policy=el(options,'a','Read our privacy policy')
  policy.href='../privacy.html'
  policy.target='_blank'
@@ -718,8 +720,9 @@ $('book').onclick=async()=>{
  render()
  $('edit').inert=true
  try{
+  await startLoading('Preparing your look…')
   const [before,after]=await Promise.all([jpeg(original),jpeg(result)])
-  parent.postMessage({action:'review',note,before,after},location.origin)
+  parent.postMessage({action:'review',note,before,after,aspect:original.width/original.height},location.origin)
  }catch{notice('Couldn’t prepare this preview. Please try again.')}
- finally{$('edit').inert=false}
+ finally{stopLoading();$('edit').inert=false}
 }
