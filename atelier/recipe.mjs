@@ -1,4 +1,4 @@
-import {looks,preset,foundationShades} from './looks.js?v=atelier45'
+import {looks,preset,foundationShades} from './looks.js?v=atelier48'
 
 const placements={apple:'Round',sweep:'Cheekbone sweep',lifted:'Lifted',sun:'Sun-kissed'}
 
@@ -43,7 +43,7 @@ export function restore(note){
  const [,service,name,...parts]=line.split(' · ')
  if(!['guest','bridal'].includes(service))return null
  const matched=name==='Matched look'
- const base=matched?parts.find(v=>v.startsWith('Base '))?.slice(5)||looks[0][0]:name
+ const base=matched?parts.find(v=>v.startsWith('Base '))?.slice(5)||'Rose Satin':name
  const index=looks.findIndex(([title])=>title===base)
  if(index<0)return null
  const s=preset(index)

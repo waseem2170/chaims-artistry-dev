@@ -1,4 +1,4 @@
-import {restore} from '../atelier/recipe.mjs?v=1'
+import {restore} from '../atelier/recipe.mjs?v=atelier48'
 import {bookingAttestation} from './firebase-attestation.js?v=20261210recovery'
 
 const service='https://chaims-studio-dev.waseem-malik1999.workers.dev'
@@ -92,7 +92,7 @@ export function setupStudio({guard,getUser,getApi,date}){
   frame.allowFullscreen=true
   frame.hidden=true
   const kind=booking?.people?.[0]?.makeup==='bridal'?'bridal':'guest'
-  frame.src=new URL('../atelier/studio.html?v=atelier47&consultation=1&service='+kind,import.meta.url)
+  frame.src=new URL('../atelier/studio.html?v=atelier48&consultation=1&service='+kind,import.meta.url)
   dialog.append(frame)
   s.timer=setTimeout(()=>failed(s),30000)
  }

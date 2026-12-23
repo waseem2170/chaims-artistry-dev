@@ -1,4 +1,4 @@
-import {matchedBlush} from './looks.js?v=atelier34'
+import {matchedBlush} from './looks.js?v=atelier48'
 import {detect} from './photo.js?v=atelier38'
 
 const clamp=(v,min,max)=>Math.round(Math.max(min,Math.min(max,v)))

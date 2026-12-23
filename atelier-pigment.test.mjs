@@ -101,8 +101,24 @@ test('Preset, selectable and matched blush stay in the cheek palette',()=>{
   check(Object.hasOwn(blushShades,matchedBlush(sample,[130,85,66])))
  }
 })
-test('New colour blends pair three different pigments with fuller lashes',()=>{
- const blends=groups.Colour.filter(i=>groups.New.includes(i)).map(i=>preset(i))
+test('Picks lead the rail and New follows with nine distinct variations',()=>{
+ const names=indices=>indices.map(i=>preset(i).name)
+ assert.deepEqual(names(groups.Picks),[
+  'Velvet Nude','Plum Veil','Soft Romance','Mocha Smoke','Lilac Ice','Saffron Silk',
+  'Cocoa Matte','Midnight Pearl','Pink Muse','Fig & Copper','Arabian Glam','Jade Silk',
+  'Peach Amethyst','Evening Glam','Ocean Glass','Plum Flick','Silver Smoke','Lilac Haze','Mango Orchid'
+ ])
+ assert.equal(groups.New.length,9)
+ assert.deepEqual([...groups.Picks,...groups.New],groups.All.slice(0,28))
+ assert.equal(new Set(names(groups.All)).size,looks.length)
+ const jade=preset(looks.findIndex(([name])=>name==='Lilac Jade'))
+ const haze=preset(looks.findIndex(([name])=>name==='Lilac Haze'))
+ assert.deepEqual(jade,{...haze,name:'Lilac Jade',index:jade.index,glitter:'#85d5cc',glitterAmount:77})
+ const recipes=groups.New.map(i=>preset(i)).map(({shadow,lip,design,shape})=>[shadow,lip,design,shape].join('/'))
+ assert.equal(new Set(recipes).size,groups.New.length)
+})
+test('Colour blends pair three different pigments with fuller lashes',()=>{
+ const blends=groups.Colour.map(i=>preset(i))
  const fuller=blends.filter(l=>['Dramatic','XL'].includes(l.lashes))
  const mixes=new Set()
  for(const s of fuller){
@@ -155,7 +171,20 @@ test('Browns progress from a light tan to cocoa on light and deep skin',()=>{
  }
 })
 
-import {faceOutline,skinWeight} from './atelier/complexion.mjs'
+import {faceOutline,skinWeight,foundationLift} from './atelier/complexion.mjs'
+test('Matched foundation never adds a dark shadow or sharpens pores',()=>{
+ for(const level of [45,110,190,225]){
+  for(const local of [level*.6,level,level*1.1]){
+   for(const near of [local-15,local,local+15]){
+    const lift=foundationLift(level,local,near,1,0)
+    assert.ok(lift>=0&&lift<=level*.075)
+    assert.ok(foundationLift(level,local,near,1,1)<lift)
+    assert.ok(foundationLift(level,local,near,0,0)<=lift)
+   }
+  }
+  assert.ok(foundationLift(level,level*.8,level*.75,1,0)>foundationLift(level,level,level,1,0))
+ }
+})
 
 test('Coverage reaches above a low forehead landmark and follows head tilt',()=>{
  for(const tilt of [-.4,0,.4]){
@@ -201,6 +230,17 @@ test('Shadow reaches the inner lid and lower lash line while leaving the eye cle
  }
 })
 
+test('Smoky looks stay close to the lower lashes and leave the cheek clear',()=>{
+ const {shadeEye}=features(portrait())
+ for(const name of ['Mocha Smoke','Evening Glam','Teal Velvet']){
+  const data=capture(shadeEye,preset(looks.findIndex(l=>l[0]===name)))
+  const alpha=y=>data[4*(y*400+160)+3]
+  assert.ok(alpha(161)>30)
+  assert.ok(alpha(170)<8)
+  assert.equal(alpha(180),0)
+ }
+})
+
 test('Complete presets include adjustable complexion, pencil and gel',()=>{
  for(const index of groups.All){
   const s=preset(index)
@@ -208,7 +248,7 @@ test('Complete presets include adjustable complexion, pencil and gel',()=>{
    assert.ok(s[key]>0&&s[key]<=100,s.name+' '+key)
   }
  }
- assert.ok(groups.New.some(i=>preset(i).name==='Plum Veil'))
+ assert.ok(groups.Picks.some(i=>preset(i).name==='Plum Veil'))
 })
 
 test('Concealer follows the lower lid without covering the eye or lash roots',()=>{

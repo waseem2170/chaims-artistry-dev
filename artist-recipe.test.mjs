@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {describe,restore} from './atelier/recipe.mjs'
-import {looks,preset} from './atelier/looks.js?v=atelier45'
+import {looks,preset} from './atelier/looks.js?v=atelier48'
 
 test('every preset and custom settings survive the booking round trip',()=>{
  for(const [i] of looks.entries()){
@@ -15,11 +15,16 @@ test('every preset and custom settings survive the booking round trip',()=>{
  const matched={...preset(3),name:'Matched look',matchId:2}
  assert.equal(restore(describe(matched,'bridal')).index,3)
 })
+test('matched bookings predating named bases keep their Rose Satin default',()=>{
+ const legacy=restore('Atelier · guest · Matched look · Intensity 72%')
+ assert.equal(looks[legacy.index][0],'Rose Satin')
+ assert.equal(legacy.strength,72)
+})
 test('malformed booking text cannot inject arbitrary editor options',()=>{
  assert.equal(restore('Some notes'),null)
  assert.equal(restore('Atelier · guest · unknown'),null)
  const s=restore('Atelier · guest · Plum Veil · Intensity 101% · Foundation constructor 90% · Lips pink 100%')
  assert.equal(s.strength,50)
  assert.equal(s.foundation,'Match')
- assert.equal(s.lip,preset(1).lip)
+ assert.equal(s.lip,preset(looks.findIndex(([name])=>name==='Plum Veil')).lip)
 })

@@ -156,7 +156,7 @@ export function prepareEye(image,lid,lower,brow,tilt,side,level,softness){
   const depth=bell(t-.095,.29)*bell(socketLift-.59,.56)*
    skin*top*smooth(-.015,.065,y-lash+Math.min(0,x)*.42)
   const line=t>=0&&t<1.06&&lowerGap>0?
-   bell(lowerGap,.095)*smooth(1.06,.76,t)*smooth(0,.07,t)*skin:0
+   bell(lowerGap,.068)*smooth(1.06,.76,t)*smooth(0,.07,t)*skin:0
   if((height>=1.12||opacity<.001)&&line<.001&&depth<.001)return
   u[i]=t;v[i]=height;mask[i]=opacity;under[i]=line;socket[i]=depth
   usable.push(i)
@@ -209,7 +209,7 @@ export function prepareEye(image,lid,lower,brow,tilt,side,level,softness){
    const sweep=lifted?.56+.44*bell(y-.34,.45):1
    const fade=smooth(Math.min(1.1,reach+.16),.32,y)
    const outerBlend=socket[i]*wingDepth*smooth(-wing-.055,-.035,x)
-   const coverage=below?under[i]*(smoke?.72:smudge?.62:dark?.5:.34):
+   const coverage=below?under[i]*(smoke?.54:smudge?.46:dark?.36:.26):
     1-(1-mask[i]*edge*fade*sweep)*(1-outerBlend)
    if(coverage<.001)continue
 
@@ -272,7 +272,7 @@ export function prepareEye(image,lid,lower,brow,tilt,side,level,softness){
 // Borrow colour from the upper cheek on this side of the face. Keep
 // the tear duct, waterline and lash roots clear even at full strength.
 function prepareConcealer(area,bottom,end,level){
- const {pixels,src,light,detail}=area
+ const {pixels,src,light}=area
  const samples=[[],[],[]]
  area.each((i,x,y)=>{
   const depth=bottom(x)-y
@@ -284,15 +284,15 @@ function prepareConcealer(area,bottom,end,level){
  const cheek=luma(...rgb),corrected=new Uint8ClampedArray(pixels.length)
  area.each((i,x,y)=>{
   const depth=bottom(x)-y,t=x/end
-  const fade=smooth(.018,.138,depth)*smooth(.50,.19,depth)*
+  const fade=smooth(.018,.125,depth)*smooth(.56,.23,depth)*
    smooth(-.16,.22,t)*smooth(1.07,.79,t)
-  const L=light[i],skin=smooth(.22,.62,L/cheek)
+  const L=light[i],skin=smooth(.22,.56,L/cheek)
   if(!fade||!skin)return
   const dark=clamp((cheek-L)/(.45*cheek))
-  const lift=Math.max(0,Math.min(.30*cheek,(cheek-L)*.62+.029*cheek))
+  const lift=Math.max(0,Math.min(.36*cheek,(cheek-L)*.74+.032*cheek))
   for(let j=0;j<3;j++){
    const warmth=[.045,.002,-.04][j]*dark*cheek
-   corrected[i*4+j]=L+lift+.24*detail[i]+.75*(rgb[j]-cheek)+.25*(src[i*4+j]-L)+warmth
+   corrected[i*4+j]=L+lift+.75*(rgb[j]-cheek)+.25*(src[i*4+j]-L)+warmth
   }
   corrected[i*4+3]=255*fade*skin*(.52+.48*dark)
  })

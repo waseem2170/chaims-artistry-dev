@@ -31,6 +31,15 @@ export function skinWeight(light,local,level,chroma,edge){
  return similarity*shadow*highlight*(.82+.18*edge)
 }
 
+// Keep the source's fine detail. Correct only low-frequency unevenness,
+// with a gentle lift in shade. Match must never deepen a pore or a fold.
+export function foundationLift(level,local,near,edge,structure){
+ const balance=Math.max(0,Math.min(level*.16,level-local))
+ const dip=Math.max(0,local-near)
+ const lift=edge*(.36*dip+.18*balance)+.018*level
+ return Math.min(.075*level,lift)*(1-.9*structure)
+}
+
 // Blush stays inside the measured jaw and temples, even when the
 // foundation extends beyond the landmarks to meet the hairline.
 export function cheekOutline(points,inset){

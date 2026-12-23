@@ -1,6 +1,6 @@
-import {faceOutline,skinWeight,cheekOutline} from './complexion.mjs?v=atelier43'
-import {lookPower,foundationRGB} from './looks.js?v=atelier45'
-import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier45'
+import {faceOutline,skinWeight,foundationLift,cheekOutline} from './complexion.mjs?v=atelier48'
+import {lookPower,foundationRGB} from './looks.js?v=atelier48'
+import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier48'
 import {canvas} from './photo.js?v=atelier38'
 const lips=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146]
 const mouth=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95]
@@ -153,15 +153,13 @@ export function paint(source,face,s,target){
     Math.abs(luma(fine,i-w*step*4)-luma(fine,i+w*step*4)):0
    const nose=noseWeight(x,y)
    const structure=Math.max(nose,Math.min(1,gradient/(level*.16)))
-   const balance=Math.max(-20,Math.min(20,level-local))
-   const correction=edge*(delta*(.46-.69*structure)+balance*.11*(1-structure))+
-    .021*level*(1-.82*structure)+.21*(light-near)
-   const shine=Math.max(0,Math.min(1,(local-level*.96)/(level*.36)))
+   const correction=foundationLift(level,local,near,edge,structure)
+   const shine=Math.max(0,Math.min(1,(local-level)/(level*.36)))
    const reflection=Math.min(1,Math.max(0,(light-near)/18))
    // Pressed powder follows the local undertone. Reduce glare without
    // painting white highlights or a dark film over shaded skin.
-   const softLight=light-Math.min(.17*light,Math.max(0,light-.93*level)*.48)
-   matte.data[i+3]=255*confidence*(.51*shine+.38*reflection)*(1-.9*structure)
+   const softLight=light-Math.min(.12*light,Math.max(0,light-level)*.39)
+   matte.data[i+3]=255*confidence*shine*(.5+.32*reflection)*(1-.9*structure)
    for(let j=0;j<3;j++){
     const reference=face.rgb[j]-level
     const regional=broad[i+j]-local

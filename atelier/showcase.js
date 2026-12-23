@@ -1,8 +1,8 @@
-import {looks,preset} from './looks.js?v=atelier45'
+import {looks,preset,groups} from './looks.js?v=atelier48'
 
-// Pre-rendered on the sample model. Resolve names after the catalogue is sorted.
-const featured=['Golden Bride','Plum Flick','Ruby Velvet','Jade Silk','Rose Satin','Blue Hour']
-const indices=featured.map(name=>looks.findIndex(([title])=>title===name))
+// The first six picks have pre-rendered portraits for the opening deck.
+const indices=groups.Picks.slice(0,6)
+const featured=indices.map(i=>looks[i][0])
 const layout=(x,y,r,s)=>`translate3d(${x}%,${y}%,0) rotate(${r}deg) scale(${s})`
 const place=n=>n===0?layout(0,0,0,1):Math.abs(n)===1?layout(64*n,6,8*n,.86):layout(129*Math.sign(n),11,16*Math.sign(n),.75)
 const ease='cubic-bezier(.22,.75,.22,1)'
@@ -10,7 +10,7 @@ const ease='cubic-bezier(.22,.75,.22,1)'
 export function showcase(){
  const $=selector=>document.querySelector('#intro '+selector)
  const deck=$('.deck'),caption=$('.selector [aria-live]'),reduce=matchMedia('(prefers-reduced-motion: reduce)')
- let current=1,bare=false,entering=false,moving=false,queue=0,run=0
+ let current=0,bare=false,entering=false,moving=false,queue=0,run=0
  const selected=()=>preset(indices[current])
  const cards=featured.map(name=>{
   const card=document.createElement('button')
@@ -19,7 +19,7 @@ export function showcase(){
    const img=new Image()
    img.alt='';img.draggable=false
    if(id==='guest')img.className='original'
-   img.src='featured/'+id+'.webp?v=atelier45'
+   img.src='featured/'+id+'.webp?v=atelier48'
    card.append(img)
   }
   deck.append(card)

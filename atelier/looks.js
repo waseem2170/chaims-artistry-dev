@@ -1,6 +1,14 @@
 // name, lips, blush, shadow, finish, lashes, base strength, coverage, cheeks, bronze,
 // sculpt, light, shadow depth, liner width, wing, shimmer, brow, cheek lift
 export const looks=[
+ ['Champagne Silk','#b7736b','#da8275','#593a38','Glossy','Dramatic',92,65,48,48,49,71,86,72,true,true,59,3],
+ ['Rose Latte','#ae5066','#d76a82','#803f50','Glossy','Medium',89,60,67,24,39,62,82,57,true,true,46,2],
+ ['Espresso Wing','#996052','#bc6d5f','#302120','Matte','Dramatic',96,71,44,55,68,35,90,95,true,false,72,5],
+ ['Lilac Pearl','#ae6071','#d67c87','#57385f','Glossy','Dramatic',95,72,51,28,47,77,91,67,false,true,65,3],
+ ['Honey Bronze','#a34a3b','#db7254','#6c331d','Satin','Dramatic',94,65,58,71,58,68,94,83,true,true,64,4],
+ ['Teal Velvet','#935443','#bb715d','#0e3542','Glossy','Dramatic',97,69,42,55,62,64,98,80,true,true,65,4],
+ ['Cocoa Pearl','#ac7666','#c57468','#452a30','Glossy','Dramatic',96,74,54,60,69,72,95,74,false,true,69,4],
+ ['Merlot Smoke','#791d35','#ae5968','#442131','Satin','Dramatic',95,68,47,33,55,53,92,64,false,false,58,3],
  ['Plum Veil','#a95360','#cd746f','#44283f','Glossy','Dramatic',97,76,45,68,52,41,89,59,false,true,65,3],
  ['Peach Amethyst','#ad5968','#db7c76','#552959','Glossy','XL',94,48,53,20,34,52,91,53,true,true,46,3],
  ['Lagoon Gold','#a85a48','#da8469','#124445','Satin','XL',96,45,46,44,37,48,98,63,true,true,54,4],
@@ -65,6 +73,14 @@ export const looks=[
 export const keys='name lip blush shadow finish lashes baseStrength coverage cheeks bronze sculpt light shade width wing shimmer brow lift'.split(' ')
 // Vary application technique separately from colour and strength.
 const accents={
+ 'Champagne Silk':{design:'cut crease',shape:'Cat eye',edgeColor:'#734133',edge:56,gloss:56,thickness:65,glitter:'#ffedc8',glitterAmount:24},
+ 'Rose Latte':{design:'petal',lashStyle:'flared',placement:'apple',edgeColor:'#733849',edge:46,gloss:79,lipAmount:74,thickness:61},
+ 'Espresso Wing':{design:'wing',shape:'Siren',placement:'lifted',edgeColor:'#502922',edge:68,lipAmount:75,thickness:80},
+ 'Lilac Pearl':{design:'spotlight',lashStyle:'flared',edgeColor:'#703d49',edge:48,gloss:83,glitter:'#e1e6fa',glitterAmount:52,lowerLashes:70,gel:82},
+ 'Honey Bronze':{design:'ombré',shape:'Cat eye',placement:'lifted',edgeColor:'#6e2d22',edge:57,lipAmount:78,gloss:27},
+ 'Teal Velvet':{design:'smoke',lashStyle:'flared',edgeColor:'#4d2922',edge:70,lipAmount:74,gloss:78,glitter:'#85d5cc',glitterAmount:28},
+ 'Cocoa Pearl':{design:'cut crease',lashStyle:'wispy',placement:'lifted',edgeColor:'#48231f',edge:77,gloss:86,lipAmount:63,glitter:'#ffedc8',glitterAmount:34},
+ 'Merlot Smoke':{design:'smudge',lashStyle:'open',edgeColor:'#4d182e',edge:61,lipAmount:83,gloss:21},
  'Plum Veil':{design:'spotlight',edgeColor:'#692f37',edge:62,gloss:39,lipAmount:70,lashStyle:'flared',thickness:75,lowerLashes:68,gel:82,concealer:86,powder:67,glitter:'#ecd5e3',glitterAmount:18},
  'Peach Amethyst':{design:'wing',lashStyle:'flared',shape:'Cat eye',edgeColor:'#693549',gloss:64},
  'Lagoon Gold':{design:'halo',lashStyle:'open',edgeColor:'#6e392d',glitter:'#ffe099',glitterAmount:26},
@@ -126,6 +142,10 @@ const accents={
 }
 // Inner lid and crease colours paired with the outer shadow in each row.
 const palettes={
+ 'Champagne Silk':['#ffeac9','#ac806e'],'Rose Latte':['#ffded1','#c07880'],
+ 'Espresso Wing':['#dbb39b','#885741'],'Lilac Pearl':['#f3e7ff','#b38fb8'],
+ 'Honey Bronze':['#ffda88','#be7442'],'Teal Velvet':['#a7f2e6','#357a7a'],
+ 'Cocoa Pearl':['#ffe3d7','#aa7162'],'Merlot Smoke':['#e6a3a0','#994b5c'],
  'Plum Veil':['#efd5dc','#95647c'],
  'Peach Amethyst':['#ffcf98','#c87981'],'Lagoon Gold':['#ffdb85','#388a84'],
  'Rose Cobalt':['#ffc6b8','#b7759c'],'Fig & Copper':['#f4b474','#ad5650'],
@@ -158,18 +178,29 @@ const palettes={
  'Arabian Glam':['#d3b8ab','#806459'],'Evening Glam':['#d8b8b2','#745466'],
  'Cocoa Matte':['#dfc4ad','#93634e'],'Full Glam':['#f8ceaf','#a56753']
 }
-// Lead with contrasting designs. Interleave older favourites across intensities.
+// Keep the opening cards, the editor strip and the gallery in the same order.
+const picks=[
+ 'Velvet Nude','Plum Veil','Soft Romance','Mocha Smoke','Lilac Ice','Saffron Silk',
+ 'Cocoa Matte','Midnight Pearl','Pink Muse','Fig & Copper','Arabian Glam','Jade Silk',
+ 'Peach Amethyst','Evening Glam','Ocean Glass','Plum Flick','Silver Smoke','Lilac Haze','Mango Orchid'
+]
+const recent=['Champagne Silk','Rose Latte','Espresso Wing','Lilac Pearl','Honey Bronze','Teal Velvet','Cocoa Pearl','Merlot Smoke','Lilac Jade']
+// The customised version keeps the original shadow and changes just the glitter.
+const haze=looks.find(([name])=>name==='Lilac Haze')
+looks.push(['Lilac Jade',...haze.slice(1)])
+palettes['Lilac Jade']=palettes['Lilac Haze']
+accents['Lilac Jade']={...accents['Lilac Haze'],glitter:'#85d5cc',glitterAmount:77}
+const featured=[...picks,...recent,'Timeless Bride','Modern Bride','Golden Bride','Moroccan Bride','Soft Glam','Rose Satin','Bronze Halo','Rosewood','Champagne Dust','Black Cherry']
 const mixes=['Peach Amethyst','Lagoon Gold','Rose Cobalt','Fig & Copper','Pearl Sage','Mango Orchid','Iced Denim','Copper Moss']
-const recent=['Rose Satin','Plum Veil',...mixes,'Bronze Halo','Plum Flick','Jade Silk','Ruby Velvet','Lilac Ice','Mocha Smoke','Sunset Melt','Olive Gold','Blue Hour','Timeless Bride','Golden Bride','Modern Bride','Moroccan Bride']
-const featured=[...recent,'Natural Glow','Black Cherry','Ocean Glass','Apricot Sun','Arabian Glam','Cloud Rose','Emerald Night','Soft Glam','Berry Stain','Gilded Onyx','Pink Muse','Denim Flick','Honey Glaze','Silver Smoke']
 const rank=new Map(featured.map((name,i)=>[name,i]))
 looks.sort(([a],[b])=>(rank.get(a)??rank.size)-(rank.get(b)??rank.size))
 const select=test=>looks.flatMap((row,i)=>test(row)?[i]:[])
 export const groups={
  All:looks.map((_,i)=>i),
+ Picks:select(([name])=>picks.includes(name)),
  New:select(([name])=>recent.includes(name)),
- Soft:select(r=>r[6]<=80||['Rose Satin','Soft Glam','Honey Glaze','Peach Veil','Apricot Sun','Cherry Tea','Pink Muse'].includes(r[0])),
- Colour:select(([name])=>mixes.includes(name)||/Matcha|Ocean|Lilac|Orchid|Olive|Denim|Emerald|Plum|Pink|Berry|Midnight|Quartz|Jade|Sunset|Blue Hour|Ruby/.test(name)),
+ Soft:select(r=>r[6]<=80||['Champagne Silk','Rose Latte','Soft Romance','Velvet Nude','Rose Satin','Soft Glam','Honey Glaze','Peach Veil','Apricot Sun','Cherry Tea','Pink Muse'].includes(r[0])),
+ Colour:select(([name])=>mixes.includes(name)||/Teal|Merlot|Matcha|Ocean|Lilac|Orchid|Olive|Denim|Emerald|Plum|Pink|Berry|Midnight|Quartz|Jade|Sunset|Blue Hour|Ruby/.test(name)),
  Gloss:select(r=>r[4]==='Glossy'),
  Glam:select(r=>r[6]>=90||['Timeless Bride','Full Glam'].includes(r[0]))
 }

@@ -1,10 +1,10 @@
-import {describe,restore} from './recipe.mjs?v=1'
+import {describe,restore} from './recipe.mjs?v=atelier48'
 import {setupCamera} from './camera.js?v=atelier42'
-import {showcase} from './showcase.js?v=atelier45'
-import {match} from './inspiration.js?v=atelier38'
+import {showcase} from './showcase.js?v=atelier48'
+import {match} from './inspiration.js?v=atelier48'
 import {canvas,photo,detect} from './photo.js?v=atelier38'
-import {paint} from './paint.js?v=atelier45'
-import {looks,preset,groups,blushShades,foundationShades,foundationRGB} from './looks.js?v=atelier45'
+import {paint} from './paint.js?v=atelier48'
+import {looks,preset,groups,blushShades,foundationShades,foundationRGB} from './looks.js?v=atelier48'
 import {resetZoom,output,clearDownloads} from './preview.js?v=atelier31'
 const $=id=>document.getElementById(id)
 $('lookCount').textContent=looks.length
@@ -302,8 +302,8 @@ function browse(){
   }
   options.scrollTop=0
  }
- for(const name of ['New','Soft','Colour','Gloss','Glam','All'])button(filters,name,()=>show(name))
- show('New')
+ for(const name of ['Picks','New','Soft','Colour','Gloss','Glam','All'])button(filters,name,()=>show(name))
+ show('Picks')
 }
 const base=()=>preset(look.index)
 function range(parent,key,label){
