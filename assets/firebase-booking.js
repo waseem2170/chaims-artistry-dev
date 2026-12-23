@@ -74,6 +74,16 @@ export async function connectBooking(config,onUser){
    ids.forEach(id=>t.set(doc(db,'timeLocks',id),{hour:Number(id),bookingId:ref.id}));
   });return {id:ref.id};
  },
+ saveStudio:async(id,recipe,notes,previous)=>{
+  await requireAdmin();
+  if(typeof recipe!=='string'||recipe.length>1000||typeof notes!=='string'||notes.length>600)throw Error('Check the look and notes.');
+  await runTransaction(db,async t=>{
+   const ref=doc(db,'bookings',id),snap=await t.get(ref),data=snap.data();
+   if(data?.status!=='confirmed')throw Error('Only approved appointments can be edited.');
+   if((data.studioVersion||0)!==previous)throw Error('This appointment changed. Reopen Studio to see the latest notes.');
+   t.update(ref,{studioLook:recipe,studioNotes:notes,studioVersion:previous+1});
+  });
+ },
  markReviewed:async id=>{await requireAdmin();await runTransaction(db,async t=>{const ref=doc(db,'bookings',id),snap=await t.get(ref);if(!snap.exists()||snap.data().status!=='pending_payment')throw Error('This request has already changed. Please refresh.');t.update(ref,{adminReviewedAt:serverTimestamp()});});},
  listAdminBookings:async()=>{await requireAdmin();const snap=await getDocs(query(collection(db,'bookings'),where('status','in',['pending_payment','confirmed','pending_approval','awaiting_payment'])));return snap.docs.map(d=>({...d.data(),id:d.id,start:d.data().startAt.toDate().toISOString()})).sort((a,b)=>a.start.localeCompare(b.start));},
  listVacations:async()=>{await requireAdmin();const snap=await getDocsFromServer(collection(db,'vacationJobs'));const active=[];for(const entry of snap.docs){const job={id:entry.id,...entry.data()};if(!expiredVacation(job,dateKey())){active.push(job);continue;}await requireAdmin();await runTransaction(db,async t=>{const fresh=await t.get(entry.ref);if(!fresh.exists()||!expiredVacation(fresh.data(),dateKey()))return;const days=await Promise.all(fresh.data().dates.map(date=>t.get(doc(db,'closedDates',date))));for(const day of days)if(day.exists()){const remaining=mergeClosure(day.data(),entry.id,null);remaining?t.set(day.ref,remaining):t.delete(day.ref);}t.delete(entry.ref);});}return active.sort((a,b)=>a.dates[0].localeCompare(b.dates[0]));},

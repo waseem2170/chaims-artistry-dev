@@ -1,3 +1,4 @@
+import {describe,restore} from './recipe.mjs?v=1'
 import {setupCamera} from './camera.js?v=atelier42'
 import {showcase} from './showcase.js?v=atelier45'
 import {match} from './inspiration.js?v=atelier38'
@@ -7,7 +8,20 @@ import {looks,preset,groups,blushShades,foundationShades,foundationRGB} from './
 import {resetZoom,output,clearDownloads} from './preview.js?v=atelier31'
 const $=id=>document.getElementById(id)
 $('lookCount').textContent=looks.length
+const artist=parent!==window&&new URLSearchParams(location.search).has('consultation')
+let initialLook
 const featured=showcase()
+if(artist){
+ $('book').textContent='Review look'
+ $('camera').lastChild.textContent=' Take a portrait'
+ $('close').textContent='End'
+ $('close').title='End consultation'
+ $('close').setAttribute('aria-label','End consultation')
+ $('photoExports').hidden=true
+ $('privacySummary').textContent='Editing is local. Only a separate AI preview with permission sends the two portraits to OpenAI.'
+ $('privacySummary').nextElementSibling.textContent='Ending the consultation clears photos from Studio. Saved makeup settings and notes stay with the appointment.'
+ $('privacySummary').nextElementSibling.nextElementSibling.remove()
+}
 function reveal(){
  if(!document.documentElement.classList.contains('preparing'))return
  document.documentElement.classList.remove('preparing')
@@ -90,7 +104,7 @@ document.onkeydown=e=>{
   lookMenu.querySelector('summary').focus()
   return
  }
- if(e.key!=='Escape'||sheet.open||photoSource.open||privacyInfo.open||$('selfie').open||busy)return
+ if(e.key!=='Escape'||sheet.open||privacyInfo.open||$('selfie').open||busy)return
  if(document.body.classList.contains('expanded')){
   e.preventDefault()
   collapse()
@@ -98,8 +112,19 @@ document.onkeydown=e=>{
 }
 window.onmessage=e=>{
  if(e.origin!==location.origin||e.source!==parent)return
- if(e.data.action==='enter')return reveal()
- if(e.data.action==='suspend'){lookMenu.open=false;photoSource.close();return stopCamera()}
+ if(e.data.action==='enter'){
+  if(artist){
+   initialLook=restore(e.data.recipe)
+   if(initialLook){
+    document.querySelector('#intro h1').textContent=initialLook.name
+    document.querySelector('.showcase').hidden=true
+    document.querySelector('.lead').textContent='Take a portrait or choose a photo to apply the saved look. You can adjust it together.'
+    document.querySelector('#intro .home').style.display='block'
+   }
+  }
+  return reveal()
+ }
+ if(e.data.action==='suspend'){lookMenu.open=false;return stopCamera()}
  if(e.data.error)return notice(e.data.error)
  if(!e.data.action&&['guest','bridal'].includes(e.data.service)){
   collapse()
@@ -158,7 +183,7 @@ async function load(file,framePhoto){
  try{
   const c=framePhoto??await photo(file,bookingService),f=await detect(c)
   // Always start a new portrait with its own match, keeping other edits.
-  if(opening)look=featured.selected()
+  if(opening)look=initialLook||featured.selected()
   else{
    // A new portrait always starts with its own skin match.
    const edits={...look.edits}
@@ -166,6 +191,7 @@ async function load(file,framePhoto){
    look={...look,edits,foundation:'Match'}
    past.length=future.length=0
   }
+  if(artist)send('newPortrait')
   source=c;face=f;thumbs.clear()
   for(const target of [original,result]){target.width=c.width;target.height=c.height}
   original.getContext('2d').drawImage(source,0,0)
@@ -173,50 +199,15 @@ async function load(file,framePhoto){
   render();controls();notice('')
  }catch(e){notice(e.message)}
  finally{stopLoading();$('edit').inert=false}
- if(opening&&source)browse()
+ if(opening&&source&&!initialLook)browse()
 }
 const stopCamera=setupCamera(c=>load(null,c))
-const library=$('library'),photoSource=$('photoSource'),pasteNotice=$('pasteNotice')
-// WebKit offers the camera whenever an image type is requested. Ask
-// for Files on iOS, then validate the selected image locally in photo().
-const appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent)||
- (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
-if(appleMobile)library.accept='application/octet-stream'
-else if(/Android/.test(navigator.userAgent))library.removeAttribute('accept')
-$('upload').onclick=$('replace').onclick=()=>{
- if(!appleMobile||!navigator.clipboard?.read)return library.click()
- pasteNotice.hidden=true
- photoSource.showModal()
-}
-$('chooseFile').onclick=()=>library.click()
+const library=$('library')
+$('upload').onclick=$('replace').onclick=()=>library.click()
 library.onchange=()=>{
  const [file]=library.files
  library.value=''
- if(!file)return
- photoSource.close()
- load(file)
-}
-$('pastePhoto').onclick=async()=>{
- const paste=$('pastePhoto')
- paste.disabled=true
- pasteNotice.hidden=true
- try{
-  const items=await navigator.clipboard.read()
-  for(const item of items){
-   const type=item.types.find(t=>/^image\/(jpeg|png|webp|heic|heif)$/i.test(t))
-   if(!type)continue
-   const blob=await item.getType(type)
-   if(!photoSource.open)return
-   photoSource.close()
-   return load(blob)
-  }
-  pasteNotice.textContent='Copy a photo in Photos first, then tap Paste photo.'
- }catch{
-  pasteNotice.textContent='Couldn’t paste. Allow Paste when prompted or choose an image from Files.'
- }finally{
-  paste.disabled=false
-  if(photoSource.open)pasteNotice.hidden=false
- }
+ if(file)load(file)
 }
 $('sample').onclick=()=>load()
 function render(){
@@ -564,6 +555,7 @@ $('deletePhoto').onclick=()=>{
  button(options,'Cancel',()=>sheet.close()).className='cancelDelete'
 }
 async function discard(){
+ if(artist)send('newPortrait')
  if(busy||!source)return
  busy=true
  sheet.close()
@@ -614,7 +606,7 @@ async function discard(){
 $('privacy').onclick=()=>{
  modal('Your photos')
  el(options,'p',$('privacySummary').textContent)
- el(options,'p','Minimizing keeps your photos and edits ready for you. Clear them here or reload the page to remove them. Sharing or attaching a photo to a booking is always your choice.')
+ if(!artist)el(options,'p','Minimizing keeps your photos and edits ready for you. Clear them here or reload the page to remove them. Sharing or attaching a photo to a booking is always your choice.')
  el(options,'p',document.querySelector('.disclaimer').textContent,'fine')
  const policy=el(options,'a','Read our privacy policy')
  policy.href='../privacy.html'
@@ -716,7 +708,18 @@ $('download').onclick=()=>{
  button(options,'Download look',()=>exportPhoto(false,false))
  button(options,'Download comparison',()=>exportPhoto(true,false))
 }
-$('book').onclick=()=>{
- const s=look
- send('book',['Atelier · '+bookingService+' · '+s.name,'Intensity '+s.strength+'%','Lips '+s.lip+' '+s.finish+' '+s.lipAmount+'%','Lip gloss '+s.gloss+'%','Lip liner '+s.edgeColor+' '+s.edge+'%','Shadow '+(s.design&&!s.matchId?s.design+' ':'')+[s.inner,s.crease,s.shadow].join('/')+' '+(s.shimmer?'shimmer':'matte')+' '+s.shade+'%','Glitter '+s.glitter+' '+s.glitterAmount+'%','Liner '+s.liner+' '+s.shape+' '+s.width+'%','Lashes '+s.lashes+' '+s.lashStyle+' weight '+s.thickness+'% mascara '+s.lashAmount+'% lower lashes '+s.lowerLashes+'%','Brow pencil '+s.brow+'% gel '+s.gel+'%','Foundation '+(s.coverage?s.foundation+' '+s.coverage+'%':'off'),'Blush '+s.blush+' '+s.cheeks+'% ('+blushShapes[s.placement||'sweep'][0]+')','Concealer '+s.concealer+'%','Powder '+s.powder+'%','Bronzer '+s.bronze+'%','Contour '+s.sculpt+'%','Highlight '+s.light+'%'].join(' · '))
+function jpeg(c){
+ return new Promise((resolve,reject)=>c.toBlob(blob=>blob?resolve(blob):reject(Error()),'image/jpeg',.92))
+}
+$('book').onclick=async()=>{
+ const note=describe(look,bookingService)
+ if(!artist)return send('book',note)
+ if(!source||busy)return
+ render()
+ $('edit').inert=true
+ try{
+  const [before,after]=await Promise.all([jpeg(original),jpeg(result)])
+  parent.postMessage({action:'review',note,before,after},location.origin)
+ }catch{notice('Couldn’t prepare this preview. Please try again.')}
+ finally{$('edit').inert=false}
 }

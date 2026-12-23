@@ -8,3 +8,5 @@ node_modules/
 calendar-connection-test.html
 
 **/node_modules
+.dev.vars*
+.wrangler/

@@ -6,7 +6,7 @@ const wait=document.createElement('div')
 wait.className='studioWait'
 wait.innerHTML=`
  <div class="booking-busy-mark" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><circle class="busy-orbit" cx="32" cy="32" r="29"/><path class="busy-star" d="M32 17c0 10-5 15-15 15 10 0 15 5 15 15 0-10 5-15 15-15-10 0-15-5-15-15Z"/></svg></div>
- <strong role="status">Preparing your looks…</strong>
+ <strong role="status">Welcome to the Virtual Atelier</strong>
  <span class="booking-busy-line" aria-hidden="true"></span>`
 const status=wait.querySelector('strong')
 const dismiss=document.createElement('button')
@@ -50,14 +50,14 @@ document.querySelectorAll('[data-atelier]').forEach(button=>button.onclick=()=>{
  if(!frame){
   dialog.setAttribute('aria-busy','true')
   wait.hidden=false
-  status.textContent='Preparing your looks…'
+  status.textContent='Welcome to the Virtual Atelier'
   dismiss.remove()
   timeout=setTimeout(failed,30000)
   frame=document.createElement('iframe')
   frame.allowFullscreen=true
   frame.allow="camera 'self'"
   frame.title='Makeup try-on'
-  frame.src=new URL('studio.html?v=atelier46&service='+button.dataset.atelier,import.meta.url)
+  frame.src=new URL('studio.html?v=atelier47&service='+button.dataset.atelier,import.meta.url)
   dialog.append(frame)
  }else frame.contentWindow.postMessage({service:button.dataset.atelier},location.origin)
  history.pushState({atelier:true},'',location.href)
