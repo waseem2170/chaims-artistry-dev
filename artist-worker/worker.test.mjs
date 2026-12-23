@@ -1,4 +1,5 @@
 import {test} from 'node:test'
+import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import worker from './worker.mjs'
 import {validToken,jwk} from '../email-worker/app-check-fixture.mjs'
@@ -61,6 +62,11 @@ test('success reserves one slot and sends only the two renamed JPEGs and fixed i
  const {body,headers}=edits[0]
  assert.deepEqual([...body.keys()],['image[]','image[]','model','quality','size','output_format','prompt'])
  assert.deepEqual(body.getAll('image[]').map(f=>f.name),['before.jpg','after.jpg'])
+ // The approved CHAIMS prompt is sent verbatim, with the original first (Mode C).
+ const prompt=body.get('prompt')
+ assert.match(prompt,/MODE C — ORIGINAL AND DIGITAL DRAFT/)
+ assert.equal(prompt.match(/^STEP \d+ — /gm).length,17)
+ assert.equal(createHash('sha256').update(prompt).digest('hex'),'34ee4d5e534f1b09b02a805ebeb0557a5055609f62899909d714829492f16589')
  assert.deepEqual(headers,{Authorization:'Bearer test-only'})
 })
 test('on provider failure undo only our own reservation',async t=>{
