@@ -6,7 +6,7 @@ const placements={apple:'Round',sweep:'Cheekbone sweep',lifted:'Lifted',sun:'Sun
 // Never interpret arbitrary booking text as editor settings or as an AI prompt.
 export function describe(s,service){
  return [
-  'Atelier',service,s.name,'Intensity '+s.strength+'%',
+  'Chaims Atelier Lite',service,s.name,'Intensity '+s.strength+'%',
   'Lips '+s.lip+' '+s.finish+' '+s.lipAmount+'%','Lip gloss '+s.gloss+'%',
   'Lip liner '+s.edgeColor+' '+s.edge+'%',
   'Shadow '+(s.design?s.design+' ':'')+[s.inner,s.crease,s.shadow].join('/')+' '+(s.shimmer?'shimmer':'matte')+' '+s.shade+'%',
@@ -38,15 +38,16 @@ const fields=[
 ]
 export function restore(note){
  if(typeof note!=='string'||note.length>1000)return null
- const line=note.split(/\r?\n/).find(v=>v.startsWith('Atelier · '))
+ const line=note.split(/\r?\n/).find(v=>v.startsWith('Atelier · ')||v.startsWith('Chaims Atelier Lite · '))
  if(!line)return null
  const [,service,name,...parts]=line.split(' · ')
  if(!['guest','bridal'].includes(service))return null
  const matched=name==='Matched look'
  const base=matched?parts.find(v=>v.startsWith('Base '))?.slice(5)||'Rose Satin':name
- const index=looks.findIndex(([title])=>title===base)
+ const index=name==='Custom look'?0:looks.findIndex(([title])=>title===base)
  if(index<0)return null
  const s=preset(index)
+ if(name==='Custom look')Object.assign(s,{name,matchId:-1})
  if(matched)Object.assign(s,{name,baseStrength:94,matchId:-1})
  for(const part of parts){
   if(part==='Foundation off'){s.coverage=0;continue}

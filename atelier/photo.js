@@ -30,8 +30,8 @@ export async function photo(file,sample){
 let engine
 export function prepare(){
  return engine??=import('./vendor/vision_bundle.mjs').then(async({FilesetResolver,FaceLandmarker})=>
-  FaceLandmarker.createFromOptions(await FilesetResolver.forVisionTasks('./vendor/wasm'),{
-   baseOptions:{modelAssetPath:'./face.task',delegate:'CPU'},runningMode:'IMAGE',numFaces:3
+  FaceLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(new URL('./vendor/wasm',import.meta.url).href),{
+   baseOptions:{modelAssetPath:new URL('./face.task',import.meta.url).href,delegate:'CPU'},runningMode:'IMAGE',numFaces:3
   })).catch(()=>{engine=null;throw Error('The studio couldn’t load. Check your connection or open in Safari or Chrome.')})
 }
 export async function detect(c){

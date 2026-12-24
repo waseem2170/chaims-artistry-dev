@@ -1,7 +1,8 @@
 <!doctype html><html lang="en" class="preparing"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Makeup try-on · CHAIMS Artistry</title><link rel="stylesheet" href="studio.css?v=atelier48">
+<title>Chaims Atelier Lite · CHAIMS Artistry</title><link rel="stylesheet" href="studio.css?v=atelier51">
 <style>.preparing body{visibility:hidden}.preparing{background:#260709}</style>
 <header>
+<button id="shareDraft">Share draft</button>
 <img src="../assets/logo-transparent.png" alt="CHAIMS Artistry">
 <button id="close" aria-label="Minimize try-on" title="Minimize try-on">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 13h16"/></svg>
@@ -10,6 +11,9 @@
 <main id="intro">
 <section class="home">
 <h1>One selfie. <em><span id="lookCount"></span> looks.</em></h1>
+<div id="portraitSetup" hidden>
+ <img id="portraitPreview" src="featured/guest.webp" alt="Example portrait"><span>Sample portrait</span>
+</div>
 <div class="showcase">
 <div class="deck" role="group" aria-label="Makeup looks. Swipe to change looks or tap the centre to compare."></div>
 <div class="selector"><button class="prev" aria-label="Previous look"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button><div aria-live="polite"><strong></strong><div class="palette"></div></div><button class="next" aria-label="Next look"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button></div>
@@ -19,6 +23,9 @@
 <button id="camera" class="cta primary"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6.5h4L9 4h6l2 2.5h4a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg> Try this look on my selfie</button>
 <button id="upload" class="cta second"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m3 17 4-4 3 3 5-5 6 6"/></svg> Choose from gallery</button>
 <button id="sample" class="link">Try a sample model <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+<input type="file" id="inspirationFile" accept="image/*" hidden>
+<button id="addInspiration">Add inspiration</button>
+<button id="openEditor" class="cta primary" disabled>Open editor</button>
 <div class="foot"><button type="button" class="note" aria-haspopup="dialog" aria-controls="privacyInfo"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg> <span>Photo privacy</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button><p class="disclaimer">Virtual preview only. Results may vary.</p></div></div>
 
 </section>
@@ -42,8 +49,8 @@
 <button class="dismiss" aria-label="Close photo privacy"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 <div class="seal"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg></div>
 <h2 id="privacyTitle">Photo <em>privacy</em></h2>
-<p id="privacySummary">The Atelier applies makeup on your device. <strong>We don’t upload or save your try-on photos online.</strong></p>
-<p>Minimizing the Atelier keeps your photos and edits in memory. Tap the trash icon or reload the page to clear them. Your camera roll and downloads stay untouched.</p>
+<p id="privacySummary">Chaims Atelier Lite applies makeup on your device. <strong>We don’t upload or save your try-on photos online.</strong></p>
+<p>Minimizing Chaims Atelier Lite keeps your photos and edits in memory. Tap the trash icon or reload the page to clear them. Your camera roll and downloads stay untouched.</p>
 <p>Booking adds your makeup preferences only. You choose whether to share a photo or attach it to a booking.</p>
 <button class="cta primary" autofocus>Got it</button>
 </form>
@@ -97,4 +104,4 @@
 <input hidden id="refs" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple>
 <dialog id="loading" aria-labelledby="loadingText"><div role="status"><span aria-hidden="true">✦</span><strong id="loadingText"></strong><i></i></div></dialog>
 <div id="status"  role="status" hidden></div>
-<script type="module" src="studio.js?v=atelier50"></script></html>
+<script type="module" src="studio.js?v=atelier51"></script></html>

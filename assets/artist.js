@@ -1,53 +1,87 @@
-import {studioCost,dollars} from './studio-cost.mjs?v=49'
-import {restore} from '../atelier/recipe.mjs?v=atelier48'
+import {matchPhoto,readDraft} from '../atelier/draft.mjs?v=atelier51'
+import {studioCost,dollars} from './studio-cost.mjs?v=51'
+import {describe,restore} from '../atelier/recipe.mjs?v=atelier51'
 import {bookingAttestation} from './firebase-attestation.js?v=20261210recovery'
 
 const service='https://chaims-studio-dev.waseem-malik1999.workers.dev'
 const $=id=>document.getElementById(id)
 const node=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text})
-const preferences=b=>restore(b.studioLook)?b.studioLook:b.note
-export function setupStudio({guard,getUser,date}){
+const limitMessage='Oops, girl! You’ve reached your limit for this month.'
+export function setupStudio({guard,getUser}){
  const dialog=$('consultation'),loading=$('consult-loading'),review=$('consult-review')
  const notes=$('consult-notes'),permission=$('consult-permission'),generate=$('consult-generate')
  const stage=$('consult-stage'),split=$('consult-split'),expand=$('consult-expand')
  const adjust=$('consult-adjust'),change=$('consult-change'),download=$('consult-download')
  const status=message=>$('consult-availability').textContent=message
- let appointments=[],session
- function list(bookings){
-  appointments=bookings.filter(b=>b.status==='confirmed')
-  drawList()
+ let session,recipe,thumbnail,revision=0
+ function clearDraft(){
+  revision++
+  recipe=null
+  $('pro-preview').hidden=true
+  $('pro-thumbnail').removeAttribute('src')
+  if(thumbnail)URL.revokeObjectURL(thumbnail)
+  thumbnail=null
+  $('pro-message').textContent=''
  }
- function drawList(){
-  const total=studioCost(appointments)
-  $('studio-total').textContent=total?'Approved appointments · '+total:''
-  const query=$('studio-search').value.trim().toLowerCase()
-  const list=$('studio-list')
-  list.replaceChildren()
-  const now=Date.now()
-  const order=b=>Date.parse(b.start)-now
-  const sorted=appointments.slice().sort((a,b)=>{
-   const past=v=>order(v)<-(v.durationMinutes||90)*60000
-   return past(a)!==past(b)?Number(past(a))-Number(past(b)):past(a)?order(b)-order(a):order(a)-order(b)
-  })
-  for(const b of sorted){
-   const name=restore(preferences(b))?.name||'Choose a look'
-   if(![b.name,date(b.start),name].join(' ').toLowerCase().includes(query))continue
-   const item=node('button',''),label=node('span','')
-   label.append(node('strong',b.name),node('small',date(b.start)))
-   if(b.studioUses)label.append(node('small',studioCost([b])))
-   item.append(label,node('span',name+'  →'))
-   item.onclick=()=>open(b)
-   list.append(item)
+ function home(importing=false){
+  clearDraft()
+  $('pro-code').value=''
+  $('pro-home').hidden=importing
+  $('pro-draft').hidden=!importing
+  if(importing)$('pro-message').textContent='Use a Chaims Atelier Lite link for exact settings, or a photo to estimate colours.'
+ }
+ function preview(value,file){
+  const look=restore(value)
+  if(!look){
+   $('pro-message').textContent='This draft couldn’t open. Paste the full Chaims Atelier Lite link or code.'
+   return
   }
-  if(!list.children.length)list.append(node('p',query?'No matching appointments.':'Approved appointments will appear here.'))
+  $('pro-code').value=''
+  recipe=value
+  $('pro-message').textContent=''
+  $('pro-name').textContent=look.name
+  $('pro-swatches').replaceChildren(...palette(look))
+  const img=$('pro-thumbnail')
+  const name=look.name.replaceAll(' ','')
+  const featured=['SoftRomance','VelvetNude','BlueHour','GoldenBride','JadeSilk','LilacIce','MochaSmoke','PlumFlick','PlumVeil','RoseSatin','RubyVelvet','SaffronSilk']
+  img.src=file?(thumbnail=URL.createObjectURL(file)):'atelier/featured/'+(featured.includes(name)?name:'guest')+'.webp'
+  $('pro-source').textContent=file?'✓ Colours estimated from photo':'✓ Draft loaded · Sample portrait'
+  $('pro-preview').hidden=false
  }
- $('studio-search').oninput=drawList
- function button(b){
-  const btn=node('button','AI Studio  →')
-  btn.className='studio-btn'
-  btn.onclick=()=>open(b)
-  return btn
+ function palette(look){
+  return ['inner','crease','shadow','blush','lip'].map(k=>{
+   const dot=node('span','')
+   dot.style.backgroundColor=look[k]
+   dot.title=k+' '+look[k]
+   return dot
+  })
  }
+ $('pro-new').onclick=()=>open()
+ $('pro-back').onclick=()=>home()
+ $('pro-import').onclick=()=>home(true)
+ $('pro-code').oninput=clearDraft
+ $('pro-form').onsubmit=e=>{
+  e.preventDefault()
+  clearDraft()
+  preview(readDraft($('pro-code').value))
+ }
+ $('pro-photo').onclick=()=>$('pro-file').click()
+ $('pro-file').onchange=async e=>{
+  const [file]=e.target.files
+  e.target.value=''
+  if(!file)return
+  clearDraft()
+  $('pro-code').value=''
+  const id=revision
+  $('pro-message').textContent='Matching makeup colours…'
+  try{
+   const look=await matchPhoto(file)
+   if(id===revision)preview(describe(look,'guest'),file)
+  }catch(err){
+   if(id===revision)$('pro-message').textContent=err.message
+  }
+ }
+ $('pro-continue').onclick=()=>{if(recipe)open(recipe)}
  function expanded(active){
   stage.classList.toggle('expanded',active)
   expand.setAttribute('aria-pressed',String(active))
@@ -93,7 +127,7 @@ export function setupStudio({guard,getUser,date}){
  change.onclick=async()=>{
   toggleNotes(adjust.hidden)
   const s=session
-  if(adjust.hidden||!s||s.used>=3||s.adjustments===true)return
+  if(adjust.hidden||!s||s.quota||s.adjustments===true)return
   // A Worker update can arrive during an open session. This check never renders.
   try{
    const info=await readiness(AbortSignal.timeout(6000))
@@ -141,6 +175,7 @@ export function setupStudio({guard,getUser,date}){
   loading.hidden=true
   for(const id of ['consult-recipe','consult-look','consult-palette','consult-availability','consult-cost'])$(id).replaceChildren()
   dialog.close()
+  home()
  }
  function requestEnd(){
   if(session?.sending&&!confirm('End this session? The render may still be charged and the image will be lost.'))return
@@ -153,7 +188,7 @@ export function setupStudio({guard,getUser,date}){
  }
  $('consult-end').onclick=requestEnd
  loading.querySelector('button').onclick=requestEnd
- window.addEventListener('pagehide',end)
+ window.addEventListener('pagehide',()=>{end();home()})
 
  function loader(title){
   loading.querySelector('strong').textContent=title
@@ -163,18 +198,18 @@ export function setupStudio({guard,getUser,date}){
   review.hidden=true
   dialog.scrollTop=0
  }
- function open(booking){
-  if(session||!getUser()||booking.status!=='confirmed')return
+ function open(seed=""){
+  if(session||!getUser())return
   const frame=document.createElement('iframe')
-  const s=session={booking,frame,urls:[],versions:[],used:booking.studioUses||0,opened:performance.now()}
-  loader('Loading AI Studio…')
+  const s=session={seed,frame,urls:[],versions:[],costs:[],opened:performance.now()}
+  loader('Loading Chaims Atelier Pro…')
   dialog.showModal()
-  frame.title='Atelier editor'
+  frame.title='Chaims Atelier Pro'
   frame.allow="camera 'self'"
   frame.allowFullscreen=true
   frame.hidden=true
-  const kind=booking.people?.[0]?.makeup==='bridal'?'bridal':'guest'
-  frame.src=new URL('../atelier/studio.html?v=atelier50&consultation=1&service='+kind,import.meta.url)
+  const kind=seed.split(' · ')[1]==='bridal'?'bridal':'guest'
+  frame.src=new URL('../atelier/studio.html?v=atelier51&consultation=1&service='+kind,import.meta.url)
   dialog.append(frame)
   s.timer=setTimeout(()=>failed(s),30000)
  }
@@ -194,7 +229,7 @@ export function setupStudio({guard,getUser,date}){
     if(session!==s)return
     loading.hidden=true
     s.frame.hidden=false
-    s.frame.contentWindow.postMessage({action:'enter',recipe:preferences(s.booking)},location.origin)
+    s.frame.contentWindow.postMessage({action:'enter',recipe:s.seed},location.origin)
    },Math.max(0,600-performance.now()+s.opened))
   }else if(action==='failed')failed(s)
   else if(action==='clear')end()
@@ -223,12 +258,7 @@ export function setupStudio({guard,getUser,date}){
   const look=restore(v.recipe)
   $('consult-look').textContent=look.name
   $('consult-recipe').textContent=v.recipe.split(' · ').slice(3).join('\n')+(v.change?'\nAdjustments · '+v.change:'')
-  $('consult-palette').replaceChildren(...['inner','crease','shadow','blush','lip'].map(k=>{
-   const dot=node('span','')
-   dot.style.backgroundColor=look[k]
-   dot.title=k+' '+look[k]
-   return dot
-  }))
+  $('consult-palette').replaceChildren(...palette(look))
   $('consult-after').src=v.url
   $('consult-after').alt=v.label+' makeup preview'
   $('consult-caption').textContent=v.label
@@ -245,24 +275,23 @@ export function setupStudio({guard,getUser,date}){
    btn.setAttribute('aria-pressed',String(item===v))
    btn.onclick=()=>select(s,item)
    host.append(btn)
+   if(item===v)host.scrollLeft=btn.offsetLeft
   })
  }
  function controls(s){
   $('consult-versions').inert=adjust.inert=!!s.request
-  const v=s.selected,left=Math.max(0,3-s.used)
+  const v=s.selected
   const rendered=s.versions.some(item=>item.slot&&item.recipe===v.recipe)
-  generate.hidden=!left||rendered||!adjust.hidden
+  generate.hidden=s.quota||rendered||!adjust.hidden
   generate.disabled=!!s.request
-  change.disabled=!!s.request
-  const unavailable=s.adjustments===false?'AI changes need the Studio update on Cloudflare. You can draft changes here.':'AI changes are currently unavailable.'
-  const reason=!left?'All 3 renders have been used for this appointment.':s.adjustments?'':unavailable
-  $('consult-adjust-info').textContent=reason?reason+' Drafts clear when you end the session.':
-   'OpenAI will edit '+(v.slot?'AI '+v.slot:'the Atelier look')+' using these notes. Leave out personal details.'
+  change.disabled=!!s.request||!!s.quota
+  const reason=s.quota?limitMessage:s.adjustments?'':'AI changes are currently unavailable.'
+  $('consult-adjust-info').textContent=reason||
+   'OpenAI will edit '+(v.slot?'AI '+v.slot:'the draft')+' using these notes. Leave out personal details.'
   $('consult-refine').disabled=!!reason||!!s.request
-  const price=v.cost?'This render · Est. '+dollars(v.cost)+(v.saved?'':' (unsaved)')+' · ':''
-  const total=studioCost([s.booking])
-  $('consult-cost').textContent=price+(total?'Booking · '+total:'')
-  status(left?left+' of 3 AI renders left':'All 3 AI renders used. You can still edit in Atelier.')
+  const price=v.cost?'This render · Est. '+dollars(v.cost)+' · ':''
+  $('consult-cost').textContent=price+(s.costs.length?'Session · '+studioCost(s.costs):'')
+  status(s.quota?limitMessage:'')
  }
  async function showReview(s,before,after,recipe,aspect){
   s.frame.hidden=true
@@ -277,22 +306,22 @@ export function setupStudio({guard,getUser,date}){
   const old=s.versions[0]
   if(old?.recipe!==recipe){
    if(old)URL.revokeObjectURL(old.url)
-   s.versions[0]={label:'Atelier',url:url(s,after),recipe,image:after}
+   s.versions[0]={label:'Draft',url:url(s,after),recipe,image:after}
   }
   const previous=s.versions.findLast(v=>v.slot&&v.recipe===recipe)
   select(s,previous||s.versions[0],0)
   $('consult-look').focus({preventScroll:true})
-  if(previous||s.used>=3)return
+  if(previous||s.quota)return
   await prepare(s,'')
  }
  async function readiness(signal){
   const r=await fetch(service+'/ready',{signal,cache:'no-store',redirect:'error'})
   const info=await r.json()
-  if(!r.ok||!info.ready)throw Error()
+  if(!r.ok||!info.ready||!info.standalone)throw Error()
   return info
  }
  async function prepare(s,adjustment){
-  if(!s||s.request||s.used>=3||!s.selected)return
+  if(!s||s.request||s.quota||!s.selected)return
   const previous=s.versions.findLast(v=>v.slot&&v.recipe===s.selected.recipe&&v.from===(s.selected.slot||0)&&v.change===adjustment)
   if(previous){
    select(s,previous,0)
@@ -305,7 +334,7 @@ export function setupStudio({guard,getUser,date}){
   $('consult-versions').inert=true
   adjust.inert=true
   change.disabled=true
-  status('Checking AI Studio…')
+  status('Checking Chaims Atelier Pro…')
   try{
    const info=await readiness(request.signal)
    if(session!==s||s.request!==request)return
@@ -315,7 +344,7 @@ export function setupStudio({guard,getUser,date}){
    if(session===s&&s.request===request){
     s.request=null
     controls(s)
-    status('AI rendering is unavailable. Try again or keep editing in Atelier.')
+    status('AI rendering is unavailable. Try again or keep editing in Chaims Atelier Pro.')
    }
    return
   }finally{
@@ -326,7 +355,6 @@ export function setupStudio({guard,getUser,date}){
   controls(s)
   if(s.consent)return render(s,adjustment)
   s.pending=adjustment
-  $('consult-remaining').textContent=(3-s.used)+' of 3 renders left for this appointment.'
   permission.showModal()
  }
  permission.oncancel=()=>{if(session)session.pending=null}
@@ -346,7 +374,7 @@ export function setupStudio({guard,getUser,date}){
   prepare(session,notes.value.trim())
  }
  async function render(s,adjustment){
-  if(!s.consent||s.request||s.used>=3)return
+  if(!s.consent||s.request||s.quota)return
   const base=s.selected
   const request=s.request=new AbortController()
   s.sending=true
@@ -360,7 +388,6 @@ export function setupStudio({guard,getUser,date}){
    const token=await getUser().getIdToken(),check=await bookingAttestation()
    if(!current())return
    const form=new FormData()
-   form.set('bookingId',s.booking.id)
    form.set('consent','yes')
    form.set('aspect',String(s.aspect))
    if(adjustment)form.set('adjustment',adjustment)
@@ -369,17 +396,24 @@ export function setupStudio({guard,getUser,date}){
    const response=await fetch(service+'/preview',{method:'POST',redirect:'error',cache:'no-store',signal:request.signal,
     headers:{Authorization:'Bearer '+token,'X-Firebase-AppCheck':check||''},body:form})
    if(!current())return
-   if(response.status===429){s.used=s.booking.studioUses=3;return}
-   const slot=Number(response.headers.get('X-Studio-Uses'))
-   if(response.headers.has('X-Studio-Uses')&&Number.isInteger(slot)&&slot>=0&&slot<=3)s.used=s.booking.studioUses=slot
-   if(!response.ok||!Number.isInteger(slot)||slot<1||slot>3||response.headers.get('Content-Type')!=='image/jpeg')throw Error()
+   if(response.status===429){
+    const reason=await response.json().catch(()=>({}))
+    if(!current())return
+    s.quota=reason.error==='quota'
+    message=s.quota?limitMessage:'Please wait a moment before rendering again.'
+    return
+   }
+   if(!response.ok||response.headers.get('Content-Type')!=='image/jpeg')throw Error()
    const image=await response.blob()
    if(!current())return
    const cost=Number(response.headers.get('X-Studio-Cost-Micros'))
-   const saved=response.headers.get('X-Studio-Cost-Saved')==='true'
-   if(saved&&cost)s.booking['studioCostMicros'+slot]=cost
-   const version={label:'AI '+slot,slot,recipe:base.recipe,from:base.slot||0,image,url:url(s,image),change:adjustment,cost,saved}
+   const slot=s.costs.push(cost)
+   const version={label:'AI '+slot,slot,recipe:base.recipe,from:base.slot||0,image,url:url(s,image),change:adjustment,cost}
    s.versions.push(version)
+   if(s.versions.length>13){
+    const [expired]=s.versions.splice(1,1)
+    URL.revokeObjectURL(expired.url)
+   }
    select(s,version,0)
   }catch{
    message='Render failed. Your look is intact. Check usage before retrying.'
@@ -393,11 +427,10 @@ export function setupStudio({guard,getUser,date}){
     dialog.scrollTop=0
     controls(s)
     if(message)status(message)
-    drawList()
+    if(message)$('consult-availability').scrollIntoView({block:'nearest'})
     split.focus({preventScroll:true})
    }
   }
  }
- return {button,list,reset(){end();appointments=[];$('studio-search').value='';$('studio-list').replaceChildren();$('studio-total').textContent=''},
-  unavailable(){$('studio-list').textContent='Couldn’t refresh appointments. Open AI Studio again to retry.'}}
+ return {home,reset(){end();home()},fromLink(link){home(true);preview(readDraft(link))}}
 }

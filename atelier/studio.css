@@ -367,3 +367,21 @@ footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
 #lookMenu button[aria-current=true]{color:var(--gold);background:#efd0a910}
 #lookMenu button[aria-current=true]:after{content:'✓';float:right}
 @media(max-width:340px){#lookActions{letter-spacing:0;min-width:140px}}
+
+#shareDraft{position:absolute;left:6px;color:var(--gold);font-size:13px}
+body:has(#intro:not([hidden])) #shareDraft,body:not(.pro) :is(#addInspiration,#openEditor){display:none!important}
+#options textarea{font:16px Arial;width:100%;height:72px}
+.pro #intro .home{display:block;width:min(90%,420px);padding:16px 0}
+.pro #intro h1{font-size:clamp(29px,8.5vw,39px);margin:0 0 16px;letter-spacing:-.025em}
+.pro #intro .lead:empty,.pro .chosen span{display:none}
+.pro #intro .lead{margin:12px auto 4px}
+.pro #intro .actions{width:100%;max-width:none}
+.pro #intro .cta{height:clamp(44px,6.6dvh,54px);border-radius:11px;border-color:#e1b987}
+.pro .primary{background:linear-gradient(112deg,#ffe2b7,#eab97a);font-weight:600;font-size:16px}
+.pro #openEditor:disabled{opacity:.52}
+.pro #addInspiration{margin:auto;color:#f8dfbf;text-decoration:underline;text-underline-offset:4px;height:50px}
+.pro .foot{border:0;margin-top:3px}
+#portraitSetup{position:relative;overflow:hidden;border:1px solid #deb47e;border-radius:20px;margin-bottom:8px;background:#1a0507}
+#portraitPreview{display:block;width:100%;height:clamp(180px,calc(100dvh - 420px),440px);object-fit:cover;object-position:50% 38%}
+.chosen #portraitPreview{object-fit:contain}
+#portraitSetup span{position:absolute;bottom:10px;left:10px;background:#240406c9;padding:5px 12px;border-radius:20px;font-size:12px}

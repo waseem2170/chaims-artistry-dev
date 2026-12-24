@@ -28,3 +28,16 @@ test('malformed booking text cannot inject arbitrary editor options',()=>{
  assert.equal(s.foundation,'Match')
  assert.equal(s.lip,preset(looks.findIndex(([name])=>name==='Plum Veil')).lip)
 })
+
+import {draftCode,draftLink,readDraft} from './atelier/draft.mjs'
+test('Lite codes and links restore exact settings for every look',()=>{
+ for(const [i] of looks.entries()){
+  const recipe=describe({...preset(i),gloss:64,placement:'sun'},'bridal')
+  assert.equal(readDraft(draftCode(recipe)),recipe)
+  assert.equal(readDraft(draftLink(recipe)),recipe)
+ }
+})
+test('invalid codes and added instructions are refused',()=>{
+ const recipe=describe(preset(),'guest')
+ for(const v of ['CA1-abc','x'.repeat(5000),draftCode(recipe+' · added instructions'),draftCode(recipe.replace('64%','invalid').replace('50%','300%'))])assert.equal(readDraft(v),null)
+})

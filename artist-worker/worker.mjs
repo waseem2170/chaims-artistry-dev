@@ -518,27 +518,6 @@ async function authorize(request){
  const headers={Authorization:auth,'X-Firebase-AppCheck':check}
  const owner=await fetch(database+'owners/'+user.localId,{headers})
  if(!owner.ok||(await owner.json()).fields?.enabled?.booleanValue!==true)throw new RequestError('Owner required',403)
- return headers
-}
-
-async function changeCount(url,headers,updateTime,count){
- const query=new URLSearchParams({'updateMask.fieldPaths':'studioUses','currentDocument.updateTime':updateTime})
- return fetch(url+'?'+query,{method:'PATCH',headers:{...headers,'Content-Type':'application/json'},
-  body:JSON.stringify({fields:{studioUses:{integerValue:String(count)}}})})
-}
-async function reserve(id,headers){
- const url=database+'bookings/'+id
- const booking=await fetch(url,{headers})
- if(!booking.ok)throw new RequestError('Appointment unavailable',403)
- const {fields,updateTime}=await booking.json()
- if(!updateTime||fields?.status?.stringValue!=='confirmed')throw new RequestError('Approved appointments only',403)
- const used=Number(fields.studioUses?.integerValue??0)
- if(!Number.isInteger(used)||used<0||used>=3)throw new RequestError('Preview limit reached',429)
- // The update time precondition prevents simultaneous taps spending the last slot twice.
- const result=await changeCount(url,headers,updateTime,used+1)
- if(!result.ok)throw new RequestError('Refresh the appointment',409)
- const reserved=await result.json()
- return {count:used+1,url,release:()=>changeCount(url,headers,reserved.updateTime,used)}
 }
 
 // Standard GPT Image 2.6 Flare image edits, in millionths of a US dollar.
@@ -551,15 +530,6 @@ function estimatedMicros(usage){
  const amount=5*text+8*image+30*output
  return Number.isSafeInteger(amount)?amount:null
 }
-async function recordCost(slot,headers,amount){
- // A separate field per reserved slot keeps concurrent completions independent.
- const field='studioCostMicros'+slot.count
- const query=new URLSearchParams({'updateMask.fieldPaths':field,'currentDocument.exists':'true'})
- const result=await fetch(slot.url+'?'+query,{method:'PATCH',signal:AbortSignal.timeout(4000),
-  headers:{...headers,'Content-Type':'application/json'},
-  body:JSON.stringify({fields:{[field]:{integerValue:String(amount)}}})})
- return result.ok
-}
 function renderSize(value){
  // Match the source framing for the comparison, within the original pixel budget.
  const ratio=Math.min(3,Math.max(1/3,Number(value)||2/3))
@@ -568,10 +538,9 @@ function renderSize(value){
  return Math.min(w,3*h)*16+'x'+Math.min(h,3*w)*16
 }
 async function preview(request,env,responseHeaders){
- const headers=await authorize(request)
+ await authorize(request)
  const form=await boundedFormData(request,6*1024*1024)
- const id=form.get('bookingId')
- if(typeof id!=='string'||!/^[-\w]{1,100}$/.test(id)||form.get('consent')!=='yes')throw new RequestError('Missing appointment or permission',400)
+ if(form.get('consent')!=='yes')throw new RequestError('Missing permission',400)
  const edit=new FormData()
  for(const key of ['before','after']){
   const img=form.get(key)
@@ -587,29 +556,27 @@ async function preview(request,env,responseHeaders){
  const change=form.get('adjustment')??''
  if(typeof change!=='string'||change.length>600)throw new RequestError('Invalid makeup adjustments',400)
  edit.set('prompt',change.trim()?instruction+'\nArtist requests for Mode C (makeup only). Preserve all identity and output requirements. Image 1 is the original portrait. Image 2 is the selected look, which may already be a finished AI render. Keep all other makeup and framing unchanged. Make only the requested cosmetic changes to image 2: '+JSON.stringify(change.trim()):instruction)
- const slot=await reserve(id,headers)
- responseHeaders['X-Studio-Uses']=String(slot.count)
  try{
   const result=await fetch('https://api.openai.com/v1/images/edits',{
    method:'POST',headers:{Authorization:'Bearer '+env.OPENAI_API_KEY},body:edit,redirect:'error',signal:AbortSignal.timeout(120000)
   })
-  if(!result.ok)throw Error()
+  if(!result.ok){
+   const {error}=await result.json().catch(()=>({}))
+   const exhausted=['insufficient_quota','billing_hard_limit_reached','usage_limit_reached','monthly_limit_reached']
+   if(exhausted.includes(error?.code)||exhausted.includes(error?.type))
+    return Response.json({error:'quota'},{status:429,headers:responseHeaders})
+   if(result.status===429)return Response.json({error:'busy'},{status:429,headers:responseHeaders})
+   throw Error()
+  }
   const {data,usage}=await result.json()
   const encoded=data?.[0]?.b64_json
   if(!encoded?.startsWith('/9j/')||encoded.length>16000000)throw Error()
   const raw=atob(encoded),bytes=new Uint8Array(raw.length)
   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
-  // Missing usage or a bookkeeping failure must never discard a paid image.
   const amount=estimatedMicros(usage)
-  if(amount!==null){
-   responseHeaders['X-Studio-Cost-Micros']=String(amount)
-   const saved=await recordCost(slot,headers,amount).catch(()=>false)
-   responseHeaders['X-Studio-Cost-Saved']=String(saved)
-  }
+  if(amount!==null)responseHeaders['X-Studio-Cost-Micros']=String(amount)
   return new Response(bytes,{headers:{...responseHeaders,'Content-Type':'image/jpeg'}})
  }catch{
-  const released=await slot.release().catch(()=>null)
-  if(released?.ok)responseHeaders['X-Studio-Uses']=String(slot.count-1)
   throw new RequestError('Preview unavailable',502)
  }
 }
@@ -618,10 +585,10 @@ export default {async fetch(request,env){
  if(request.headers.get('Origin')!==origin)return new Response('Denied',{status:403})
  const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers':'Authorization, Content-Type, X-Firebase-AppCheck',
-  'Access-Control-Expose-Headers':'X-Studio-Uses, X-Studio-Cost-Micros, X-Studio-Cost-Saved','Cache-Control':'no-store','Vary':'Origin','X-Content-Type-Options':'nosniff'}
+  'Access-Control-Expose-Headers':'X-Studio-Cost-Micros','Cache-Control':'no-store','Vary':'Origin','X-Content-Type-Options':'nosniff'}
  const {pathname}=new URL(request.url)
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers})
- if(pathname==='/ready'&&request.method==='GET')return Response.json({ready:!!env.OPENAI_API_KEY,adjustments:true},{headers})
+ if(pathname==='/ready'&&request.method==='GET')return Response.json({ready:!!env.OPENAI_API_KEY,adjustments:true,standalone:true},{headers})
  if(pathname!=='/preview'||request.method!=='POST')return new Response('Not found',{status:404,headers})
  if(!env.OPENAI_API_KEY)return new Response('Unavailable',{status:503,headers})
  try{return await preview(request,env,headers)}

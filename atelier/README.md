@@ -1,4 +1,4 @@
-# The Virtual Atelier
+# Chaims Atelier Lite
 
 From the repository root run `python3 -m http.server 8795 --bind 127.0.0.1` and open http://127.0.0.1:8795/?bookingDemo=1 for the booking preview. Use HTTPS on a phone. No build or API key. Publish the listed paths together to main of waseem2170/chaims-artistry-dev for GitHub Pages. No production changes or database migration.
 

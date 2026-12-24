@@ -1,21 +1,43 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>CHAIMS · Admin</title><link rel="stylesheet" href="assets/styles.css?v=20261205party"><link rel="stylesheet" href="assets/booking.css?v=20261206services"><link rel="stylesheet" href="assets/admin.css?v=20261209requested"><link rel="stylesheet" href="assets/artist.css?v=50"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CHAIMS Studio"></head><body class="admin-body"><main class="admin-shell">
-<header class="admin-brandbar" id="admin-brandbar" hidden><details class="admin-menu"><summary aria-label="Navigation">☰</summary><nav><button type="button" data-view="appointments">Appointments</button><button type="button" data-view="studio" aria-pressed="false">AI Studio</button><button type="button" data-view="vacation">Availability</button><a href="./">Visit website</a></nav></details><a class="admin-brand" href="admin.html" aria-label="CHAIMS Artistry admin"><img src="assets/logo-transparent.png" alt="CHAIMS Artistry"></a><details id="admin-profile" class="admin-profile" hidden><summary aria-label="Your account"><span id="admin-avatar" aria-hidden="true">C</span><span aria-hidden="true">⌄</span></summary><div class="admin-profile-menu"><strong id="admin-account"></strong><p>Admin session · 30 minutes</p><button class="admin-secondary" id="admin-logout">Sign out</button></div></details></header>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>CHAIMS · Admin</title><link rel="stylesheet" href="assets/styles.css?v=20261205party"><link rel="stylesheet" href="assets/booking.css?v=20261206services"><link rel="stylesheet" href="assets/admin.css?v=20261209requested"><link rel="stylesheet" href="assets/artist.css?v=51"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Chaims Atelier Pro"></head><body class="admin-body"><main class="admin-shell">
+<header class="admin-brandbar" id="admin-brandbar" hidden><details class="admin-menu"><summary aria-label="Navigation">☰</summary><nav><button type="button" data-view="appointments">Appointments</button><button type="button" data-view="studio" aria-pressed="false">Chaims Atelier Pro</button><button type="button" data-view="vacation">Availability</button><a href="./">Visit website</a></nav></details><a class="admin-brand" href="admin.html" aria-label="CHAIMS Artistry admin"><img src="assets/logo-transparent.png" alt="CHAIMS Artistry"></a><details id="admin-profile" class="admin-profile" hidden><summary aria-label="Your account"><span id="admin-avatar" aria-hidden="true">C</span><span aria-hidden="true">⌄</span></summary><div class="admin-profile-menu"><strong id="admin-account"></strong><p>Admin session · 30 minutes</p><button class="admin-secondary" id="admin-logout">Sign out</button></div></details></header>
 <section id="admin-gate" class="admin-gate"><div class="admin-login-card"><img class="admin-login-logo" src="assets/logo-transparent.png" alt="CHAIMS Artistry"><h1>Admin access</h1><div class="admin-login-divider" aria-hidden="true"><span></span></div><button class="booking-google" id="admin-login" disabled>Continue with Google <span aria-hidden="true">→</span></button><p id="admin-status" role="status" aria-live="polite">Connecting securely…</p></div></section>
-<section id="admin-tools" hidden><div class="admin-view-tabs"><button type="button" data-view="appointments" aria-pressed="true">Appointments</button><button type="button" data-view="vacation" aria-pressed="false">Availability</button><button type="button" data-view="studio" aria-pressed="false">AI Studio</button></div><section id="appointments-view"><header class="admin-header"><div><h1>Appointments</h1><p class="admin-notice">Review and manage booking requests.</p></div></header><div class="admin-searchbar"><label class="admin-search"><span class="sr-only">Search bookings</span><input id="admin-search" type="search" placeholder="Search bookings…"></label><details class="admin-info"><summary aria-label="Booking information">ⓘ</summary><p>Daily starts: 09:00–19:00. Visits last 60 minutes per guest or 90 minutes per bride, with a one-hour travel gap. Bookings start tomorrow. Pending requests hold their time.</p><button id="admin-refresh" class="admin-secondary">Refresh</button></details></div><label class="admin-sort"><span class="admin-sort-label"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Sort by</span><select id="admin-sort"><option value="newest">Newest request</option><option value="oldest">Oldest request</option><option value="date">Date asc</option><option value="date-desc">Date desc</option></select></label><div role="tablist" aria-label="Appointment status" class="admin-tabs"><button role="tab" id="tab-new" aria-controls="admin-bookings" aria-selected="true" data-tab="new">New <span>0</span></button><button role="tab" id="tab-queued" aria-controls="admin-bookings" aria-selected="false" tabindex="-1" data-tab="queued">Queued <span>0</span></button><button role="tab" id="tab-approved" aria-controls="admin-bookings" aria-selected="false" tabindex="-1" data-tab="approved">Approved <span>0</span></button></div><div id="admin-bookings" role="tabpanel" aria-labelledby="tab-new"></div><nav class="admin-pagination" aria-label="Booking pages"><button id="admin-prev" class="admin-secondary">Previous</button><span id="admin-page" role="status"></span><button id="admin-next" class="admin-secondary">Next</button></nav></section>
+<section id="admin-tools" hidden><div class="admin-view-tabs"><button type="button" data-view="appointments" aria-pressed="true">Appointments</button><button type="button" data-view="vacation" aria-pressed="false">Availability</button><button type="button" data-view="studio" aria-pressed="false">Chaims Atelier Pro</button></div><section id="appointments-view"><header class="admin-header"><div><h1>Appointments</h1><p class="admin-notice">Review and manage booking requests.</p></div></header><div class="admin-searchbar"><label class="admin-search"><span class="sr-only">Search bookings</span><input id="admin-search" type="search" placeholder="Search bookings…"></label><details class="admin-info"><summary aria-label="Booking information">ⓘ</summary><p>Daily starts: 09:00–19:00. Visits last 60 minutes per guest or 90 minutes per bride, with a one-hour travel gap. Bookings start tomorrow. Pending requests hold their time.</p><button id="admin-refresh" class="admin-secondary">Refresh</button></details></div><label class="admin-sort"><span class="admin-sort-label"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Sort by</span><select id="admin-sort"><option value="newest">Newest request</option><option value="oldest">Oldest request</option><option value="date">Date asc</option><option value="date-desc">Date desc</option></select></label><div role="tablist" aria-label="Appointment status" class="admin-tabs"><button role="tab" id="tab-new" aria-controls="admin-bookings" aria-selected="true" data-tab="new">New <span>0</span></button><button role="tab" id="tab-queued" aria-controls="admin-bookings" aria-selected="false" tabindex="-1" data-tab="queued">Queued <span>0</span></button><button role="tab" id="tab-approved" aria-controls="admin-bookings" aria-selected="false" tabindex="-1" data-tab="approved">Approved <span>0</span></button></div><div id="admin-bookings" role="tabpanel" aria-labelledby="tab-new"></div><nav class="admin-pagination" aria-label="Booking pages"><button id="admin-prev" class="admin-secondary">Previous</button><span id="admin-page" role="status"></span><button id="admin-next" class="admin-secondary">Next</button></nav></section>
 <section id="studio-view" hidden>
- <div class="studio-intro">
-  <div><small>CHAIMS ARTISTRY</small><h1>AI <em>Studio</em></h1>
-   <p id="studio-total" aria-live="polite"></p>
+ <div id="pro-home">
+  <h1>Chaims Atelier <em>Pro</em></h1>
+  <p>Create or refine a makeup look.</p>
+  <div class="pro-paths">
+   <button id="pro-import" class="pro-card">
+    <img src="atelier/featured/SoftRomance.webp" alt="">
+    <span><strong>Import a client draft</strong><small>Continue a look shared from Chaims Atelier Lite.</small><b>Import draft</b></span>
+   </button>
+   <button id="pro-new" class="pro-card">
+    <img src="atelier/featured/guest.webp" alt="">
+    <span><strong>Start from scratch</strong><small>Choose a portrait and build a look together.</small><b class="pro-gold">New look</b></span>
+   </button>
   </div>
-  <div class="studio-stack" aria-hidden="true"><img src="atelier/featured/guest.webp" alt=""><img src="atelier/featured/GoldenBride.webp" alt=""></div>
  </div>
- <div class="studio-agenda"><h2>Select an appointment</h2><input id="studio-search" type="search" aria-label="Search approved appointments" placeholder="Search clients…"></div>
- <div id="studio-list"></div>
+ <div id="pro-draft" hidden>
+  <button id="pro-back">← Back</button>
+  <h1>Import a draft</h1>
+  <form id="pro-form">
+   <input id="pro-code" aria-label="Chaims Atelier Lite share link or code" autocomplete="off" spellcheck="false" maxlength="2400" placeholder="Paste share link or code" required>
+   <button class="pro-gold">Open draft</button>
+  </form>
+  <span class="pro-or">or</span>
+  <input id="pro-file" type="file" accept="image/*" hidden>
+  <button id="pro-photo"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 13v7h16v-7M12 16V3m-6 6 6-6 6 6"/></svg>Upload draft photo</button>
+  <p id="pro-message" role="status"></p>
+  <div id="pro-preview" hidden>
+   <div class="pro-card"><img id="pro-thumbnail" alt=""><span><strong id="pro-name"></strong><span id="pro-swatches"></span><small id="pro-source"></small></span></div>
+   <button class="pro-gold" id="pro-continue">Continue to editor</button>
+  </div>
+ </div>
 </section>
-<section id="vacation-view" hidden><h1>Your availability</h1><p class="admin-notice">Plan work hours, days off and holidays in Google Calendar.</p><article class="calendar-guide"><span class="eyebrow">ONE CALENDAR. YOUR SCHEDULE.</span><h2>Make room for life.</h2><p>Create an event in your <strong>CHAIMS Appointments</strong> calendar and set it to <strong>Busy</strong>. Use Google Calendar’s repeat options for your regular working hours.</p><a class="booking-submit" href="https://calendar.google.com/calendar/u/0/r" target="_blank" rel="noopener">Open Google Calendar ↗</a><ol><li><strong>Choose your time.</strong> For example, Monday from 09:00 to 17:00.</li><li><strong>Set the repeat.</strong> Choose Custom, weekly, then Monday through Friday. Select the date the repeat ends.</li><li><strong>Save as Busy.</strong> Select CHAIMS Appointments as the calendar. All-day Busy events work for holidays too.</li></ol><p class="booking-small">Connected calendar blocks cover the next 12 months and include the travel gap. Updates appear after the next sync. Event titles stay private. Existing customer appointments are not cancelled by personal events—review any overlap in Appointments.</p></article><details class="legacy-vacations"><summary>Previously saved website blocks</summary><p class="admin-notice">These stay blocked until you remove them here. Manage new plans in Google Calendar.</p><div id="vacation-list"></div></details><p id="vacation-message" role="status"></p></section></section></main><dialog id="consultation" aria-label="AI Studio">
+<section id="vacation-view" hidden><h1>Your availability</h1><p class="admin-notice">Plan work hours, days off and holidays in Google Calendar.</p><article class="calendar-guide"><span class="eyebrow">ONE CALENDAR. YOUR SCHEDULE.</span><h2>Make room for life.</h2><p>Create an event in your <strong>CHAIMS Appointments</strong> calendar and set it to <strong>Busy</strong>. Use Google Calendar’s repeat options for your regular working hours.</p><a class="booking-submit" href="https://calendar.google.com/calendar/u/0/r" target="_blank" rel="noopener">Open Google Calendar ↗</a><ol><li><strong>Choose your time.</strong> For example, Monday from 09:00 to 17:00.</li><li><strong>Set the repeat.</strong> Choose Custom, weekly, then Monday through Friday. Select the date the repeat ends.</li><li><strong>Save as Busy.</strong> Select CHAIMS Appointments as the calendar. All-day Busy events work for holidays too.</li></ol><p class="booking-small">Connected calendar blocks cover the next 12 months and include the travel gap. Updates appear after the next sync. Event titles stay private. Existing customer appointments are not cancelled by personal events—review any overlap in Appointments.</p></article><details class="legacy-vacations"><summary>Previously saved website blocks</summary><p class="admin-notice">These stay blocked until you remove them here. Manage new plans in Google Calendar.</p><div id="vacation-list"></div></details><p id="vacation-message" role="status"></p></section></section></main><dialog id="consultation" aria-label="Chaims Atelier Pro">
  <div id="consult-loading">
   <img src="assets/logo-transparent.png" alt="CHAIMS Artistry">
-  <span aria-hidden="true">✦</span><strong role="status">Loading AI Studio…</strong><i></i>
+  <span aria-hidden="true">✦</span><strong role="status">Loading Chaims Atelier Pro…</strong><i></i>
   <button class="studio-btn">Close</button>
  </div>
  <section id="consult-review" hidden>
@@ -26,7 +48,7 @@
     <img id="consult-after" alt="Makeup preview" draggable="false">
     <input type="range" min="0" max="100" value="0" id="consult-split" aria-label="Compare original and makeup">
     <span id="consult-line" aria-hidden="true"><b>‹ ›</b></span>
-    <span class="consult-tag">Original</span><span class="consult-tag" id="consult-caption">Atelier</span>
+    <span class="consult-tag">Original</span><span class="consult-tag" id="consult-caption">Draft</span>
    </div>
    <button id="consult-expand" aria-label="Full screen" aria-pressed="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/><path d="M4 9h5V4m6 0v5h5M9 20v-5H4m16 0h-5v5"/></svg>
@@ -34,6 +56,7 @@
    <div id="consult-versions" aria-label="Preview versions" role="group"></div>
   </div>
   <div class="consult-summary">
+   <p id="consult-availability" role="status"></p>
    <div class="consult-theme">
     <div><h2 tabindex="-1" id="consult-look"></h2><div id="consult-palette"></div></div>
     <button class="studio-btn" id="consult-change" aria-expanded="false" aria-controls="consult-adjust">Change look</button>
@@ -48,17 +71,17 @@
     <button class="studio-btn" id="consult-generate">Render look</button>
     <a class="studio-btn" id="consult-download" download hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Download</a>
    </div>
-   <p id="consult-availability" role="status"></p>
+
    <p id="consult-cost"></p>
    <details><summary>Makeup details</summary><div id="consult-recipe"></div></details>
   </div>
  </section>
  <dialog id="consult-permission" aria-labelledby="consult-permission-title">
   <h2 id="consult-permission-title">Render this look?</h2>
-  <p>The client agrees to send the original portrait, the selected Atelier or AI image and any requested makeup adjustments to OpenAI for paid renders of this portrait.</p>
-  <p id="consult-remaining"></p>
+  <p>The client agrees to send the original portrait, the selected draft or AI image and any requested makeup adjustments to OpenAI for paid renders of this portrait.</p>
+
   <button class="studio-btn" id="consult-consent">Client agrees · Render</button>
-  <button class="studio-btn" id="consult-local">Use Atelier only</button>
+  <button class="studio-btn" id="consult-local">Keep local preview</button>
  </dialog>
 </dialog>
-<script type="module" src="assets/admin.js?v=atelier50"></script></body></html>
+<script type="module" src="assets/admin.js?v=atelier51"></script></body></html>

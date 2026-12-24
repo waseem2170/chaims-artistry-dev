@@ -1,8 +1,9 @@
-import {describe,restore} from './recipe.mjs?v=atelier48'
+import {draftCode,draftLink,matchPhoto} from './draft.mjs?v=atelier51'
+import {describe,restore} from './recipe.mjs?v=atelier51'
 import {setupCamera} from './camera.js?v=atelier42'
 import {showcase} from './showcase.js?v=atelier48'
-import {match} from './inspiration.js?v=atelier48'
-import {canvas,photo,detect} from './photo.js?v=atelier38'
+import {match} from './inspiration.js?v=atelier51'
+import {canvas,photo,detect} from './photo.js?v=atelier51'
 import {paint} from './paint.js?v=atelier50'
 import {looks,preset,groups,blushShades,foundationShades,foundationRGB} from './looks.js?v=atelier48'
 import {resetZoom,output,clearDownloads} from './preview.js?v=atelier31'
@@ -12,14 +13,15 @@ const artist=parent!==window&&new URLSearchParams(location.search).has('consulta
 let initialLook
 const featured=showcase()
 if(artist){
+ $('shareDraft').hidden=true
  $('book').textContent='Render look'
  $('camera').lastChild.textContent=' Take a portrait'
  $('close').textContent='End'
  $('close').title='End consultation'
  $('close').setAttribute('aria-label','End consultation')
  $('photoExports').hidden=true
- $('privacySummary').textContent='Atelier edits stay on this device. With client permission, AI Studio sends the original portrait, the Atelier look and any makeup adjustments through Cloudflare to OpenAI for a paid render.'
- $('privacySummary').nextElementSibling.textContent='OpenAI may retain content for safety for up to 30 days or longer if required. Ending the session clears Studio photos and adjustments. Downloads remain on this device.'
+ $('privacySummary').textContent='Local edits stay on this device. With client permission, Chaims Atelier Pro sends the original portrait, the selected draft or AI image and any makeup adjustments through Cloudflare to OpenAI for a paid render.'
+ $('privacySummary').nextElementSibling.textContent='OpenAI may retain content for safety for up to 30 days or longer if required. Ending the session clears session photos and adjustments. Downloads remain on this device.'
  $('privacySummary').nextElementSibling.nextElementSibling.remove()
  document.querySelector('.disclaimer').hidden=true
 }
@@ -114,15 +116,7 @@ document.onkeydown=e=>{
 window.onmessage=e=>{
  if(e.origin!==location.origin||e.source!==parent)return
  if(e.data.action==='enter'){
-  if(artist){
-   initialLook=restore(e.data.recipe)
-   if(initialLook){
-    document.querySelector('#intro h1').textContent=initialLook.name
-    document.querySelector('.showcase').hidden=true
-    document.querySelector('.lead').textContent='Take a portrait or choose a photo to apply the saved look. You can adjust it together.'
-    document.querySelector('#intro .home').style.display='block'
-   }
-  }
+  if(artist)setupPortrait(e.data.recipe)
   return reveal()
  }
  if(e.data.action==='suspend'){lookMenu.open=false;return stopCamera()}
@@ -176,15 +170,71 @@ function modal(title){
 }
 $('done').onclick=()=>sheet.close()
 sheet.onclose=()=>{advanced=false;clearTiles(options);if(source&&!busy)controls()}
-async function load(file,framePhoto){
+let staged,seed
+function setupPortrait(recipe){
+ document.title='Chaims Atelier Pro'
+ document.body.classList.add('pro')
+ document.querySelector('.showcase').hidden=true
+ seed=restore(recipe)
+ initialLook=seed
+ document.querySelector('#intro h1').textContent=seed?seed.name:'Start a new look'
+ document.querySelector('.lead').textContent=seed?'Add a fresh portrait to try this draft.':''
+ $('sample').hidden=true
+ $('portraitSetup').hidden=false
+ $('camera').className='cta second'
+ $('openEditor').onclick=()=>{if(staged)load(null,staged.canvas,staged.face)}
+ $('addInspiration').onclick=()=>{
+  if(initialLook!==seed){
+   initialLook=seed
+   $('addInspiration').textContent='Add inspiration'
+  }else $('inspirationFile').click()
+ }
+ $('inspirationFile').onchange=async e=>{
+  const [file]=e.target.files
+  e.target.value=''
+  if(!file||busy)return
+  await startLoading('Matching makeup colours…')
+  try{
+   initialLook=await matchPhoto(file)
+   $('addInspiration').textContent='Remove inspiration · Matched look'
+  }catch(err){notice(err.message)}
+  finally{stopLoading()}
+ }
+}
+function resetPortrait(){
+ staged=null
+ $('portraitPreview').src='featured/guest.webp'
+ $('portraitPreview').alt='Example portrait'
+ $('portraitSetup').classList.remove('chosen')
+ $('openEditor').disabled=true
+ initialLook=seed
+ $('addInspiration').textContent='Add inspiration'
+}
+function blankLook(){
+ const s={...preset(),name:'Custom look',matchId:-1}
+ for(const key of ['coverage','cheeks','bronze','sculpt','light','shade','width','glitterAmount','brow','lipAmount','edge','gloss','gel','powder','concealer','lashAmount','lowerLashes','thickness'])s[key]=0
+ return s
+}
+async function load(file,framePhoto,prepared){
  if(busy)return
  const opening=!source
  await startLoading('Preparing your portrait…')
  $('edit').inert=true
  try{
-  const c=framePhoto??await photo(file,bookingService),f=await detect(c)
+  const c=framePhoto??await photo(file,bookingService),f=prepared??await detect(c)
+  if(artist&&opening&&!prepared){
+   staged={canvas:c,face:f}
+   $('portraitPreview').src=c.toDataURL('image/jpeg',.92)
+   $('portraitPreview').alt='Selected portrait'
+   $('portraitSetup').classList.add('chosen')
+   $('openEditor').disabled=false
+   return
+  }
   // Always start a new portrait with its own match, keeping other edits.
-  if(opening)look=initialLook||featured.selected()
+  if(opening){
+   look=initialLook||(artist?blankLook():featured.selected())
+   if(artist)resetPortrait()
+  }
   else{
    // A new portrait always starts with its own skin match.
    const edits={...look.edits}
@@ -200,7 +250,7 @@ async function load(file,framePhoto){
   render();controls();notice('')
  }catch(e){notice(e.message)}
  finally{stopLoading();$('edit').inert=false}
- if(opening&&source&&!initialLook)browse()
+ if(!artist&&opening&&source&&!initialLook)browse()
 }
 const stopCamera=setupCamera(c=>load(null,c))
 const library=$('library')
@@ -349,8 +399,9 @@ function colours(parent,key,label){
  }
  for(const colour of colours){
   const b=button(row,'',()=>{
-   if(key==='lip'&&!look.lipAmount){
-    edit({lip:colour,lipAmount:base().lipAmount})
+   const amount={lip:'lipAmount',shadow:'shade',edgeColor:'edge',blush:'cheeks',glitter:'glitterAmount'}[key]
+   if(amount&&!look[amount]){
+    edit({[key]:colour,[amount]:base()[amount]||50})
     return
    }
    edit({[key]:colour},true,false)
@@ -551,7 +602,7 @@ for(const name of ['Looks','Lips','Eyes','Face'])button($('tabs'),name,()=>{tab=
 $('reset').onclick=()=>{resetZoom();change(base());notice('Preset restored. Undo to bring back your edits.',2200)}
 $('deletePhoto').onclick=()=>{
  modal('Delete this photo?')
- el(options,'p','This clears your photo, edits and any inspiration photos from the Atelier. Your camera roll and downloads stay untouched.')
+ el(options,'p','This clears your photo, edits and any inspiration photos from this device’s editor. Your camera roll and downloads stay untouched.')
  button(options,'Delete photo',discard).className='confirmDelete'
  button(options,'Cancel',()=>sheet.close()).className='cancelDelete'
 }
@@ -704,7 +755,32 @@ function shareFallback(){
  el(options,'p','This browser can’t share photos directly. Download your look, then share it from your device.')
  button(options,'Download look',()=>exportPhoto(false,false))
 }
-$('share').onclick=()=>navigator.share?exportPhoto(false,true):shareFallback()
+function shareDraft(){
+ modal('Share your look')
+ const recipe=describe(look,bookingService)
+ const link=draftLink(recipe)
+ el(options,'p','Send your artist the Chaims Atelier Lite settings. The link and code contain no photos or booking details.')
+ if(navigator.share)button(options,'Share draft link',async()=>{
+  try{await navigator.share({title:look.name+' · Chaims Atelier Lite',url:link})}
+  catch(err){if(err.name!=='AbortError')notice('Copy the link instead.')}
+ })
+ for(const [text,value] of [['Copy draft link',link],['Copy draft code',draftCode(recipe)]]){
+  button(options,text,async()=>{
+   try{await navigator.clipboard.writeText(value);notice('Copied',1900)}
+   catch{
+    const field=el(options,'textarea')
+    field.value=value
+    field.readOnly=true
+    field.setAttribute('aria-label',text)
+    field.focus()
+    field.select()
+   }
+  })
+ }
+ button(options,'Share photo',()=>navigator.share?exportPhoto(false,true):shareFallback())
+}
+$('share').onclick=$('shareDraft').onclick=shareDraft
+
 $('download').onclick=()=>{
  modal('Download')
  button(options,'Download look',()=>exportPhoto(false,false))
