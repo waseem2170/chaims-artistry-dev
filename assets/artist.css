@@ -109,3 +109,8 @@ body:has(#consultation[open]){overflow:hidden}
  #consult-review header .studio-btn{padding:6px}
 }
 @media(prefers-reduced-motion:reduce){#consult-loading span:before,#consult-loading i{animation:none}}
+
+#consult-change::after{content:'';display:inline-block;width:6px;height:6px;margin:0 2px 3px 10px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#consult-change[aria-expanded=true]::after{transform:rotate(225deg);margin-bottom:0}
+#consult-adjust{scroll-margin:12px}
+#consult-refine:disabled{background:#efd1aa26;color:#f3dcc3;opacity:1;cursor:default}

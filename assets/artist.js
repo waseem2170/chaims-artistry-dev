@@ -83,16 +83,39 @@ export function setupStudio({guard,getUser,date}){
  function toggleNotes(open){
   adjust.hidden=!open
   change.setAttribute('aria-expanded',String(open))
-  change.textContent=open?'Cancel':'Change look'
-  if(open)notes.focus()
+  change.textContent=open?'Close':'Change look'
+  if(open){
+   notes.focus({preventScroll:true})
+   adjust.scrollIntoView({block:'nearest'})
+  }
   if(session?.selected)controls(session)
  }
- change.onclick=()=>toggleNotes(adjust.hidden)
+ change.onclick=async()=>{
+  toggleNotes(adjust.hidden)
+  const s=session
+  if(adjust.hidden||!s||s.used>=3||s.adjustments===true)return
+  // A Worker update can arrive during an open session. This check never renders.
+  try{
+   const info=await readiness(AbortSignal.timeout(6000))
+   if(session!==s||s.request||adjust.hidden)return
+   s.adjustments=!!info.adjustments
+   controls(s)
+  }catch{
+   if(session===s&&!s.request&&!adjust.hidden){
+    s.adjustments=null
+    controls(s)
+   }
+  }
+ }
+ notes.oninput=()=>{
+  if(session?.selected)session.selected.pendingNotes=notes.value
+ }
  function clearPortrait(s){
   s.request?.abort()
   s.request=null
   s.sending=false
   s.consent=false
+  s.adjustments=null
   s.pending=null
   if(permission.open)permission.close()
   expanded(false)
@@ -151,7 +174,7 @@ export function setupStudio({guard,getUser,date}){
   frame.allowFullscreen=true
   frame.hidden=true
   const kind=booking.people?.[0]?.makeup==='bridal'?'bridal':'guest'
-  frame.src=new URL('../atelier/studio.html?v=atelier49&consultation=1&service='+kind,import.meta.url)
+  frame.src=new URL('../atelier/studio.html?v=atelier50&consultation=1&service='+kind,import.meta.url)
   dialog.append(frame)
   s.timer=setTimeout(()=>failed(s),30000)
  }
@@ -214,7 +237,7 @@ export function setupStudio({guard,getUser,date}){
   download.href=v.url
   download.download='CHAIMS-'+look.name.replace(/\s+/g,'-')+'-'+v.label.replace(' ','-')+'.jpg'
   toggleNotes(false)
-  notes.value=v.change||''
+  notes.value=v.pendingNotes||''
   const host=$('consult-versions')
   host.replaceChildren()
   if(s.versions.length>1)s.versions.forEach(item=>{
@@ -230,7 +253,12 @@ export function setupStudio({guard,getUser,date}){
   const rendered=s.versions.some(item=>item.slot&&item.recipe===v.recipe)
   generate.hidden=!left||rendered||!adjust.hidden
   generate.disabled=!!s.request
-  change.hidden=!left||!s.adjustments
+  change.disabled=!!s.request
+  const unavailable=s.adjustments===false?'AI changes need the Studio update on Cloudflare. You can draft changes here.':'AI changes are currently unavailable.'
+  const reason=!left?'All 3 renders have been used for this appointment.':s.adjustments?'':unavailable
+  $('consult-adjust-info').textContent=reason?reason+' Drafts clear when you end the session.':
+   'OpenAI will edit '+(v.slot?'AI '+v.slot:'the Atelier look')+' using these notes. Leave out personal details.'
+  $('consult-refine').disabled=!!reason||!!s.request
   const price=v.cost?'This render · Est. '+dollars(v.cost)+(v.saved?'':' (unsaved)')+' · ':''
   const total=studioCost([s.booking])
   $('consult-cost').textContent=price+(total?'Booking · '+total:'')
@@ -249,7 +277,7 @@ export function setupStudio({guard,getUser,date}){
   const old=s.versions[0]
   if(old?.recipe!==recipe){
    if(old)URL.revokeObjectURL(old.url)
-   s.versions[0]={label:'Atelier',url:url(s,after),recipe,draft:after}
+   s.versions[0]={label:'Atelier',url:url(s,after),recipe,image:after}
   }
   const previous=s.versions.findLast(v=>v.slot&&v.recipe===recipe)
   select(s,previous||s.versions[0],0)
@@ -257,9 +285,15 @@ export function setupStudio({guard,getUser,date}){
   if(previous||s.used>=3)return
   await prepare(s,'')
  }
+ async function readiness(signal){
+  const r=await fetch(service+'/ready',{signal,cache:'no-store',redirect:'error'})
+  const info=await r.json()
+  if(!r.ok||!info.ready)throw Error()
+  return info
+ }
  async function prepare(s,adjustment){
   if(!s||s.request||s.used>=3||!s.selected)return
-  const previous=s.versions.findLast(v=>v.slot&&v.recipe===s.selected.recipe&&(v.change||'')===adjustment)
+  const previous=s.versions.findLast(v=>v.slot&&v.recipe===s.selected.recipe&&v.from===(s.selected.slot||0)&&v.change===adjustment)
   if(previous){
    select(s,previous,0)
    status('Showing the existing render. No extra charge.')
@@ -270,13 +304,11 @@ export function setupStudio({guard,getUser,date}){
   generate.disabled=true
   $('consult-versions').inert=true
   adjust.inert=true
-  change.hidden=true
+  change.disabled=true
   status('Checking AI Studio…')
   try{
-   const r=await fetch(service+'/ready',{signal:request.signal,cache:'no-store',redirect:'error'})
-   const info=await r.json()
+   const info=await readiness(request.signal)
    if(session!==s||s.request!==request)return
-   if(!r.ok||!info.ready)throw Error()
    s.adjustments=!!info.adjustments
    if(adjustment&&!s.adjustments)throw Error()
   }catch{
@@ -310,7 +342,7 @@ export function setupStudio({guard,getUser,date}){
  }
  generate.onclick=()=>prepare(session,'')
  $('consult-refine').onclick=()=>{
-  if(!notes.value.trim()){notes.focus();status('Describe the makeup changes first.');return}
+  if(!notes.value.trim()){notes.focus();$('consult-adjust-info').textContent='Describe the makeup changes first.';return}
   prepare(session,notes.value.trim())
  }
  async function render(s,adjustment){
@@ -333,7 +365,7 @@ export function setupStudio({guard,getUser,date}){
    form.set('aspect',String(s.aspect))
    if(adjustment)form.set('adjustment',adjustment)
    form.set('before',s.original,'before.jpg')
-   form.set('after',base.draft,'after.jpg')
+   form.set('after',base.image,'after.jpg')
    const response=await fetch(service+'/preview',{method:'POST',redirect:'error',cache:'no-store',signal:request.signal,
     headers:{Authorization:'Bearer '+token,'X-Firebase-AppCheck':check||''},body:form})
    if(!current())return
@@ -346,7 +378,7 @@ export function setupStudio({guard,getUser,date}){
    const cost=Number(response.headers.get('X-Studio-Cost-Micros'))
    const saved=response.headers.get('X-Studio-Cost-Saved')==='true'
    if(saved&&cost)s.booking['studioCostMicros'+slot]=cost
-   const version={label:'AI '+slot,slot,recipe:base.recipe,draft:base.draft,url:url(s,image),change:adjustment,cost,saved}
+   const version={label:'AI '+slot,slot,recipe:base.recipe,from:base.slot||0,image,url:url(s,image),change:adjustment,cost,saved}
    s.versions.push(version)
    select(s,version,0)
   }catch{

@@ -586,7 +586,7 @@ async function preview(request,env,responseHeaders){
  edit.set('output_format','jpeg')
  const change=form.get('adjustment')??''
  if(typeof change!=='string'||change.length>600)throw new RequestError('Invalid makeup adjustments',400)
- edit.set('prompt',change.trim()?instruction+'\nArtist requests for Mode C (makeup only). Preserve all identity and output requirements. Apply these adjustments to the draft: '+JSON.stringify(change.trim()):instruction)
+ edit.set('prompt',change.trim()?instruction+'\nArtist requests for Mode C (makeup only). Preserve all identity and output requirements. Image 1 is the original portrait. Image 2 is the selected look, which may already be a finished AI render. Keep all other makeup and framing unchanged. Make only the requested cosmetic changes to image 2: '+JSON.stringify(change.trim()):instruction)
  const slot=await reserve(id,headers)
  responseHeaders['X-Studio-Uses']=String(slot.count)
  try{

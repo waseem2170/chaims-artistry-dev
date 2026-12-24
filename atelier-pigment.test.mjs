@@ -288,3 +288,34 @@ test('Lower lashes scale with the upper set and mascara while retaining their ow
   assert.equal(off.upper,profile.upper)
  }
 })
+
+import {faceTurn,cheekOutline} from './atelier/complexion.mjs'
+test('Turned faces extend the far cheek only, following roll and preserving chin and forehead',()=>{
+ for(const tilt of [-.32,0,.32]){
+  const c=Math.cos(tilt),s=Math.sin(tilt)
+  const point=(x,y)=>[180+x*c-y*s,180+x*s+y*c]
+  const across=([x,y])=>(x-180)*c+(y-180)*s
+  for(const sign of [-1,0,1]){
+   const p=Array.from({length:468},()=>point(0,0))
+   p[10]=point(0,-62)
+   p[152]=point(0,132)
+   p[234]=point(sign===1?-42:-79,9)
+   p[454]=point(sign===-1?42:79,9)
+   const turn=faceTurn(p,100,tilt)
+   const outline=cheekOutline(p,0,100,tilt,turn)
+   assert.ok(Math.abs(turn-sign)<.06)
+   assert.deepEqual(outline[0],p[10])
+   assert.deepEqual(outline[18],p[152])
+   if(!sign){
+    assert.deepEqual(outline[8],p[454])
+    assert.deepEqual(outline[28],p[234])
+   }else{
+    const far=sign===1?28:8,near=sign===1?8:28
+    assert.deepEqual(outline[near],p[sign===1?454:234])
+    const extent=-sign*across(outline[far])
+    assert.ok(extent>55&&extent<59)
+    assert.ok(-sign*across(faceOutline(p,100,tilt)[far](.5))>extent)
+   }
+  }
+ }
+})

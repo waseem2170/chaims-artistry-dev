@@ -3,12 +3,36 @@ function fade(lo,hi,value){
  const t=Math.max(0,Math.min(1,(value-lo)/(hi-lo)))
  return t*t*(3-2*t)
 }
+// Estimate foreshortening along the eye axis. The mesh can tuck the
+// far contour well inside visible skin when the head turns. Only extend
+// that side, and taper back to the measured chin and hairline.
+export function faceTurn(p,d,tilt){
+ const cos=Math.cos(tilt),sin=Math.sin(tilt)
+ const across=id=>(p[id][0]-p[168][0])*cos+(p[id][1]-p[168][1])*sin
+ const left=-across(234),right=across(454)
+ if(!(left>0&&right>0&&d>0))return 0
+ const offset=(right-left)/(right+left)
+ return Math.sign(offset)*fade(.065,.34,Math.abs(offset))
+}
+
+function visibleOval(p,d,tilt,turn){
+ const cos=Math.cos(tilt),sin=Math.sin(tilt)
+ return oval.map(id=>{
+  const [x,y]=p[id],dx=x-p[168][0],dy=y-p[168][1]
+  const depth=(cos*dy-sin*dx)/d
+  const side=(cos*dx+sin*dy)/d
+  const weight=fade(.06,.27,-Math.sign(turn)*side)*fade(-.56,-.1,depth)*(1-fade(.54,1.08,depth))
+  const shift=-turn*d*.155*weight
+  return [x+cos*shift,y+sin*shift]
+ })
+}
+
 // The top of the face mesh often ends just above the brows. Extend it
 // towards the hairline in face coordinates, even when the head is tilted.
 export function faceOutline(p,d,tilt){
  const cos=Math.cos(tilt),sin=Math.sin(tilt)
- return oval.map(id=>{
-  const [x,y]=p[id],dx=x-p[168][0],dy=y-p[168][1]
+ return visibleOval(p,d,tilt,faceTurn(p,d,tilt)).map(([x,y])=>{
+  const dx=x-p[168][0],dy=y-p[168][1]
   const across=(cos*dx+sin*dy)/Math.max(1,Math.hypot(dx,dy))
   const height=(sin*dx-cos*dy)/d
   const forehead=fade(.02,.57,height)
@@ -40,12 +64,9 @@ export function foundationLift(level,local,near,edge,structure){
  return Math.min(.075*level,lift)*(1-.9*structure)
 }
 
-// Blush stays inside the measured jaw and temples, even when the
-// foundation extends beyond the landmarks to meet the hairline.
-export function cheekOutline(points,inset){
+// Keep colour feathered within the corrected cheek. The original skin
+// weights still exclude hair and the background at the extended edge.
+export function cheekOutline(points,inset,d,tilt,turn){
  const [cx,cy]=points[168]
- return oval.map(id=>{
-  const [x,y]=points[id]
-  return [x+(cx-x)*inset,y+(cy-y)*inset]
- })
+ return visibleOval(points,d,tilt,turn).map(([x,y])=>[x+(cx-x)*inset,y+(cy-y)*inset])
 }

@@ -3,7 +3,7 @@ import {setupCamera} from './camera.js?v=atelier42'
 import {showcase} from './showcase.js?v=atelier48'
 import {match} from './inspiration.js?v=atelier48'
 import {canvas,photo,detect} from './photo.js?v=atelier38'
-import {paint} from './paint.js?v=atelier48'
+import {paint} from './paint.js?v=atelier50'
 import {looks,preset,groups,blushShades,foundationShades,foundationRGB} from './looks.js?v=atelier48'
 import {resetZoom,output,clearDownloads} from './preview.js?v=atelier31'
 const $=id=>document.getElementById(id)

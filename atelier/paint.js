@@ -1,4 +1,4 @@
-import {faceOutline,skinWeight,foundationLift,cheekOutline} from './complexion.mjs?v=atelier48'
+import {faceOutline,skinWeight,foundationLift,cheekOutline,faceTurn} from './complexion.mjs?v=atelier50'
 import {lookPower,foundationRGB} from './looks.js?v=atelier48'
 import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier48'
 import {canvas} from './photo.js?v=atelier38'
@@ -29,8 +29,8 @@ function faceBoundary(w,h,p,d,tilt){
 }
 // Work only on the cheek region. Combine a soft inset contour with the
 // skin weights from the original photo so a hair crossing the cheek stays clear.
-function cheekLayer(skin,p,d){
- const outline=cheekOutline(p,0)
+function cheekLayer(skin,p,d,tilt,turn){
+ const outline=cheekOutline(p,0,d,tilt,turn)
  const left=Math.max(0,Math.floor(Math.min(...outline.map(v=>v[0]))))
  const top=Math.max(0,Math.floor(Math.min(...outline.map(v=>v[1]))))
  const w=Math.min(skin.width-left,Math.ceil(Math.max(...outline.map(v=>v[0])))-left)
@@ -41,7 +41,7 @@ function cheekLayer(skin,p,d){
  mc.globalAlpha=1/32
  for(let n=0;n<32;n++){
   const path=new Path2D()
-  loop(path,cheekOutline(p,.012+.11*n/31))
+  loop(path,cheekOutline(p,.012+.11*n/31,d,tilt,turn))
   mc.fill(path)
  }
  mc.globalAlpha=1
@@ -66,6 +66,7 @@ export function paint(source,face,s,target){
  const p=face.points.map(q=>q.map(v=>v*scale)),at=i=>p[i]
  const d=Math.hypot(p[33][0]-p[263][0],p[33][1]-p[263][1])
  const tilt=Math.atan2(p[263][1]-p[33][1],p[263][0]-p[33][0])
+ const turn=faceTurn(p,d,tilt)
  const warmth=Math.max(0,Math.min(1,(185-face.level)/100))
  const sheen='#ff'+[222-42*warmth,185-71*warmth].map(n=>Math.round(n).toString(16)).join('')
  const power=lookPower(s),adapt=Math.min(1.18,.88+(190-face.level)/420)
@@ -193,7 +194,7 @@ export function paint(source,face,s,target){
   pc.globalCompositeOperation='destination-in'
   pc.drawImage(skin,0,0)
   const boundary=faceBoundary(w,h,p,d,tilt)
-  cached={skin,powder,cheeks:cheekLayer(skin,p,d),foundation:skin,shade:'Match',boundary,shadeEyes,shadeLips,softness}
+  cached={skin,powder,cheeks:cheekLayer(skin,p,d,tilt,turn),foundation:skin,shade:'Match',boundary,shadeEyes,shadeLips,softness}
   cache.set(source,cached)
  }
  const coverage=s.coverage/100
@@ -240,7 +241,11 @@ export function paint(source,face,s,target){
   for(let i=0;i<2;i++){
    const side=i?1:-1,angle=tilt-side*.32
    const mix=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t)
-   const outer=at(i?345:116),apple=at(i?425:205)
+   // On the foreshortened side the apple and temple can project on
+   // the silhouette. Bring the brush centre onto the visible cheek.
+   const far=Math.max(0,-side*turn)
+   const inward=point=>[point[0]-side*d*.064*far*Math.cos(tilt),point[1]-side*d*.064*far*Math.sin(tilt)]
+   const outer=inward(at(i?345:116)),apple=inward(at(i?425:205))
    const round=s.placement==='apple',sun=s.placement==='sun',lifted=s.placement==='lifted'
    const center=mix(apple,outer,round?.10:sun?.25:lifted?.74:s.placement==='sweep'?.45:.32+s.lift*.035)
    const cheek=lifted?mix(center,at(i?263:33),.17):center
@@ -249,7 +254,7 @@ export function paint(source,face,s,target){
    const rx=round?.247:sun?.36:lifted?.32:.394
    const ry=round?.242:sun?.168:lifted?.146:.175
    const sweep=tilt-side*(round?0:sun?.06:lifted?.72:.42)
-   const hollow=mix(at(i?427:207),outer,.38)
+   const hollow=mix(inward(at(i?427:207)),outer,.38)
    const shadeStrength=(1-.32*cached.softness)*Math.min(1,face.level/145)
    // Warm the perimeter and hollow, keeping the cheek apple clear.
    // Multiply preserves the local light and cannot leave a pale stripe.

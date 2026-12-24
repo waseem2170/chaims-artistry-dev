@@ -89,7 +89,7 @@ test('estimate uses distinct text, image and output prices and records only this
  assert.match(response.headers.get('Access-Control-Expose-Headers'),/X-Studio-Cost-Micros/)
  assert.match(writes[1].url,/updateMask.fieldPaths=studioCostMicros2/)
  assert.deepEqual(writes[1].body,{fields:{studioCostMicros2:{integerValue:'55000'}}})
- assert.match(edits[0].body.get('prompt'),/Softer lashes/)
+ assert.match(edits[0].body.get('prompt'),/Keep all other makeup and framing unchanged.*Softer lashes/)
  assert.doesNotMatch(edits[0].body.get('prompt'),/Never forward|private-name/)
  const [w,h]=edits[0].body.get('size').split('x').map(Number)
  assert.ok(Math.abs(w/h-.5625)<.01&&w%16===0&&h%16===0&&w*h<=1024*1536)

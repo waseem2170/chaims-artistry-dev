@@ -2,7 +2,7 @@
 
 Open admin.html → AI Studio and select an approved appointment. Dev uses the shared Firebase project. Use a test appointment for verification. A recognised Atelier recipe from the booking (or previously saved Studio look) opens in the editor.
 
-Atelier edits run locally. Render look asks for client permission on the first paid request per portrait. Use Atelier only skips generation. Subsequent explicit renders for that portrait reuse consent. The review opens on the latest matching render and lets you compare the original, Atelier and the AI versions. Change look sends up to 600 characters of makeup adjustments with the original and the selected version’s Atelier draft. Earlier booking notes are never sent. Download the chosen AI JPEG before ending the session. Portraits, AI images and adjustments are cleared from Studio on exit.
+Atelier edits run locally. Render look asks for client permission on the first paid request per portrait. Use Atelier only skips generation. Subsequent explicit renders for that portrait reuse consent. The review opens on the latest matching render and lets you compare the original, Atelier and the AI versions. Change look sends up to 600 characters of makeup adjustments with the original and the selected image (Atelier draft or finished AI render). Earlier booking notes are never sent. Change look stays available for local drafts even when the Worker does not support adjustments or no renders remain. In those cases Render changes is disabled. Download the chosen AI JPEG before ending the session. Portraits, AI images and adjustments are cleared from Studio on exit.
 
 ## Usage estimates
 
