@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>CHAIMS · Admin</title><link rel="stylesheet" href="assets/styles.css?v=20261205party"><link rel="stylesheet" href="assets/booking.css?v=20261206services"><link rel="stylesheet" href="assets/admin.css?v=20261209requested"><link rel="stylesheet" href="assets/artist.css?v=53"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Chaims Atelier Pro"></head><body class="admin-body"><main class="admin-shell">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>CHAIMS · Admin</title><link rel="stylesheet" href="assets/styles.css?v=20261205party"><link rel="stylesheet" href="assets/booking.css?v=20261206services"><link rel="stylesheet" href="assets/admin.css?v=20261209requested"><link rel="stylesheet" href="assets/artist.css?v=54"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Chaims Atelier Pro"></head><body class="admin-body"><main class="admin-shell">
 <header class="admin-brandbar" id="admin-brandbar" hidden><details class="admin-menu"><summary aria-label="Navigation">☰</summary><nav><button type="button" data-view="appointments">Appointments</button><button type="button" data-view="studio" aria-pressed="false">Chaims Atelier Pro</button><button type="button" data-view="vacation">Availability</button><a href="./">Visit website</a></nav></details><a class="admin-brand" href="admin.html" aria-label="CHAIMS Artistry admin"><img src="assets/logo-transparent.png" alt="CHAIMS Artistry"></a><details id="admin-profile" class="admin-profile" hidden><summary aria-label="Your account"><span id="admin-avatar" aria-hidden="true">C</span><span aria-hidden="true">⌄</span></summary><div class="admin-profile-menu"><strong id="admin-account"></strong><p>Admin session · 30 minutes</p><button class="admin-secondary" id="admin-logout">Sign out</button></div></details></header>
 <section id="admin-gate" class="admin-gate"><div class="admin-login-card"><img class="admin-login-logo" src="assets/logo-transparent.png" alt="CHAIMS Artistry"><h1>Admin access</h1><div class="admin-login-divider" aria-hidden="true"><span></span></div><button class="booking-google" id="admin-login" disabled>Continue with Google <span aria-hidden="true">→</span></button><p id="admin-status" role="status" aria-live="polite">Connecting securely…</p></div></section>
 <section id="admin-tools" hidden><div class="admin-view-tabs"><button type="button" data-view="appointments" aria-pressed="true">Appointments</button><button type="button" data-view="vacation" aria-pressed="false">Availability</button><button type="button" data-view="studio" aria-pressed="false">Chaims Atelier Pro</button></div><section id="appointments-view"><header class="admin-header"><div><h1>Appointments</h1><p class="admin-notice">Review and manage booking requests.</p></div></header><div class="admin-searchbar"><label class="admin-search"><span class="sr-only">Search bookings</span><input id="admin-search" type="search" placeholder="Search bookings…"></label><details class="admin-info"><summary aria-label="Booking information">ⓘ</summary><p>Daily starts: 09:00–19:00. Visits last 60 minutes per guest or 90 minutes per bride, with a one-hour travel gap. Bookings start tomorrow. Pending requests hold their time.</p><button id="admin-refresh" class="admin-secondary">Refresh</button></details></div><label class="admin-sort"><span class="admin-sort-label"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Sort by</span><select id="admin-sort"><option value="newest">Newest request</option><option value="oldest">Oldest request</option><option value="date">Date asc</option><option value="date-desc">Date desc</option></select></label><div role="tablist" aria-label="Appointment status" class="admin-tabs"><button role="tab" id="tab-new" aria-controls="admin-bookings" aria-selected="true" data-tab="new">New <span>0</span></button><button role="tab" id="tab-queued" aria-controls="admin-bookings" aria-selected="false" tabindex="-1" data-tab="queued">Queued <span>0</span></button><button role="tab" id="tab-approved" aria-controls="admin-bookings" aria-selected="false" tabindex="-1" data-tab="approved">Approved <span>0</span></button></div><div id="admin-bookings" role="tabpanel" aria-labelledby="tab-new"></div><nav class="admin-pagination" aria-label="Booking pages"><button id="admin-prev" class="admin-secondary">Previous</button><span id="admin-page" role="status"></span><button id="admin-next" class="admin-secondary">Next</button></nav></section>
@@ -21,7 +21,7 @@
    </button>
    <button id="pro-import">
     <svg viewBox="0 0 32 32"><path d="M2 11V7q0-4 4-4h5m10 0h5q4 0 4 4v4m0 10v4q0 4-4 4h-5m-10 0H6q-4 0-4-4v-4"/></svg>
-    <span><strong>Import a look</strong>Scan a code or paste an Atelier Lite link</span>
+    <span><strong>Import a look</strong>Scan, enter a number or paste a Lite link</span>
     <svg viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
    </button>
   </div>
@@ -39,7 +39,7 @@
   <div id="pro-reader" hidden><video muted playsinline></video></div>
   <span class="pro-or">or</span>
   <form id="pro-form">
-   <input id="pro-code" aria-label="Chaims Atelier Lite share link or code" autocomplete="off" spellcheck="false" maxlength="2400" placeholder="Paste share link or code" required>
+   <input id="pro-code" aria-label="Chaims Atelier Lite share link or code" autocomplete="off" spellcheck="false" maxlength="2400" placeholder="Eight-digit code or Lite link" required>
    <button class="pro-gold">Open draft</button>
   </form>
   <span class="pro-or">or</span>
@@ -117,15 +117,20 @@
    </div>
 
    <p id="consult-cost"></p>
+   <details id="consult-tips"><summary>Application tips</summary>
+    <p>Based on the editor settings. HEX colours are swatch guides and can look different on skin.</p>
+    <strong>For the client</strong><p id="tip-client"></p>
+    <strong>For the artist</strong><p id="tip-artist"></p>
+   </details>
    <details><summary>Makeup details</summary><div id="consult-recipe"></div></details>
   </div>
  </section>
  <dialog id="consult-permission" aria-labelledby="consult-permission-title">
   <h2 id="consult-permission-title">Render this look?</h2>
-  <p>The client agrees to send the original portrait, the selected draft or AI image and any requested makeup adjustments to OpenAI for paid renders of this portrait.</p>
+  <p>The client agrees to send the original portrait, the selected draft or AI image, makeup settings and any requested makeup adjustments to OpenAI for paid renders of this portrait.</p>
 
   <button class="studio-btn" id="consult-consent">Client agrees · Render</button>
   <button class="studio-btn" id="consult-local">Keep local preview</button>
  </dialog>
 </dialog>
-<script type="module" src="assets/admin.js?v=atelier53"></script></body></html>
+<script type="module" src="assets/admin.js?v=atelier54"></script></body></html>

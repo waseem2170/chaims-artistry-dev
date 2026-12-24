@@ -234,3 +234,6 @@ body:has(#consultation[open]){overflow:hidden}
 #pro-message.matching img{width:160px}
 #pro-message.matching:after{content:'';width:110px;height:2px;background:linear-gradient(90deg,#704542,#ffdba8,#704542);background-size:200%;animation:studio-sweep 1.6s ease-in-out infinite alternate}
 @media(prefers-reduced-motion:reduce){#pro-message.matching:after{animation:none}}
+
+#consult-tips p{font-size:14px;line-height:1.55;color:#ddc8bf;margin:.55em 0 1em}
+#consult-tips strong{font-size:14px;color:#ffe4bf}

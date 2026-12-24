@@ -87,13 +87,29 @@ function openStudio(service){
   frame.allowFullscreen=true
   frame.allow="camera 'self'"
   frame.title='Chaims Atelier Lite'
-  frame.src=new URL('studio.html?v=atelier53&service='+(service||'guest'),import.meta.url)
+  frame.src=new URL('studio.html?v=atelier54&service='+(service||'guest'),import.meta.url)
   dialog.append(frame)
  }else if(service)frame.contentWindow.postMessage({service},location.origin)
  history.pushState({atelier:true},'',location.href)
  dialog.showModal()
  if(resume)fly(true)
  dock.hidden=true
+}
+async function issueNumber(target,id,recipe){
+ let code=''
+ try{
+  const {bookingAttestation}=await import('../assets/firebase-attestation.js?v=20261210recovery')
+  const check=await bookingAttestation()
+  if(!check||target!==frame?.contentWindow)return
+  const body=new FormData()
+  body.set('recipe',recipe)
+  const result=await fetch('https://chaims-studio-dev.waseem-malik1999.workers.dev/draft',{
+   method:'POST',headers:{'X-Firebase-AppCheck':check},body,redirect:'error',signal:AbortSignal.timeout(10000)})
+  if(result.ok)code=(await result.json()).code
+ }catch{/* QR and link still work without the short code. */}
+ finally{
+  if(target===frame?.contentWindow)target.postMessage({action:'draftNumber',id,code},location.origin)
+ }
 }
 window.addEventListener('message',e=>{
  if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin)return
@@ -104,6 +120,7 @@ window.addEventListener('message',e=>{
   return
  }
  if(!dialog.open||closing)return
+ if(action==='draftNumber')return issueNumber(e.source,e.data.id,note)
  if(action==='ready'){
   clearTimeout(timeout)
   timeout=setTimeout(()=>{

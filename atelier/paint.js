@@ -1,6 +1,6 @@
 import {faceOutline,skinWeight,foundationLift,cheekOutline,faceTurn} from './complexion.mjs?v=atelier50'
-import {lookPower,foundationRGB} from './looks.js?v=atelier53'
-import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier53'
+import {lookPower,foundationRGB} from './looks.js?v=atelier54'
+import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier54'
 import {canvas} from './photo.js?v=atelier38'
 const lips=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146]
 const mouth=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95]
@@ -60,6 +60,13 @@ function cheekLayer(skin,p,d,tilt,turn){
 }
 const masks=new WeakMap()
 const miniatureMasks=new WeakMap()
+// This feathered mask stays in the browser, including during AI edits.
+export function reviewMask(source,face){
+ const cached=masks.get(source)
+ if(cached)return cached.boundary
+ const p=face.points,dx=p[263][0]-p[33][0],dy=p[263][1]-p[33][1]
+ return faceBoundary(source.width,source.height,p,Math.hypot(dx,dy),Math.atan2(dy,dx))
+}
 export function paint(source,face,s,target){
  const {width:w,height:h}=target
  const ctx=target.getContext('2d',{willReadFrequently:true}),scale=w/source.width
@@ -230,6 +237,21 @@ export function paint(source,face,s,target){
   ctx.globalCompositeOperation='darken'
   ctx.globalAlpha=Math.min(1,power*s.powder/100)
   ctx.drawImage(cached.powder,0,0)
+  if(s.powderTint){
+   if(cached.powderTint!==s.powderTint){
+    const c=cached.tintedPowder??=canvas(w,h)
+    const brush=c.getContext('2d')
+    brush.globalCompositeOperation='copy'
+    brush.drawImage(cached.powder,0,0)
+    brush.globalCompositeOperation='source-in'
+    brush.fillStyle=s.powderTint
+    brush.fillRect(0,0,w,h)
+    cached.powderTint=s.powderTint
+   }
+   ctx.globalCompositeOperation='source-over'
+   ctx.globalAlpha*=.34
+   ctx.drawImage(cached.tintedPowder,0,0)
+  }
   ctx.restore()
  }
  for(const eye of cached.shadeEyes)eye.conceal(ctx,s,power)

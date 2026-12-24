@@ -10,32 +10,72 @@ const palettes={
  blush:'f5b5a5 e99585 db9070 f98268 e8664f bf6757 cb8272 ae5649 edb8bc dd89a0 d96685 bc5775 a94466 8c3950 9b5268 843058',
  bronzeTint:skin,contourTint:skin,highlightTint:pearl
 }
-const fallback={browTint:'#302420',mascaraTint:'#000000',bronzeTint:'#d59673',contourTint:'#ab6853',highlightTint:'#ffdeb9'}
+const fallback={glossTint:'#fff8f1',gelTint:'#302420',browTint:'#302420',mascaraTint:'#000000',bronzeTint:'#d59673',contourTint:'#ab6853',highlightTint:'#ffdeb9'}
 const panels={
  Lips:['Lipstick','Lip liner'],
  Eyes:['Eyeshadow','Glitter','Liner','Lashes','Brows'],
  Face:['Foundation','Blush','Bronzer','Contour','Highlight']
 }
-export function artistTools(parent,tab,product,currentLook,{el,button,switcher,range,choices,edit,blushPicker,complexion}){
+export function artistTools(parent,tab,product,currentLook,{el,button,switcher,range,choices,edit,blushPicker,complexion,baseHex,skinHex,notice}){
  const s=currentLook()
  switcher(parent,panels[tab])
  function palette(key,label,amount){
-  const current=s[key]||fallback[key]
+  const current=key==='foundation'?baseHex:s[key]||fallback[key]||skinHex
   const title=el(parent,'div','','pigmentLabel')
   el(title,'span',label)
-  const custom=el(title,'label',current.toUpperCase())
+  const custom=el(title,'div','','hexControls')
+  const field=el(custom,'input')
+  field.type='text';field.autocomplete='off';field.spellcheck=false
+  field.setAttribute('aria-label',label+' HEX')
+  field.placeholder='#RRGGBB'
+  const auto=!s[key]&&!palettes[key]
+  field.value=auto?'':current.toUpperCase()
+  if(auto)field.placeholder='Auto'
+  field.onfocus=()=>field.select()
   const picker=el(custom,'input')
   picker.type='color';picker.value=current
   picker.setAttribute('aria-label','Custom '+label.toLowerCase())
-  const swatches=el(parent,'div','','pigments')
-  swatches.setAttribute('role','group');swatches.setAttribute('aria-label',label)
-  const select=hex=>{
+  const select=(hex,refresh=true)=>{
    const patch={[key]:hex}
    if(!currentLook()[amount])patch[amount]=55
    if(amount==='lashAmount'&&!currentLook().thickness)patch.thickness=50
-   edit(patch)
+   edit(patch,true,refresh)
   }
   picker.onchange=()=>select(picker.value)
+  // Keep the text field mounted while typing, including on touch keyboards.
+  field.oninput=()=>{
+   const value=field.value.trim().replace(/^#/,'').toLowerCase()
+   const valid=/^[a-f0-9]{6}$/.test(value)
+   field.setAttribute('aria-invalid',String(!valid))
+   field.setCustomValidity(valid?'':'Enter six HEX digits, for example #895239')
+   if(!valid)return
+   const hex='#'+value
+   picker.value=hex
+   if(hex===currentLook()[key])return
+   select(hex,false)
+   for(const input of parent.querySelectorAll('input[data-amount]')){
+    input.value=currentLook()[input.dataset.amount]??50
+    input.nextElementSibling.textContent=input.value+'%'
+   }
+   if(key==='foundation'){
+    parent.querySelector('small').textContent='Shade · Custom'
+    for(const b of parent.querySelectorAll('.foundationShades button'))b.setAttribute('aria-pressed','false')
+   }else if(palettes[key]){
+    for(const b of title.nextElementSibling.children)b.setAttribute('aria-pressed',String(b.title===label+' '+hex))
+   }
+  }
+  field.onkeydown=e=>{
+   if(e.key==='Enter'){e.preventDefault();if(field.reportValidity())field.blur()}
+  }
+  field.onblur=()=>{
+   if(!field.validity.valid)notice('Use six HEX digits, like #895239. Previous shade kept.',3000)
+   field.value=auto&&!currentLook()[key]?'':picker.value.toUpperCase()
+   field.setCustomValidity('')
+   field.removeAttribute('aria-invalid')
+  }
+  if(!palettes[key])return
+  const swatches=el(parent,'div','','pigments')
+  swatches.setAttribute('role','group');swatches.setAttribute('aria-label',label)
   const shades=new Set(palettes[key].split(' ').map(c=>'#'+c))
   if(s[key])shades.add(s[key])
   for(const hex of shades){
@@ -50,6 +90,7 @@ export function artistTools(parent,tab,product,currentLook,{el,button,switcher,r
   case 'Lipstick':
    palette('lip','Lip colour','lipAmount')
    slider('lipAmount','Lipstick')
+   palette('glossTint','Gloss tint','gloss')
    slider('gloss','Lip gloss')
    choices(parent,'finish',{Matte:'Matte',Satin:'Satin'})
    break
@@ -85,11 +126,15 @@ export function artistTools(parent,tab,product,currentLook,{el,button,switcher,r
   case 'Brows':
    palette('browTint','Brow pencil','brow')
    slider('brow','Brow pencil')
+   palette('gelTint','Brow gel tint','gel')
    slider('gel','Brow gel')
    break
   case 'Foundation':
+   palette('foundation','Foundation','coverage')
    complexion(parent)
+   palette('concealerTint','Concealer tint','concealer')
    slider('concealer','Concealer')
+   palette('powderTint','Powder tint','powder')
    slider('powder','Powder')
    break
   case 'Blush':

@@ -44,7 +44,7 @@ test('invalid codes and added instructions are refused',()=>{
 
 test('Pro colour and brush changes survive review and invalidate previous renders',()=>{
  const base=preset(2)
- const edits={foundation:'Honey',liner:'#197799',mascaraTint:'#141212',browTint:'#775544',highlightTint:'#ffeedd',contourTint:'#833819',bronzeTint:'#d59977',spread:0,height:100}
+ const edits={foundation:'Honey',foundationHex:'#a06141',gelTint:'#123456',glossTint:'#eedddd',powderTint:'#994322',concealerTint:'#af5827',liner:'#197799',mascaraTint:'#141212',browTint:'#775544',highlightTint:'#ffeedd',contourTint:'#833819',bronzeTint:'#d59977',spread:0,height:100}
  for(const [key,value] of Object.entries(edits)){
   assert.notEqual(describe({...base,[key]:value},'guest'),describe(base,'guest'))
  }
@@ -53,4 +53,21 @@ test('Pro colour and brush changes survive review and invalidate previous render
  for(const [key,value] of Object.entries(edits))assert.equal(result[key],value)
  assert.equal(describe(result,'guest'),note)
  assert.equal(restore(note.replace('Blush height 100%','Blush height 175%')).height,undefined)
+})
+
+test('a dark product HEX survives review and invalid HEX never becomes foundation',()=>{
+ const line=describe({...preset(),foundation:'#412819'},'guest')
+ assert.equal(restore(line).foundation,'#412819')
+ assert.equal(restore(line.replace('#412819','#12xx12')).foundation,'Match')
+})
+
+import {exposureCorrection} from './assets/finish.js'
+import {foundationRGB} from './atelier/looks.js'
+test('custom foundation preserves swatch depth and finishing only counters excess brightness',()=>{
+ assert.deepEqual(foundationRGB([192,168,132],'#502919'),[80,41,25])
+ assert.equal(exposureCorrection(94,90),0)
+ assert.equal(exposureCorrection(94,99),0)
+ assert.equal(exposureCorrection(0,99),0)
+ assert.equal(exposureCorrection(95,180),.4)
+ assert.equal(Math.round((1-exposureCorrection(95,125))*125),98)
 })

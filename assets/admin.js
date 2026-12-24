@@ -6,7 +6,7 @@ import {requestTime,requestAge} from './admin-time.mjs';
 import {bucket,bookingPage,sortBookings} from './admin-list.mjs?v=20261213payment';
 import {ADMIN_SESSION_MS,requireFreshAdmin} from './admin-session.mjs';
 import {sendBookingEmail} from './booking-email.js?v=20261207attested';
-import {setupStudio} from './artist.js?v=atelier53';
+import {setupStudio} from './artist.js?v=atelier54';
 import {bookingConfig} from './booking-config.js';
 const $=id=>document.getElementById(id),status=t=>$('admin-status').textContent=t;
 let api,currentUser,bookings=[],activeTab='new',sessionVersion=0,page=1,search='',expiryTimer;

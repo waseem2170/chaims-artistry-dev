@@ -1,7 +1,8 @@
+import {finishPortrait} from './finish.js?v=54'
 import {setupScanner} from '../atelier/qr-draft.mjs?v=52'
 import {matchPhoto,readDraft} from '../atelier/draft.mjs?v=atelier51'
 import {studioCost,dollars} from './studio-cost.mjs?v=51'
-import {describe,restore} from '../atelier/recipe.mjs?v=atelier53'
+import {describe,restore} from '../atelier/recipe.mjs?v=atelier54'
 import {bookingAttestation} from './firebase-attestation.js?v=20261210recovery'
 
 const service='https://chaims-studio-dev.waseem-malik1999.workers.dev'
@@ -82,7 +83,7 @@ export function setupStudio({guard,getUser}){
   $('pro-home').hidden=importing
   $('pro-draft').hidden=!importing
   if(!importing)refreshUsage()
-  if(importing)$('pro-message').textContent='Use a Chaims Atelier Lite link for exact settings, or a photo to estimate colours.'
+  if(importing)$('pro-message').textContent='Scan a QR code, enter the eight digits or paste a Lite link. A photo gives an approximate match.'
  }
  function preview(value,file){
   const look=restore(value)
@@ -114,10 +115,32 @@ export function setupStudio({guard,getUser}){
  $('pro-back').onclick=()=>home()
  $('pro-import').onclick=()=>home(true)
  $('pro-code').oninput=clearDraft
- $('pro-form').onsubmit=e=>{
+ $('pro-form').onsubmit=async e=>{
   e.preventDefault()
   clearDraft()
-  preview(readDraft($('pro-code').value))
+  const raw=$('pro-code').value,code=raw.replace(/[\s-]/g,'')
+  if(!/^\d{8}$/.test(code))return preview(readDraft(raw))
+  const id=revision
+  $('pro-message').textContent='Opening draft…'
+  try{
+   await guard()
+   const [token,check]=await Promise.all([getUser().getIdToken(),bookingAttestation()])
+   if(id!==revision)return
+   const body=new FormData()
+   body.set('code',code)
+   const result=await fetch(service+'/resolve',{method:'POST',body,redirect:'error',signal:AbortSignal.timeout(12000),
+    headers:{Authorization:'Bearer '+token,'X-Firebase-AppCheck':check||''}})
+   if(id!==revision)return
+   if(result.status===404){
+    $('pro-message').textContent='Code not found or expired. Ask for the QR code or link.'
+    return
+   }
+   if(!result.ok)throw Error()
+   const draft=await result.json()
+   if(id===revision)preview(draft.recipe)
+  }catch{
+   if(id===revision)$('pro-message').textContent='Couldn’t open this number. Try again or use the QR code or link.'
+  }
  }
  $('pro-photo').onclick=()=>$('pro-file').click()
  $('pro-file').onchange=async e=>{
@@ -216,8 +239,8 @@ export function setupStudio({guard,getUser}){
   for(const url of s.urls)URL.revokeObjectURL(url)
   s.urls=[]
   s.versions=[]
-  s.selected=s.original=null
-  $('consult-versions').replaceChildren()
+  s.selected=s.original=s.mask=null
+  for(const id of ['consult-versions','tip-client','tip-artist'])$(id).replaceChildren()
   download.removeAttribute('href')
   for(const id of ['consult-before','consult-after'])$(id).removeAttribute('src')
  }
@@ -267,7 +290,7 @@ export function setupStudio({guard,getUser}){
   frame.allowFullscreen=true
   frame.hidden=true
   const kind=seed.split(' · ')[1]==='bridal'?'bridal':'guest'
-  frame.src=new URL('../atelier/studio.html?v=atelier53&consultation=1&service='+kind,import.meta.url)
+  frame.src=new URL('../atelier/studio.html?v=atelier54&consultation=1&service='+kind,import.meta.url)
   dialog.append(frame)
   s.timer=setTimeout(()=>failed(s),30000)
  }
@@ -294,6 +317,7 @@ export function setupStudio({guard,getUser}){
   else if(action==='close')requestEnd()
   else if(action==='newPortrait')clearPortrait(s)
   else if(action==='review'&&!s.frame.hidden&&before instanceof Blob&&after instanceof Blob&&restore(note)){
+   s.mask=e.data.mask
    showReview(s,before,after,note,aspect)
   }
  })
@@ -311,11 +335,30 @@ export function setupStudio({guard,getUser}){
   s.urls.push(href)
   return href
  }
+ function applicationTips(look){
+  const client=[],artist=[]
+  if(look.strength&&look.coverage){
+   const shade=look.foundationHex||look.foundation
+   client.push('Check the foundation along your jaw in daylight once it has settled. Compare it with your neck.')
+   artist.push('Swatch '+(shade==='Match'?'a skin match':shade.toUpperCase())+' on the jaw first. '+(look.coverage>60?'Build coverage in thin layers and feather the edges.':'Use a damp sponge to keep the base sheer.'))
+  }
+  if(look.strength&&look.lipAmount){
+   client.push(look.gloss?'Reapply gloss at the centre of your lips after eating.':'Blot the first lipstick layer lightly before touching up.')
+   artist.push('Press '+look.lip.toUpperCase()+' into the lip centre and blend outwards'+(look.edge?' to a fine '+look.edgeColor.toUpperCase()+' outline.':'.'))
+  }
+  if(look.strength&&look.shade){
+   artist.push('Blend '+look.crease.toUpperCase()+' through the crease. Tap '+look.inner.toUpperCase()+' onto the inner lid and build '+look.shadow.toUpperCase()+' at the outer corner.')
+   if(!client.length)client.push('Check the eye makeup with your eyes open and closed in natural light.')
+  }
+  $('tip-client').textContent=client.join(' ')||'Check the finish in daylight before deciding how much more colour to add.'
+  $('tip-artist').textContent=artist.join(' ')||'Start with a light pass and check both sides of the face in the same light.'
+ }
  function select(s,v,position=split.value){
   s.selected=v
   const look=restore(v.recipe)
   $('consult-look').textContent=look.name
   $('consult-recipe').textContent=v.recipe.split(' · ').slice(3).join('\n')+(v.change?'\nAdjustments · '+v.change:'')
+  applicationTips(look)
   $('consult-palette').replaceChildren(...palette(look))
   $('consult-after').src=v.url
   $('consult-after').alt=v.label+' makeup preview'
@@ -355,7 +398,7 @@ export function setupStudio({guard,getUser}){
   s.frame.hidden=true
   review.hidden=false
   dialog.scrollTop=0
-  review.querySelector('details').open=false
+  for(const panel of review.querySelectorAll('details'))panel.open=false
   if(!s.original){
    s.original=before
    s.aspect=aspect
@@ -448,6 +491,8 @@ export function setupStudio({guard,getUser}){
    const form=new FormData()
    form.set('consent','yes')
    form.set('aspect',String(s.aspect))
+   form.set('recipe',base.recipe)
+   if(base.slot)form.set('rendered','yes')
    if(adjustment)form.set('adjustment',adjustment)
    form.set('before',s.original,'before.jpg')
    form.set('after',base.image,'after.jpg')
@@ -462,7 +507,14 @@ export function setupStudio({guard,getUser}){
     return
    }
    if(!response.ok||response.headers.get('Content-Type')!=='image/jpeg')throw Error()
-   const image=await response.blob()
+   const raw=await response.blob()
+   if(!current())return
+   let image=raw
+   try{
+    image=await finishPortrait(s.original,base.image,raw,s.mask,!/foundation|complexion|base|skin tone/i.test(adjustment))
+   }catch{
+    message='Local blending unavailable. Showing the unblended render.'
+   }
    if(!current())return
    if(response.headers.get('X-Studio-Usage-Incomplete'))incompleteMonth=new Date().toISOString().slice(0,7)
    const cost=Number(response.headers.get('X-Studio-Cost-Micros'))

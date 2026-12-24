@@ -1,13 +1,13 @@
-import {artistTools} from './pro-tools.js?v=atelier53'
-import {draftCode,draftLink,matchPhoto} from './draft.mjs?v=atelier51'
-import {describe,restore} from './recipe.mjs?v=atelier53'
-import {setupCamera} from './camera.js?v=atelier53'
+import {artistTools} from './pro-tools.js?v=atelier54'
+import {draftLink,matchPhoto} from './draft.mjs?v=atelier51'
+import {describe,restore} from './recipe.mjs?v=atelier54'
+import {setupCamera} from './camera.js?v=atelier54'
 import {showcase} from './showcase.js?v=atelier48'
 import {match} from './inspiration.js?v=atelier51'
 import {canvas,photo,detect} from './photo.js?v=atelier51'
-import {paint} from './paint.js?v=atelier53'
-import {looks,preset,groups,blushShades,foundationShades,proFoundations,foundationRGB} from './looks.js?v=atelier53'
-import {resetZoom,output,clearDownloads} from './preview.js?v=atelier31'
+import {paint,reviewMask} from './paint.js?v=atelier54'
+import {looks,preset,groups,blushShades,foundationShades,proFoundations,foundationRGB} from './looks.js?v=atelier54'
+import {resetZoom,output,clearDownloads} from './preview.js?v=atelier54'
 const $=id=>document.getElementById(id)
 $('lookCount').textContent=looks.length
 const artist=parent!==window&&new URLSearchParams(location.search).has('consultation')
@@ -26,7 +26,7 @@ if(artist){
  $('close').title='End consultation'
  $('close').setAttribute('aria-label','End consultation')
  $('photoExports').hidden=true
- $('privacySummary').textContent='Local edits stay on this device. With client permission, Chaims Atelier Pro sends the original portrait, the selected draft or AI image and any makeup adjustments through Cloudflare to OpenAI for a paid render.'
+ $('privacySummary').textContent='Local edits stay on this device. With client permission, Chaims Atelier Pro sends the original portrait, the selected draft or AI image, makeup settings and any makeup adjustments through Cloudflare to OpenAI for a paid render.'
  $('privacySummary').nextElementSibling.textContent='OpenAI may retain content for safety for up to 30 days or longer if required. Ending the session clears session photos and adjustments. Downloads remain on this device.'
  $('privacySummary').nextElementSibling.nextElementSibling.remove()
  document.querySelector('.disclaimer').hidden=true
@@ -121,6 +121,10 @@ document.onkeydown=e=>{
 }
 window.onmessage=e=>{
  if(e.origin!==location.origin||e.source!==parent)return
+ if(e.data.action==='draftNumber'){
+  if(e.data.id===numberId)showNumber(e.data.code)
+  return
+ }
  if(e.data.action==='enter'){
   if(artist)setupPortrait(e.data.recipe)
   return reveal()
@@ -377,7 +381,7 @@ function range(parent,key,label){
  el(row,'span',label)
  const amount=look[key]??50
  const input=el(row,'input'),value=el(row,'output',amount+'%')
- input.type='range';input.value=amount;input.setAttribute('aria-label',label)
+ input.dataset.amount=key;input.type='range';input.value=amount;input.setAttribute('aria-label',label)
  let first=true
  input.oninput=()=>{
   value.textContent=input.value+'%'
@@ -474,6 +478,9 @@ function switcher(parent,names){
   controls()
  },activeProduct[tab]===name)
 }
+function shadeHex(shade){
+ return '#'+foundationRGB(face.rgb,shade).map(n=>Math.round(n).toString(16).padStart(2,'0')).join('')
+}
 function complexion(parent){
  if(!artist)switcher(parent,['Foundation','Blush'])
  if(activeProduct.Face==='Blush'){
@@ -492,6 +499,7 @@ function complexion(parent){
   }
   for(const shade of shades){
    const b=button(strip,'',()=>{
+    if(artist)return edit({foundation:shade,coverage:look.coverage||base().coverage||55})
     if(!look.coverage)return edit({foundation:shade,coverage:base().coverage})
     edit({foundation:shade},true,false)
     mark()
@@ -617,7 +625,8 @@ function controls(){
   refreshLookRail()
   range(parent,'strength','Intensity')
  }else{
-  if(artist)artistTools(parent,tab,activeProduct[tab],()=>look,{el,button,switcher,range,choices,edit,blushPicker,complexion})
+  if(artist)artistTools(parent,tab,activeProduct[tab],()=>look,{el,button,switcher,range,choices,edit,blushPicker,complexion,notice,
+   baseHex:shadeHex(look.foundation),skinHex:shadeHex('Match')})
   else products(parent)
  }
  parent.scrollTop=y
@@ -770,79 +779,78 @@ $('refs').onchange=async e=>{
   options.prepend(Object.assign(document.createElement('p'),{textContent:'Could not apply. '+message}))
  }else applyMatch(index)
 }
-async function exportPhoto(pair,share){
+async function exportPhoto(pair){
  if(busy||!source)return
  if(sheet.open)sheet.close()
  render()
  const buttons=[$('share'),$('download'),$('deletePhoto')]
  buttons.forEach(b=>b.disabled=true)
- try{await output(result,pair?original:null,share)}
+ try{await output(result,pair?original:null)}
  catch(e){
   if(e.name==='AbortError')return
-  if(share)shareFallback()
-  else notice('Couldn’t download your photo. Please try again.')
+  notice('Couldn’t download your photo. Please try again.')
  }finally{buttons.forEach(b=>b.disabled=false)}
 }
-function shareFallback(){
- modal('Share your look')
- el(options,'p','This browser can’t share photos directly. Download your look, then share it from your device.')
- button(options,'Download look',()=>exportPhoto(false,false))
-}
+let numberId=0,showNumber=()=>{}
 function shareDraft(){
  modal('Share your look')
- const recipe=describe(look,bookingService)
- const link=draftLink(recipe)
- el(options,'p','Send your artist the Chaims Atelier Lite settings. The link and code contain no photos or booking details.')
- button(options,'Show QR code',async()=>{
-  const {makeQR}=await import('./qr-draft.mjs?v=52')
-  const src=await makeQR(recipe)
-  if(!sheet.open||$('heading').textContent!=='Share your look')return
-  modal('Scan this look')
-  const img=el(options,'img','','draftQR')
-  img.alt='Chaims Atelier Lite draft QR code'
-  img.src=src
-  el(options,'p','In Atelier Pro, choose Import a look and scan this code.')
-  button(options,'Back to sharing',shareDraft)
- })
- if(navigator.share)button(options,'Share draft link',async()=>{
-  try{await navigator.share({title:look.name+' · Chaims Atelier Lite',url:link})}
-  catch(err){if(err.name!=='AbortError')notice('Copy the link instead.')}
- })
- for(const [text,value] of [['Copy draft link',link],['Copy draft code',draftCode(recipe)]]){
-  button(options,text,async()=>{
-   try{await navigator.clipboard.writeText(value);notice('Copied',1900)}
-   catch{
-    const field=el(options,'textarea')
-    field.value=value
-    field.readOnly=true
-    field.setAttribute('aria-label',text)
-    field.focus()
-    field.select()
-   }
-  })
+ const recipe=describe(look,bookingService),link=draftLink(recipe)
+ const img=el(options,'img','','draftQR')
+ img.alt='Scan in Chaims Atelier Pro'
+ import('./qr-draft.mjs?v=52').then(m=>m.makeQR(recipe)).then(src=>img.src=src).catch(()=>img.hidden=true)
+ const value=el(options,'strong','Getting code…','draftNumber')
+ value.setAttribute('role','status')
+ const caption=el(options,'p','Only makeup settings are shared. Your photo stays here.','draftCaption')
+ const id=++numberId
+ const timer=setTimeout(()=>{if(id===numberId)showNumber('')},24000)
+ showNumber=code=>{
+  clearTimeout(timer)
+  const ok=/^\d{8}$/.test(code)
+  value.textContent=ok?code.slice(0,4)+' '+code.slice(4):'Use QR or link'
+  if(ok)caption.textContent='Number valid for 24 hours. Only your makeup settings are shared.'
  }
- button(options,'Share photo',()=>navigator.share?exportPhoto(false,true):shareFallback())
+ if(parent===window)showNumber('')
+ else parent.postMessage({action:'draftNumber',id,note:recipe},location.origin)
+ const share=button(options,navigator.share?'Share link':'Copy link',async()=>{
+  try{
+   if(navigator.share)return await navigator.share({title:look.name+' · Chaims Atelier Lite',url:link})
+   await navigator.clipboard.writeText(link)
+   share.textContent='Link copied'
+  }catch(err){
+   if(err.name==='AbortError')return
+   const field=options.querySelector('textarea')||el(options,'textarea')
+   field.value=link
+   field.readOnly=true
+   field.setAttribute('aria-label','Draft link')
+   field.focus()
+   field.select()
+  }
+ })
+ share.className='cta primary'
 }
 $('share').onclick=$('shareDraft').onclick=shareDraft
 
 $('download').onclick=()=>{
  modal('Download')
- button(options,'Download look',()=>exportPhoto(false,false))
- button(options,'Download comparison',()=>exportPhoto(true,false))
+ button(options,'Download look',()=>exportPhoto(false))
+ button(options,'Download comparison',()=>exportPhoto(true))
 }
 function jpeg(c){
  return new Promise((resolve,reject)=>c.toBlob(blob=>blob?resolve(blob):reject(Error()),'image/jpeg',.92))
 }
 $('book').onclick=async()=>{
- const note=describe(look,bookingService)
- if(!artist)return send('book',note)
+ if(!artist)return send('book',describe(look,bookingService))
  if(!source||busy)return
+ const named=look.coverage&&look.foundation!=='Match'&&!look.foundation.startsWith('#')
+ const note=describe({...look,foundationHex:named?shadeHex(look.foundation):null},bookingService)
  render()
  $('edit').inert=true
  try{
   await startLoading('Preparing your look…')
-  const [before,after]=await Promise.all([jpeg(original),jpeg(result)])
-  parent.postMessage({action:'review',note,before,after,aspect:original.width/original.height},location.origin)
+  const [before,after,mask]=await Promise.all([jpeg(original),jpeg(result),
+   new Promise(resolve=>reviewMask(source,face).toBlob(resolve,'image/png'))])
+  if(!mask)throw Error()
+  parent.postMessage({action:'review',note,before,after,mask,aspect:original.width/original.height},location.origin)
  }catch{notice('Couldn’t prepare this preview. Please try again.')}
  finally{stopLoading();$('edit').inert=false}
 }

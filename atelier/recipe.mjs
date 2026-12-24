@@ -1,4 +1,4 @@
-import {looks,preset,proFoundations} from './looks.js?v=atelier53'
+import {looks,preset,proFoundations} from './looks.js?v=atelier54'
 
 const placements={apple:'Round',sweep:'Cheekbone sweep',lifted:'Lifted',sun:'Sun-kissed'}
 
@@ -17,6 +17,11 @@ export function describe(s,service){
   'Blush '+s.blush+' '+s.cheeks+'% ('+placements[s.placement||'sweep']+')',
   'Concealer '+s.concealer+'%','Powder '+s.powder+'%','Bronzer '+s.bronze+'%',
   'Contour '+s.sculpt+'%','Highlight '+s.light+'%',
+  ...(s.foundationHex?['Foundation tint '+s.foundationHex]:[]),
+  ...(s.glossTint?['Gloss tint '+s.glossTint]:[]),
+  ...(s.gelTint?['Brow gel tint '+s.gelTint]:[]),
+  ...(s.concealerTint?['Concealer tint '+s.concealerTint]:[]),
+  ...(s.powderTint?['Powder tint '+s.powderTint]:[]),
   ...(s.mascaraTint?['Mascara tint '+s.mascaraTint]:[]),
   ...(s.browTint?['Brow tint '+s.browTint]:[]),
   ...(s.highlightTint?['Highlight tint '+s.highlightTint]:[]),
@@ -29,6 +34,11 @@ export function describe(s,service){
 }
 
 const fields=[
+ [/^Foundation tint (#[a-f0-9]{6})$/, 'foundationHex'],
+ [/^Gloss tint (#[a-f0-9]{6})$/, 'glossTint'],
+ [/^Brow gel tint (#[a-f0-9]{6})$/, 'gelTint'],
+ [/^Concealer tint (#[a-f0-9]{6})$/, 'concealerTint'],
+ [/^Powder tint (#[a-f0-9]{6})$/, 'powderTint'],
  [/^Mascara tint (#[a-f0-9]{6})$/, 'mascaraTint'],
  [/^Brow tint (#[a-f0-9]{6})$/, 'browTint'],
  [/^Highlight tint (#[a-f0-9]{6})$/, 'highlightTint'],
@@ -45,7 +55,7 @@ const fields=[
  [/^Liner (#[a-f0-9]{6}) (Classic|Cat eye|Siren) (\d+)%$/, 'liner shape width'],
  [/^Lashes (Natural|Medium|Dramatic|XL) (open|wispy|flared) weight (\d+)% mascara (\d+)% lower lashes (\d+)%$/, 'lashes lashStyle thickness lashAmount lowerLashes'],
  [/^Brow pencil (\d+)% gel (\d+)%$/, 'brow gel'],
- [/^Foundation (\w+) (\d+)%$/, 'foundation coverage'],
+ [/^Foundation (\w+|#[a-f0-9]{6}) (\d+)%$/, 'foundation coverage'],
  [/^Blush (#[a-f0-9]{6}) (\d+)% \(([^)]+)\)$/, 'blush cheeks placement'],
  [/^Concealer (\d+)%$/, 'concealer'],[/^Powder (\d+)%$/, 'powder'],
  [/^Bronzer (\d+)%$/, 'bronze'],[/^Contour (\d+)%$/, 'sculpt'],[/^Highlight (\d+)%$/, 'light']
@@ -75,7 +85,7 @@ export function restore(note){
      const shape=Object.keys(placements).find(k=>placements[k]===value)
      if(shape)s.placement=shape
     }else if(key==='foundation'){
-     if(proFoundations.includes(value))s.foundation=value
+     if(proFoundations.includes(value)||value.startsWith("#"))s.foundation=value
     }else if(key==='shimmer')s.shimmer=value==='shimmer'
     else if(/^\d+$/.test(value)){if(+value<=100)s[key]=+value}
     else s[key]=value

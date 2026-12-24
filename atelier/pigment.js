@@ -299,6 +299,13 @@ function prepareConcealer(area,bottom,end,level){
  return (target,s,power)=>{
   if(!s.concealer)return
   pixels.set(corrected)
+  if(s.concealerTint){
+   const colour=pigment(s.concealerTint)
+   for(let k=0;k<pixels.length;k+=4){
+    if(!pixels[k+3])continue
+    for(let j=0;j<3;j++)pixels[k+j]+=(colour[j]-rgb[j])*.72
+   }
+  }
   area.draw(target,'source-over',clamp(power*s.concealer*.011))
  }
 }
@@ -363,6 +370,7 @@ function prepareBrow(image,brow,side,tilt,level){
   if(!s.brow&&!s.gel)return
   pixels.fill(0)
   const tint=s.browTint&&pigment(s.browTint)
+  const gelColour=s.gelTint&&pigment(s.gelTint)
   const fill=(s.brow||0)*.007,gel=(s.gel||0)*.01
   for(let i=0;i<light.length;i++){
    const k=i*4,ink=gel*fibres[i]
@@ -372,8 +380,11 @@ function prepareBrow(image,brow,side,tilt,level){
    const total=depth+glint
    pixels[k+3]=255*clamp(total*power)
    if(!total)continue
-   if(tint){
-    for(let j=0;j<3;j++)pixels[k+j]=(tint[j]*depth+level*.91*glint)/total
+   if(tint||gelColour){
+    for(let j=0;j<3;j++){
+     const pencilColour=tint?tint[j]:Math.min(38,level*.215)*[1.12,.89,.8][j]
+     pixels[k+j]=(pencilColour*(depth-ink)+(gelColour?gelColour[j]:pencilColour)*ink+level*.91*glint)/total
+    }
     continue
    }
    const colour=(Math.min(38,level*.215)*depth+level*.91*glint)/total
@@ -597,6 +608,7 @@ export function prepareLips(image,lips,mouth,level,softness){
   const boost=Math.max(0,power-1)
   const saturation=clamp(s.lipAmount*(matte?.0097:.009)*(1-.14*softness)*(1+boost*.56))
   const brightness=.32+.68*lip[3]/133
+  const glossColour=s.glossTint&&pigment(s.glossTint)
   const reflect=s.gloss/100*(1+boost*.38)
   for(const i of usable){
    const k=i*4,L=light[i],v=centre[i]
@@ -611,7 +623,8 @@ export function prepareLips(image,lips,mouth,level,softness){
     const tinted=pigmentLight+(lip[j]-lip[3])*colourScale
     const base=src[k+j]*(1-amount)+tinted*amount
     const lined=base*(1-pencil)+pencil*(L*.61+detail[i]*.32+(liner[j]-liner[3])*colourScale)
-    pixels[k+j]=lined+((255-j*7)-lined)*sheen
+    const film=glossColour?lined+(glossColour[j]-lined)*reflect*.22:lined
+    pixels[k+j]=film+((255-j*7)-film)*sheen
    }
    pixels[k+3]=255*Math.min(power,1)*opacity
   }

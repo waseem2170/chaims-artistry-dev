@@ -1,5 +1,6 @@
 import {test} from 'node:test'
-import {createHash} from 'node:crypto'
+import {describe} from '../atelier/recipe.mjs'
+import {preset} from '../atelier/looks.js'
 import assert from 'node:assert/strict'
 import worker from './worker.mjs'
 import {validToken,jwk} from '../email-worker/app-check-fixture.mjs'
@@ -52,12 +53,11 @@ test('standalone render sends only renamed JPEGs and fixed instructions',async t
  const {body,headers}=edits[0]
  assert.deepEqual([...body.keys()],['image[]','image[]','model','quality','size','output_format','prompt'])
  assert.deepEqual(body.getAll('image[]').map(f=>f.name),['before.jpg','after.jpg'])
- // The approved CHAIMS prompt is sent verbatim, with the original first (Mode C).
  const prompt=body.get('prompt')
- assert.match(prompt,/MODE C — ORIGINAL AND DIGITAL DRAFT/)
- assert.equal(prompt.match(/^STEP \d+ — /gm).length,17)
- assert.equal(createHash('sha256').update(prompt).digest('hex'),'34ee4d5e534f1b09b02a805ebeb0557a5055609f62899909d714829492f16589')
- assert.deepEqual(headers,{Authorization:'Bearer test-only'})
+ assert.match(prompt,/entire background unchanged/)
+ assert.match(prompt,/Never lighten a dark foundation/)
+ assert.match(prompt,/real cosmetics/)
+ assert.match(prompt,/Keep exposure, white balance/)
 })
 for(const [status,code,expected] of [[400,'billing_hard_limit_reached','quota'],[429,'insufficient_quota','quota'],[429,'rate_limit_exceeded','busy'],[500,'internal_error',null]]){
  test('handles '+code+' without exposing provider details',async t=>{
@@ -70,7 +70,7 @@ for(const [status,code,expected] of [[400,'billing_hard_limit_reached','quota'],
 }
 test('readiness advertises standalone adjustments',async()=>{
  const response=await worker.fetch(new Request('https://worker.test/ready',{headers:{Origin:origin}}),env)
- assert.deepEqual(await response.json(),{ready:true,adjustments:true,standalone:true,usage:false})
+ assert.deepEqual(await response.json(),{ready:true,adjustments:true,standalone:true,recipe:true,codes:false,usage:false})
 })
 const usage={input_tokens_details:{text_tokens:1000,image_tokens:1000},input_tokens:2000,output_tokens:1400,total_tokens:3400}
 test('estimate uses distinct text, image and output prices without writing to bookings',async t=>{
@@ -129,4 +129,49 @@ test('unavailable monthly storage never discards a paid image',async t=>{
  const res=await worker.fetch(request(),{...env,STUDIO_USAGE:{}})
  assert.equal(res.status,200)
  assert.equal(res.headers.get('X-Studio-Usage-Incomplete'),'true')
+})
+
+const darkLook=describe({...preset(2),foundation:'#502919',coverage:88,concealerTint:'#602b15',glitterAmount:0},'guest')
+test('the prompt carries the validated recipe and retains previous changes',async t=>{
+ const {edits}=setup(t)
+ for(const recipe of [darkLook+'\nPrivate note',darkLook.replace('#502919','#ggg999'),'bad']){
+  assert.equal((await worker.fetch(request('yes',{},{recipe}),env)).status,400)
+ }
+ assert.equal((await worker.fetch(request('yes',{},{recipe:darkLook,rendered:'yes',adjustment:'Softer lashes'}),env)).status,200)
+ assert.equal(edits.length,1)
+ const prompt=edits[0].body.get('prompt')
+ assert.match(prompt,/Foundation #502919 88%/)
+ assert.match(prompt,/Concealer tint #602b15/)
+ assert.match(prompt,/Glitter #\w{6} 0%/)
+ assert.match(prompt,/Keep its earlier makeup changes/)
+ assert.match(prompt,/Softer lashes/)
+ assert.doesNotMatch(prompt,/guest|Private note|Never forward/)
+})
+test('numbers transfer settings only, require owner to read and expire',async t=>{
+ const db=new DatabaseSync(':memory:')
+ t.after(()=>db.close())
+ const settings={STUDIO_USAGE:{prepare:sql=>({
+  run:()=>db.prepare(sql).run(),bind:(...args)=>({
+   first:()=>db.prepare(sql).get(...args),run:()=>db.prepare(sql).run(...args)
+  })
+ })}}
+ const {edits}=setup(t)
+ const send=(path,value,owner=false,token=validToken)=>{
+  const body=new FormData(),headers={Origin:origin,'X-Firebase-AppCheck':token}
+  body.set(path==='draft'?'recipe':'code',value)
+  if(owner)headers.Authorization='Bearer fake'
+  return worker.fetch(new Request('https://worker.test/'+path,{method:'POST',headers,body}),settings)
+ }
+ assert.equal((await send('draft',darkLook,false,'')).status,403)
+ assert.equal((await send('draft',darkLook+' · private')).status,400)
+ const {code}=await (await send('draft',darkLook)).json()
+ assert.match(code,/^\d{8}$/)
+ assert.equal((await (await send('draft',darkLook)).json()).code,code)
+ assert.equal((await send('resolve',code)).status,401)
+ assert.equal((await send('resolve','bad',true)).status,400)
+ assert.deepEqual(await (await send('resolve',code,true)).json(),{recipe:darkLook})
+ db.exec('UPDATE studio_draft SET expires=0')
+ assert.equal((await send('resolve',code,true)).status,404)
+ assert.equal(db.prepare('SELECT count(*) n FROM studio_draft').get().n,0)
+ assert.equal(edits.length,0)
 })

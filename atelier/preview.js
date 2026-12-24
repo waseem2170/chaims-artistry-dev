@@ -67,7 +67,7 @@ function release(url){
 export function clearDownloads(){
  for(const url of downloads)release(url)
 }
-export async function output(current,left,share){
+export async function output(current,left){
  const w=current.width,h=current.height,b=Math.ceil(w*.09)
  const out=canvas(w*(left?2:1),h+b),ctx=out.getContext('2d')
  ctx.fillStyle='#28070b';ctx.fillRect(0,0,out.width,out.height)
@@ -79,10 +79,6 @@ export async function output(current,left,share){
  out.width=0
  if(!blob)throw Error('Please try a smaller photo.')
  const file=new File([blob],'CHAIMS.jpg',{type:blob.type})
- if(share){
-  if(!navigator.share||!navigator.canShare?.({files:[file]}))throw Error('File sharing unavailable')
-  return navigator.share({files:[file]})
- }
  const link=document.createElement('a')
  const url=URL.createObjectURL(blob)
  downloads.add(url)

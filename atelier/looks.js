@@ -263,6 +263,7 @@ const artistShades={
 }
 export const proFoundations=[...foundationShades,...Object.keys(artistShades)]
 export function foundationRGB(rgb,shade){
+ if(/^#[a-f0-9]{6}$/i.test(shade))return shade.slice(1).match(/../g).map(pair=>parseInt(pair,16))
  const gains=browns[shade]
  if(gains)return rgb.map((value,i)=>Math.round(value*gains[i]))
  const offsets=undertones[shade]||artistShades[shade]||undertones.Match

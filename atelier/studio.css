@@ -370,6 +370,8 @@ footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
 
 #shareDraft{position:absolute;left:6px;color:var(--gold);font-size:13px}
 body:has(#intro:not([hidden])) #shareDraft,body:not(.pro) :is(#addInspiration,#openEditor){display:none!important}
+#options .draftNumber{display:block;color:var(--gold);font:500 24px/1.6 monospace;letter-spacing:.06em;user-select:text;-webkit-user-select:text}
+#options .draftCaption{font-size:14px;line-height:1.5;margin:6px auto 16px;max-width:31ch}
 #options textarea{font:16px Arial;width:100%;height:72px}
 .pro #intro .home{display:block;width:min(90%,420px);padding:16px 0}
 .pro #intro h1{font-size:clamp(29px,8.5vw,39px);margin:0 0 16px;letter-spacing:-.025em}
@@ -385,7 +387,11 @@ body:has(#intro:not([hidden])) #shareDraft,body:not(.pro) :is(#addInspiration,#o
 #portraitPreview{display:block;width:100%;height:clamp(180px,calc(100dvh - 420px),440px);object-fit:cover;object-position:50% 38%}
 .chosen #portraitPreview{object-fit:contain}
 #portraitSetup span{position:absolute;bottom:10px;left:10px;background:#240406c9;padding:5px 12px;border-radius:20px;font-size:12px}
-#options .draftQR{display:block;width:min(78vw,42dvh,350px);height:auto;margin:12px auto;image-rendering:pixelated}
+#sheet:has(.draftQR){max-height:94dvh;width:min(100%,410px);margin:auto;border-radius:22px}
+#sheet:has(.draftQR)::backdrop{background:#130205aa}
+#sheet:has(.draftQR) #heading{text-align:center;padding:0 22px;font-size:clamp(22px,6.6vw,29px)}
+#sheet:has(.draftQR) #done{position:absolute}
+#options .draftQR{display:block;width:min(72vw,36dvh,320px);height:auto;margin:12px auto;image-rendering:pixelated}
 
 /* Each edition carries its own mark through the portrait and editor. */
 body{grid-template-rows:clamp(56px,8.5dvh,82px) minmax(0,1fr)}
@@ -403,8 +409,11 @@ body:has(#intro:not([hidden])) header .studioBrand{max-width:60vw}
 }
 .pro :is(.faceProducts,.choices) button[aria-pressed=true]{background:#f8d3a9;color:#300a10;border-color:transparent;box-shadow:none}
 .pro .pigmentLabel{display:flex;align-items:center;justify-content:space-between;font-size:15px;margin-top:5px;color:#ffe4bf}
-.pro .pigmentLabel label{display:flex;align-items:center;gap:9px;cursor:pointer;font:12px monospace;letter-spacing:.04em}
-.pro .pigmentLabel input{appearance:none;cursor:pointer;padding:0;border:none;width:38px;height:38px;background:none;border-radius:10px}
+.pro .hexControls{display:flex;align-items:center;gap:9px;cursor:pointer;font:12px monospace;letter-spacing:.04em}
+.pro .hexControls input[type=text]{min-width:0;width:10ch;height:38px;border:1px solid var(--rule);border-radius:8px;font:16px monospace;text-align:center;background:#170507;color:#ffebcf}
+.pro .hexControls input[type=text]:focus{outline:2px solid var(--gold)}
+.pro .hexControls input[aria-invalid=true]{outline-color:#ff8c85}
+.pro .pigmentLabel input[type=color]{appearance:none;cursor:pointer;padding:0;border:none;width:38px;height:38px;background:none;border-radius:10px}
 .pro .pigmentLabel input::-webkit-color-swatch{border-radius:8px;border:1px solid #fff4}
 .pro .pigments,.pro #tools .foundationShades{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;overflow:visible;margin:5px 0 13px}
 .pro .pigments button,.pro #tools .foundationShades button{
