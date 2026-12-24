@@ -385,3 +385,4 @@ body:has(#intro:not([hidden])) #shareDraft,body:not(.pro) :is(#addInspiration,#o
 #portraitPreview{display:block;width:100%;height:clamp(180px,calc(100dvh - 420px),440px);object-fit:cover;object-position:50% 38%}
 .chosen #portraitPreview{object-fit:contain}
 #portraitSetup span{position:absolute;bottom:10px;left:10px;background:#240406c9;padding:5px 12px;border-radius:20px;font-size:12px}
+#options .draftQR{display:block;width:min(78vw,42dvh,350px);height:auto;margin:12px auto;image-rendering:pixelated}

@@ -1,3 +1,4 @@
+import {setupScanner} from '../atelier/qr-draft.mjs?v=52'
 import {matchPhoto,readDraft} from '../atelier/draft.mjs?v=atelier51'
 import {studioCost,dollars} from './studio-cost.mjs?v=51'
 import {describe,restore} from '../atelier/recipe.mjs?v=atelier51'
@@ -14,7 +15,58 @@ export function setupStudio({guard,getUser}){
  const adjust=$('consult-adjust'),change=$('consult-change'),download=$('consult-download')
  const status=message=>$('consult-availability').textContent=message
  let session,recipe,thumbnail,revision=0
+ const stopScanner=setupScanner($('pro-scan'),$('pro-reader'),text=>$('pro-message').textContent=text,value=>{
+  clearDraft()
+  preview(value)
+ })
+ const slider=$('pro-divider')
+ slider.oninput=()=>{
+  $('pro-comparison').style.setProperty('--position',slider.value+'%')
+  slider.setAttribute('aria-valuetext',slider.value+'% before, '+(100-slider.value)+'% virtual try-on')
+ }
+ slider.oninput()
+ let usageRequest,incompleteMonth
+ async function refreshUsage(){
+  usageRequest?.abort()
+  const controller=usageRequest=new AbortController()
+  const spend=$('pro-spend'),note=$('pro-usage-note'),bar=$('pro-usage').querySelector('progress')
+  if(bar.hidden)spend.textContent='Checking…'
+  const user=getUser()
+  if(!user||$('studio-view').hidden||$('pro-home').hidden||session||document.hidden)return
+  const timer=setTimeout(()=>controller.abort(),12000)
+  try{
+   const [token,check]=await Promise.all([user.getIdToken(),bookingAttestation()])
+   const r=await fetch(service+'/usage',{cache:'no-store',redirect:'error',signal:controller.signal,
+    headers:{Authorization:'Bearer '+token,'X-Firebase-AppCheck':check||''}})
+   if(!r.ok)throw Error()
+   const {month,micros,limit,missing}=await r.json()
+   if(controller!==usageRequest||getUser()!==user)return
+   if(!Number.isSafeInteger(micros)||!Number.isSafeInteger(limit)||!limit)throw Error()
+   const money=n=>'$'+(n/1e6).toFixed(2)
+   $('pro-period').textContent=new Date(month+'-01T00:00Z').toLocaleString('en-GB',{month:'long',timeZone:'UTC'})+' usage'
+   spend.textContent=money(micros)+' / '+money(limit)
+   bar.max=limit
+   bar.value=Math.min(micros,limit)
+   bar.hidden=false
+   note.textContent=micros>=limit?limitMessage:missing||incompleteMonth===month?'Partial estimate · Some render costs are missing.':'Estimated spend · Monthly limit in USD'
+  }catch{
+   if(controller===usageRequest){
+    bar.hidden=true
+    spend.textContent='Usage unavailable'
+    note.textContent=''
+    const retry=node('button','Retry')
+    retry.onclick=refreshUsage
+    note.append(retry)
+   }
+  }finally{clearTimeout(timer)}
+ }
+ function refreshIfVisible(){
+  if(!document.hidden&&!session&&!$('admin-tools').hidden&&!$('studio-view').hidden&&!$('pro-home').hidden)refreshUsage()
+ }
+ document.addEventListener('visibilitychange',refreshIfVisible)
+ setInterval(refreshIfVisible,120000)
  function clearDraft(){
+  stopScanner()
   revision++
   recipe=null
   $('pro-preview').hidden=true
@@ -28,6 +80,7 @@ export function setupStudio({guard,getUser}){
   $('pro-code').value=''
   $('pro-home').hidden=importing
   $('pro-draft').hidden=!importing
+  if(!importing)refreshUsage()
   if(importing)$('pro-message').textContent='Use a Chaims Atelier Lite link for exact settings, or a photo to estimate colours.'
  }
  function preview(value,file){
@@ -406,6 +459,7 @@ export function setupStudio({guard,getUser}){
    if(!response.ok||response.headers.get('Content-Type')!=='image/jpeg')throw Error()
    const image=await response.blob()
    if(!current())return
+   if(response.headers.get('X-Studio-Usage-Incomplete'))incompleteMonth=new Date().toISOString().slice(0,7)
    const cost=Number(response.headers.get('X-Studio-Cost-Micros'))
    const slot=s.costs.push(cost)
    const version={label:'AI '+slot,slot,recipe:base.recipe,from:base.slot||0,image,url:url(s,image),change:adjustment,cost}
@@ -432,5 +486,12 @@ export function setupStudio({guard,getUser}){
    }
   }
  }
- return {home,reset(){end();home()},fromLink(link){home(true);preview(readDraft(link))}}
+ return {home,reset(){
+  end()
+  home()
+  usageRequest?.abort()
+  usageRequest=null
+  $('pro-spend').textContent=$('pro-usage-note').textContent=''
+  $('pro-usage').querySelector('progress').hidden=true
+ },fromLink(link){home(true);preview(readDraft(link))}}
 }

@@ -760,6 +760,17 @@ function shareDraft(){
  const recipe=describe(look,bookingService)
  const link=draftLink(recipe)
  el(options,'p','Send your artist the Chaims Atelier Lite settings. The link and code contain no photos or booking details.')
+ button(options,'Show QR code',async()=>{
+  const {makeQR}=await import('./qr-draft.mjs?v=52')
+  const src=await makeQR(recipe)
+  if(!sheet.open||$('heading').textContent!=='Share your look')return
+  modal('Scan this look')
+  const img=el(options,'img','','draftQR')
+  img.alt='Chaims Atelier Lite draft QR code'
+  img.src=src
+  el(options,'p','In Atelier Pro, choose Import a look and scan this code.')
+  button(options,'Back to sharing',shareDraft)
+ })
  if(navigator.share)button(options,'Share draft link',async()=>{
   try{await navigator.share({title:look.name+' · Chaims Atelier Lite',url:link})}
   catch(err){if(err.name!=='AbortError')notice('Copy the link instead.')}

@@ -1,25 +1,42 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>CHAIMS · Admin</title><link rel="stylesheet" href="assets/styles.css?v=20261205party"><link rel="stylesheet" href="assets/booking.css?v=20261206services"><link rel="stylesheet" href="assets/admin.css?v=20261209requested"><link rel="stylesheet" href="assets/artist.css?v=51"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Chaims Atelier Pro"></head><body class="admin-body"><main class="admin-shell">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>CHAIMS · Admin</title><link rel="stylesheet" href="assets/styles.css?v=20261205party"><link rel="stylesheet" href="assets/booking.css?v=20261206services"><link rel="stylesheet" href="assets/admin.css?v=20261209requested"><link rel="stylesheet" href="assets/artist.css?v=52"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Chaims Atelier Pro"></head><body class="admin-body"><main class="admin-shell">
 <header class="admin-brandbar" id="admin-brandbar" hidden><details class="admin-menu"><summary aria-label="Navigation">☰</summary><nav><button type="button" data-view="appointments">Appointments</button><button type="button" data-view="studio" aria-pressed="false">Chaims Atelier Pro</button><button type="button" data-view="vacation">Availability</button><a href="./">Visit website</a></nav></details><a class="admin-brand" href="admin.html" aria-label="CHAIMS Artistry admin"><img src="assets/logo-transparent.png" alt="CHAIMS Artistry"></a><details id="admin-profile" class="admin-profile" hidden><summary aria-label="Your account"><span id="admin-avatar" aria-hidden="true">C</span><span aria-hidden="true">⌄</span></summary><div class="admin-profile-menu"><strong id="admin-account"></strong><p>Admin session · 30 minutes</p><button class="admin-secondary" id="admin-logout">Sign out</button></div></details></header>
 <section id="admin-gate" class="admin-gate"><div class="admin-login-card"><img class="admin-login-logo" src="assets/logo-transparent.png" alt="CHAIMS Artistry"><h1>Admin access</h1><div class="admin-login-divider" aria-hidden="true"><span></span></div><button class="booking-google" id="admin-login" disabled>Continue with Google <span aria-hidden="true">→</span></button><p id="admin-status" role="status" aria-live="polite">Connecting securely…</p></div></section>
 <section id="admin-tools" hidden><div class="admin-view-tabs"><button type="button" data-view="appointments" aria-pressed="true">Appointments</button><button type="button" data-view="vacation" aria-pressed="false">Availability</button><button type="button" data-view="studio" aria-pressed="false">Chaims Atelier Pro</button></div><section id="appointments-view"><header class="admin-header"><div><h1>Appointments</h1><p class="admin-notice">Review and manage booking requests.</p></div></header><div class="admin-searchbar"><label class="admin-search"><span class="sr-only">Search bookings</span><input id="admin-search" type="search" placeholder="Search bookings…"></label><details class="admin-info"><summary aria-label="Booking information">ⓘ</summary><p>Daily starts: 09:00–19:00. Visits last 60 minutes per guest or 90 minutes per bride, with a one-hour travel gap. Bookings start tomorrow. Pending requests hold their time.</p><button id="admin-refresh" class="admin-secondary">Refresh</button></details></div><label class="admin-sort"><span class="admin-sort-label"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Sort by</span><select id="admin-sort"><option value="newest">Newest request</option><option value="oldest">Oldest request</option><option value="date">Date asc</option><option value="date-desc">Date desc</option></select></label><div role="tablist" aria-label="Appointment status" class="admin-tabs"><button role="tab" id="tab-new" aria-controls="admin-bookings" aria-selected="true" data-tab="new">New <span>0</span></button><button role="tab" id="tab-queued" aria-controls="admin-bookings" aria-selected="false" tabindex="-1" data-tab="queued">Queued <span>0</span></button><button role="tab" id="tab-approved" aria-controls="admin-bookings" aria-selected="false" tabindex="-1" data-tab="approved">Approved <span>0</span></button></div><div id="admin-bookings" role="tabpanel" aria-labelledby="tab-new"></div><nav class="admin-pagination" aria-label="Booking pages"><button id="admin-prev" class="admin-secondary">Previous</button><span id="admin-page" role="status"></span><button id="admin-next" class="admin-secondary">Next</button></nav></section>
 <section id="studio-view" hidden>
  <div id="pro-home">
-  <h1>Chaims Atelier <em>Pro</em></h1>
-  <p>Create or refine a makeup look.</p>
+  <h1 aria-label="Chaims Atelier Pro">Atelier <em>Pro</em></h1>
+  <div id="pro-comparison">
+   <img src="atelier/featured/guest.webp" alt="Sample portrait before makeup">
+   <img src="atelier/featured/VelvetNude.webp" alt="Virtual try-on with Velvet Nude makeup">
+   <div aria-hidden="true"><span>Before</span><span>Virtual try-on</span></div>
+   <i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 7-5 5 5 5m6-10 5 5-5 5"/></svg></i>
+   <input type="range" min="0" max="100" value="50" id="pro-divider" aria-label="Compare before and virtual try-on">
+  </div>
   <div class="pro-paths">
-   <button id="pro-import" class="pro-card">
-    <img src="atelier/featured/SoftRomance.webp" alt="">
-    <span><strong>Import a client draft</strong><small>Continue a look shared from Chaims Atelier Lite.</small><b>Import draft</b></span>
+   <button id="pro-new">
+    <svg viewBox="0 0 32 32"><path d="M4 9h5l2-4h10l2 4h5a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3V12a3 3 0 0 1 3-3Z"/><circle cx="16" cy="18" r="6"/></svg>
+    <span><strong>New look</strong>Take or upload a portrait</span>
+    <svg viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
    </button>
-   <button id="pro-new" class="pro-card">
-    <img src="atelier/featured/guest.webp" alt="">
-    <span><strong>Start from scratch</strong><small>Choose a portrait and build a look together.</small><b class="pro-gold">New look</b></span>
+   <button id="pro-import">
+    <svg viewBox="0 0 32 32"><path d="M2 11V7q0-4 4-4h5m10 0h5q4 0 4 4v4m0 10v4q0 4-4 4h-5m-10 0H6q-4 0-4-4v-4"/></svg>
+    <span><strong>Import a look</strong>Scan a code or paste an Atelier Lite link</span>
+    <svg viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
    </button>
   </div>
+  <div id="pro-usage" role="status">
+   <div><span id="pro-period">This month</span><strong id="pro-spend"></strong></div>
+   <progress aria-label="Monthly project limit used" hidden></progress>
+   <small id="pro-usage-note"></small>
+  </div>
+  <div class="pro-privacy"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="13" rx="2"/><path d="M7 10V7a5 5 0 1 1 10 0v3"/></svg>Photos aren’t saved in Atelier</div>
  </div>
  <div id="pro-draft" hidden>
   <button id="pro-back">← Back</button>
   <h1>Import a draft</h1>
+  <button id="pro-scan">Scan a QR code</button>
+  <div id="pro-reader" hidden><video muted playsinline></video></div>
+  <span class="pro-or">or</span>
   <form id="pro-form">
    <input id="pro-code" aria-label="Chaims Atelier Lite share link or code" autocomplete="off" spellcheck="false" maxlength="2400" placeholder="Paste share link or code" required>
    <button class="pro-gold">Open draft</button>
@@ -34,7 +51,33 @@
   </div>
  </div>
 </section>
-<section id="vacation-view" hidden><h1>Your availability</h1><p class="admin-notice">Plan work hours, days off and holidays in Google Calendar.</p><article class="calendar-guide"><span class="eyebrow">ONE CALENDAR. YOUR SCHEDULE.</span><h2>Make room for life.</h2><p>Create an event in your <strong>CHAIMS Appointments</strong> calendar and set it to <strong>Busy</strong>. Use Google Calendar’s repeat options for your regular working hours.</p><a class="booking-submit" href="https://calendar.google.com/calendar/u/0/r" target="_blank" rel="noopener">Open Google Calendar ↗</a><ol><li><strong>Choose your time.</strong> For example, Monday from 09:00 to 17:00.</li><li><strong>Set the repeat.</strong> Choose Custom, weekly, then Monday through Friday. Select the date the repeat ends.</li><li><strong>Save as Busy.</strong> Select CHAIMS Appointments as the calendar. All-day Busy events work for holidays too.</li></ol><p class="booking-small">Connected calendar blocks cover the next 12 months and include the travel gap. Updates appear after the next sync. Event titles stay private. Existing customer appointments are not cancelled by personal events—review any overlap in Appointments.</p></article><details class="legacy-vacations"><summary>Previously saved website blocks</summary><p class="admin-notice">These stay blocked until you remove them here. Manage new plans in Google Calendar.</p><div id="vacation-list"></div></details><p id="vacation-message" role="status"></p></section></section></main><dialog id="consultation" aria-label="Chaims Atelier Pro">
+<section id="vacation-view" hidden>
+ <h1>Availability</h1>
+ <div class="month-nav">
+  <h2 id="month-name" aria-live="polite"></h2>
+  <button id="month-previous" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button>
+  <button id="month-next" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
+ </div>
+ <div class="weekdays" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+ <div id="month-days" role="group" aria-labelledby="month-name"></div>
+ <div class="selected-day" aria-live="polite">
+  <h2 id="day-name"></h2>
+  <div id="day-slots"></div>
+ </div>
+ <a id="open-calendar" href="https://calendar.google.com/calendar/u/0/r" target="_blank" rel="noopener">Open Google Calendar<svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+ <details class="block-guide">
+  <summary>How to block time<svg viewBox="0 0 24 24"><path d="m4 8 8 8 8-8"/></svg></summary>
+  <ol>
+   <li>Open the selected day in Google Calendar and create an event in <strong>CHAIMS Appointments</strong>.</li>
+   <li>Choose the hours, an all-day event or a repeating schedule. Set the event to <strong>Busy</strong> and save it.</li>
+   <li>Check back after the next sync. The website rounds busy times to whole hours and includes travel time. Event titles stay private.</li>
+  </ol>
+  <p>Existing appointments stay booked. Review overlaps in Appointments. Google Calendar sync covers the next 12 months.</p>
+ </details>
+ <details class="legacy-vacations" hidden><summary>Previously saved website blocks</summary><p>Manage your earlier blocks here.</p><div id="vacation-list"></div></details>
+ <p id="vacation-message" role="status"></p>
+</section>
+</section></main><dialog id="consultation" aria-label="Chaims Atelier Pro">
  <div id="consult-loading">
   <img src="assets/logo-transparent.png" alt="CHAIMS Artistry">
   <span aria-hidden="true">✦</span><strong role="status">Loading Chaims Atelier Pro…</strong><i></i>
@@ -84,4 +127,4 @@
   <button class="studio-btn" id="consult-local">Keep local preview</button>
  </dialog>
 </dialog>
-<script type="module" src="assets/admin.js?v=atelier51"></script></body></html>
+<script type="module" src="assets/admin.js?v=atelier52"></script></body></html>

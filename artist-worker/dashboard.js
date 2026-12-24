@@ -20,6 +20,22 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE. */
 
+// artist-worker/usage.mjs
+function billingMonth(now = /* @__PURE__ */ new Date()) {
+  return now.toISOString().slice(0, 7);
+}
+async function monthlyUsage(db, month = billingMonth()) {
+  const row = await db.prepare(`SELECT limit_micros AS 'limit',
+  coalesce(micros,0) AS micros,coalesce(missing,0) AS missing
+  FROM studio_budget LEFT JOIN studio_month ON month = ? WHERE id = 1`).bind(month).first();
+  if (!row) throw Error("Missing budget");
+  return { month, ...row };
+}
+async function recordUsage(db, amount, month = billingMonth()) {
+  await db.prepare(`INSERT INTO studio_month(month,micros,missing) VALUES(?,?,?)
+  ON CONFLICT(month) DO UPDATE SET micros=micros+excluded.micros, missing=missing+excluded.missing`).bind(month, amount ?? 0, amount === null ? 1 : 0).run();
+}
+
 // email-worker/node_modules/jose/dist/browser/runtime/webcrypto.js
 var webcrypto_default = crypto;
 var isCryptoKey = (key) => key instanceof CryptoKey;
@@ -1795,7 +1811,7 @@ async function preview(request, env, responseHeaders) {
   const edit = new FormData();
   for (const key of ["before", "after"]) {
     const img = form.get(key);
-    if (img?.type !== "image/jpeg" || img.size < 100 || img.size > 3 * 1024 * 1024) throw new RequestError("Invalid photo", 400);
+    if (!img || typeof img === "string" || img.type !== "image/jpeg" || img.size < 100 || img.size > 3 * 1024 * 1024) throw new RequestError("Invalid photo", 400);
     const magic = new Uint8Array(await img.slice(0, 3).arrayBuffer());
     if (magic[0] !== 255 || magic[1] !== 216 || magic[2] !== 255) throw new RequestError("Invalid JPEG", 400);
     edit.append("image[]", img, key + ".jpg");
@@ -1808,6 +1824,7 @@ async function preview(request, env, responseHeaders) {
   if (typeof change !== "string" || change.length > 600) throw new RequestError("Invalid makeup adjustments", 400);
   edit.set("prompt", change.trim() ? instruction + "\nArtist requests for Mode C (makeup only). Preserve all identity and output requirements. Image 1 is the original portrait. Image 2 is the selected look, which may already be a finished AI render. Keep all other makeup and framing unchanged. Make only the requested cosmetic changes to image 2: " + JSON.stringify(change.trim()) : instruction);
   try {
+    const month = billingMonth();
     const result = await fetch("https://api.openai.com/v1/images/edits", {
       method: "POST",
       headers: { Authorization: "Bearer " + env.OPENAI_API_KEY },
@@ -1824,11 +1841,14 @@ async function preview(request, env, responseHeaders) {
       throw Error();
     }
     const { data, usage } = await result.json();
+    const amount = estimatedMicros(usage);
+    if (env.STUDIO_USAGE) await recordUsage(env.STUDIO_USAGE, amount, month).catch(() => {
+      responseHeaders["X-Studio-Usage-Incomplete"] = "true";
+    });
     const encoded = data?.[0]?.b64_json;
     if (!encoded?.startsWith("/9j/") || encoded.length > 16e6) throw Error();
     const raw = atob(encoded), bytes = new Uint8Array(raw.length);
     for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-    const amount = estimatedMicros(usage);
     if (amount !== null) responseHeaders["X-Studio-Cost-Micros"] = String(amount);
     return new Response(bytes, { headers: { ...responseHeaders, "Content-Type": "image/jpeg" } });
   } catch {
@@ -1841,17 +1861,21 @@ var worker_default = { async fetch(request, env) {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Firebase-AppCheck",
-    "Access-Control-Expose-Headers": "X-Studio-Cost-Micros",
+    "Access-Control-Expose-Headers": "X-Studio-Cost-Micros, X-Studio-Usage-Incomplete",
     "Cache-Control": "no-store",
     "Vary": "Origin",
     "X-Content-Type-Options": "nosniff"
   };
   const { pathname } = new URL(request.url);
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
-  if (pathname === "/ready" && request.method === "GET") return Response.json({ ready: !!env.OPENAI_API_KEY, adjustments: true, standalone: true }, { headers });
-  if (pathname !== "/preview" || request.method !== "POST") return new Response("Not found", { status: 404, headers });
-  if (!env.OPENAI_API_KEY) return new Response("Unavailable", { status: 503, headers });
+  if (pathname === "/ready" && request.method === "GET") return Response.json({ ready: !!env.OPENAI_API_KEY, adjustments: true, standalone: true, usage: !!env.STUDIO_USAGE }, { headers });
   try {
+    if (pathname === "/usage" && request.method === "GET") {
+      await authorize(request);
+      return Response.json(await monthlyUsage(env.STUDIO_USAGE), { headers });
+    }
+    if (pathname !== "/preview" || request.method !== "POST") return new Response("Not found", { status: 404, headers });
+    if (!env.OPENAI_API_KEY) return new Response("Unavailable", { status: 503, headers });
     return await preview(request, env, headers);
   } catch (error) {
     if (error instanceof RequestError) return new Response(error.message, { status: error.status, headers });

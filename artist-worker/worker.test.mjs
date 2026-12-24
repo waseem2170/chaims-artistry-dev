@@ -70,7 +70,7 @@ for(const [status,code,expected] of [[400,'billing_hard_limit_reached','quota'],
 }
 test('readiness advertises standalone adjustments',async()=>{
  const response=await worker.fetch(new Request('https://worker.test/ready',{headers:{Origin:origin}}),env)
- assert.deepEqual(await response.json(),{ready:true,adjustments:true,standalone:true})
+ assert.deepEqual(await response.json(),{ready:true,adjustments:true,standalone:true,usage:false})
 })
 const usage={input_tokens_details:{text_tokens:1000,image_tokens:1000},input_tokens:2000,output_tokens:1400,total_tokens:3400}
 test('estimate uses distinct text, image and output prices without writing to bookings',async t=>{
@@ -97,4 +97,36 @@ test('reject excessive adjustment text before spending',async t=>{
  const response=await worker.fetch(request('yes',{},{adjustment:'x'.repeat(601)}),env)
  assert.equal(response.status,400)
  assert.equal(writes.length+edits.length,0)
+})
+
+import {readFileSync} from 'node:fs'
+import {DatabaseSync} from 'node:sqlite'
+import {billingMonth,monthlyUsage,recordUsage} from './usage.mjs'
+test('the usage endpoint requires an owner and records only successful render totals',async t=>{
+ const db=new DatabaseSync(':memory:')
+ t.after(()=>db.close())
+ db.exec(readFileSync(new URL('usage.sql',import.meta.url),'utf8'))
+ db.exec('INSERT INTO studio_budget VALUES(1,20000000)')
+ const settings={...env,STUDIO_USAGE:{prepare:sql=>({bind:(...args)=>({
+  first:()=>db.prepare(sql).get(...args),run:()=>db.prepare(sql).run(...args)
+ })})}}
+ const store=settings.STUDIO_USAGE
+ setup(t,{usage})
+ const req=new Request('https://worker.test/usage',{headers:request().headers})
+ const denied=new Request('https://worker.test/usage',{headers:{Origin:origin}})
+ assert.equal((await worker.fetch(denied,settings)).status,401)
+ const month=billingMonth()
+ assert.equal((await worker.fetch(request('no'),settings)).status,400)
+ assert.equal((await monthlyUsage(store)).micros,0)
+ await Promise.all([worker.fetch(request(),settings),worker.fetch(request('yes',{},{adjustment:'Softer'}),settings)])
+ await recordUsage(store,null)
+ assert.deepEqual(await (await worker.fetch(req,settings)).json(),{month,limit:20000000,micros:110000,missing:1})
+ assert.equal((await monthlyUsage(store,'2099-12')).micros,0)
+ assert.equal(billingMonth(new Date('2027-01-01T00:15:00+01:00')),'2026-12')
+})
+test('unavailable monthly storage never discards a paid image',async t=>{
+ setup(t,{usage})
+ const res=await worker.fetch(request(),{...env,STUDIO_USAGE:{}})
+ assert.equal(res.status,200)
+ assert.equal(res.headers.get('X-Studio-Usage-Incomplete'),'true')
 })

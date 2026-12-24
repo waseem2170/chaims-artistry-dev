@@ -57,7 +57,7 @@ document.querySelectorAll('[data-atelier]').forEach(button=>button.onclick=()=>{
   frame.allowFullscreen=true
   frame.allow="camera 'self'"
   frame.title='Chaims Atelier Lite'
-  frame.src=new URL('studio.html?v=atelier51&service='+button.dataset.atelier,import.meta.url)
+  frame.src=new URL('studio.html?v=atelier52&service='+button.dataset.atelier,import.meta.url)
   dialog.append(frame)
  }else frame.contentWindow.postMessage({service:button.dataset.atelier},location.origin)
  history.pushState({atelier:true},'',location.href)

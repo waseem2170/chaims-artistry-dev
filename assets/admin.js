@@ -1,11 +1,12 @@
+import {setupAvailability} from './admin-availability.mjs?v=52';
 import {bookingDuration,durationLabel} from './schedule.mjs?v=20261026b';
 import {locale,t} from './i18n.js?v=20261026a';
-import {setupVacation} from './admin-vacation.js?v=20261207attested';
+import {setupVacation} from './admin-vacation.js?v=52';
 import {requestTime,requestAge} from './admin-time.mjs';
 import {bucket,bookingPage,sortBookings} from './admin-list.mjs?v=20261213payment';
 import {ADMIN_SESSION_MS,requireFreshAdmin} from './admin-session.mjs';
 import {sendBookingEmail} from './booking-email.js?v=20261207attested';
-import {setupStudio} from './artist.js?v=atelier51';
+import {setupStudio} from './artist.js?v=atelier52';
 import {bookingConfig} from './booking-config.js';
 const $=id=>document.getElementById(id),status=t=>$('admin-status').textContent=t;
 let api,currentUser,bookings=[],activeTab='new',sessionVersion=0,page=1,search='',expiryTimer;
@@ -54,9 +55,19 @@ $('admin-search').oninput=e=>{search=e.target.value.trim().toLowerCase();page=1;
 $('admin-prev').onclick=()=>{page--;render();};$('admin-next').onclick=()=>{page++;render();};
 $('admin-login').onclick=async()=>{if(!api)return;const button=$('admin-login');button.disabled=true;button.classList.add('is-loading');try{await api.signIn();}catch(e){status('Google sign-in did not finish. Please try again.');}finally{button.disabled=false;button.classList.remove('is-loading');}};
 $('admin-logout').onclick=()=>api.signOut();$('admin-refresh').onclick=async()=>{const button=$('admin-refresh');button.disabled=true;button.classList.add('is-loading');try{await guard();await load();}catch(e){$('admin-bookings').textContent=e.message;}finally{button.disabled=false;button.classList.remove('is-loading');}};
-for(const button of document.querySelectorAll('[data-view]'))button.onclick=()=>{const view=button.dataset.view;$('studio-view').hidden=view!=='studio';studio.home();document.getElementById('appointments-view').hidden=view!=='appointments';document.getElementById('vacation-view').hidden=view!=='vacation';document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));document.querySelector('.admin-menu').open=false;if(view==='vacation')vacation.list();if(view==='appointments'&&currentUser)load().catch(()=>{$('admin-bookings').textContent='Could not refresh requests. Please try Refresh.'});};
+const availability=setupAvailability({getApi:()=>api});
+for(const button of document.querySelectorAll('[data-view]'))button.onclick=()=>{
+ const view=button.dataset.view;
+ for(const id of ['studio','appointments','vacation'])$(id+'-view').hidden=id!==view;
+ studio.home();
+ document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
+ document.querySelector('.admin-menu').open=false;
+ if(view==='vacation'){availability.open();vacation.list();}
+ else availability.close();
+ if(view==='appointments'&&currentUser)load().catch(()=>{$('admin-bookings').textContent='Could not refresh requests. Please try Refresh.'});
+};
 try{api=await(await import('./firebase-booking.js?v=studio51')).connectBooking(bookingConfig,async user=>{
- studio.reset();clearTimeout(expiryTimer);const version=++sessionVersion;currentUser=user;bookings=[];$('admin-bookings').replaceChildren();$('admin-tools').hidden=true;$('admin-brandbar').hidden=true;$('admin-profile').hidden=true;$('admin-profile').open=false;$('admin-gate').hidden=false;$('admin-login').disabled=!api;
+ availability.close();studio.reset();clearTimeout(expiryTimer);const version=++sessionVersion;currentUser=user;bookings=[];$('admin-bookings').replaceChildren();$('admin-tools').hidden=true;$('admin-brandbar').hidden=true;$('admin-profile').hidden=true;$('admin-profile').open=false;$('admin-gate').hidden=false;$('admin-login').disabled=!api;
  if(!user)return status('');status('Checking admin access…');
  try{await requireFreshAdmin(user);const token=await user.getIdTokenResult();expiryTimer=setTimeout(()=>{expireAdmin();},Math.max(0,Date.parse(token.authTime)+ADMIN_SESSION_MS-Date.now()));if(!await api.isAdmin()){status('This Google account does not have admin access.');$('admin-login').textContent='Use another Google account';return;}if(version!==sessionVersion)return;$('admin-account').textContent=user.email;$('admin-avatar').textContent=(user.displayName||user.email||'C').slice(0,1).toUpperCase();$('admin-profile').hidden=false;$('admin-tools').hidden=false;$('admin-brandbar').hidden=false;$('admin-gate').hidden=true;status('');
   if(location.hash.startsWith('#draft=')){
@@ -70,7 +81,7 @@ try{api=await(await import('./firebase-booking.js?v=studio51')).connectBooking(b
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentUser)guard().catch(()=>{});});
 
 // Hide customer details immediately at expiry, even while sign-out is completing.
-function expireAdmin(){studio.reset();sessionVersion++;currentUser=null;bookings=[];document.getElementById('admin-bookings').replaceChildren();document.getElementById('admin-tools').hidden=true;document.getElementById('admin-brandbar').hidden=true;document.getElementById('admin-profile').hidden=true;document.getElementById('admin-gate').hidden=false;api.signOut().finally(()=>status('Your 30-minute admin session has expired. Please sign in again.'));}
+function expireAdmin(){availability.close();studio.reset();sessionVersion++;currentUser=null;bookings=[];document.getElementById('admin-bookings').replaceChildren();document.getElementById('admin-tools').hidden=true;document.getElementById('admin-brandbar').hidden=true;document.getElementById('admin-profile').hidden=true;document.getElementById('admin-gate').hidden=false;api.signOut().finally(()=>status('Your 30-minute admin session has expired. Please sign in again.'));}
 window.addEventListener('focus',()=>{if(currentUser)guard().catch(()=>{});});
 setInterval(()=>{if(currentUser)requireFreshAdmin(currentUser).catch(()=>expireAdmin());},15000);
 

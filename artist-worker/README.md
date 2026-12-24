@@ -11,3 +11,9 @@ Deploy from artist-worker with Wrangler or paste the generated dashboard.js into
 ```sh
 esbuild artist-worker/worker.mjs --bundle --platform=browser --format=esm --charset=utf8 --outfile=artist-worker/dashboard.js --banner:js="/*! $(cat email-worker/node_modules/jose/LICENSE.md) */"
 ```
+
+## Monthly usage
+
+The owner-only GET /usage reads STUDIO_USAGE in D1. Initialise new databases with usage.sql and set the studio_budget row with id 1 to the project's enforced monthly limit in millionths of a US dollar. Keep this value aligned when the OpenAI project limit changes. At cutover, seed the current UTC month once from the project dashboard. Keep private billing amounts out of Git.
+
+Successful Studio edits add their estimated price atomically. No images, prompts or user identifiers are recorded. Usage outside this Worker, price changes, discounts and missing usage metadata can cause differences from the invoice. The provider remains responsible for enforcement.

@@ -4,3 +4,8 @@ compatibility_date = "2026-10-01"
 workers_dev = true
 [observability]
 enabled = false
+
+[[d1_databases]]
+binding = "STUDIO_USAGE"
+database_name = "chaims-atelier-usage-dev"
+database_id = "0d59ccf8-803d-495c-9db6-79fdda888245"
