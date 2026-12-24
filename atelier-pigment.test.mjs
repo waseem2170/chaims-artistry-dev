@@ -342,13 +342,16 @@ test('Lite softens smoky pigments on shadowed lids while retaining tone in even 
  const full=pigment(dim,false,154),soft=pigment(dim,true,154)
  assert.ok(soft<full*.95&&soft>full*.55)
  assert.equal(pigment(dim,true,64),pigment(dim,false,64))
+ const cached=features(dim,true,154).shadeEye
+ const off=capture((ctx,s,power)=>cached(ctx,s,power,false),mocha)
+ assert.deepEqual(off,capture(features(dim,false,154).shadeEye,mocha))
  assert.deepEqual(dim.data,original)
 })
 
-test('Full photo and Face view keep the comparison in place without resizing the original',async()=>{
+test('Original and Prepared views keep the comparison in place without resizing the original',async()=>{
  const nodes={
   original:{width:1080,height:1440},frame:{clientWidth:393,clientHeight:358,classList:{toggle(){}},style:{setProperty(){}}},
-  zoom:{style:{setProperty(key,value){this[key]=value}}},framing:{},split:{value:0}
+  zoom:{style:{setProperty(key,value){this[key]=value}}},framing:{setAttribute(){},querySelector(){return this}},split:{value:0}
  }
  const preview=await load('preview.js')
  const imports=preview.replace(/^import .*$/gm,'')
@@ -357,14 +360,16 @@ test('Full photo and Face view keep the comparison in place without resizing the
  const setup=init.init(nodes)
  const points=Array.from({length:468},()=>[540,800])
  points[10]=[540,510];points[152]=[540,1090];points[234]=[310,800];points[454]=[770,800]
- setup({points})
+ const modes=[]
+ setup({points},mode=>modes.push(mode))
  const focused=nodes.zoom.style.transform
- assert.equal(nodes.framing.textContent,'Full photo')
+ assert.equal(nodes.framing.textContent,'Prepared')
  nodes.split.value=50
  nodes.framing.onclick()
- assert.equal(nodes.framing.textContent,'Face view')
+ assert.equal(nodes.framing.textContent,'Original')
  assert.equal(nodes.zoom.style.transform,'translate(0px,0px) scale(1)')
  nodes.framing.onclick()
+ assert.deepEqual(modes,[false,true])
  assert.equal(nodes.zoom.style.transform,focused)
  assert.equal(nodes.zoom.style['--pos'],'50%')
  assert.deepEqual(nodes.original,{width:1080,height:1440})

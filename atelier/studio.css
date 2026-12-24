@@ -515,6 +515,11 @@ body:has(#intro:not([hidden])) header .studioBrand{max-width:60vw}
 }
 @media(max-width:360px){body:not(.pro):has(#edit:not([hidden])) header .studioBrand{max-width:38vw}}
 
-#framing{position:absolute;z-index:3;top:var(--top);left:var(--inset);padding:0 14px;border:1px solid #ffe4bf45;background:#23080ac4;color:#ffe4bf;border-radius:22px;font-size:13px}
+#framing{display:flex;align-items:center;gap:8px;position:absolute;z-index:3;top:var(--top);left:var(--inset);padding:0 14px;border:1px solid #ffe4bf45;background:#23080ac4;color:#ffe4bf;border-radius:22px;font-size:13px}
 #frame:has(#pin) #framing,.discarding #framing{display:none}
 @container (height < 236px){#framing{top:55px;min-height:36px}}
+
+#framing i{width:26px;height:16px;border-radius:20px;background:#fff3;display:flex;align-items:center;padding:2px}
+#framing i:after{content:'';display:block;width:12px;height:12px;border-radius:50%;background:#fff1dd}
+#framing[aria-pressed=true] i{background:var(--gold)}
+#framing[aria-pressed=true] i:after{background:var(--wine);margin-left:auto}

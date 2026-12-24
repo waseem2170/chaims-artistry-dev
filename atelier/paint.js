@@ -1,6 +1,6 @@
 import {faceOutline,skinWeight,foundationLift,cheekOutline,faceTurn} from './complexion.mjs?v=atelier50'
 import {lookPower,foundationRGB} from './looks.js?v=atelier54'
-import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier55'
+import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier56'
 import {canvas} from './photo.js?v=atelier55'
 const lips=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146]
 const mouth=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95]
@@ -298,7 +298,7 @@ export function paint(source,face,s,target){
  glow(ctx,at(6),.042,.16,tilt,sheen,s.light*.00076*definition,'screen')
  glow(ctx,at(4),.06,.045,tilt,sheen,s.light*.00088*definition,'screen')
  glow(ctx,at(18),.107,.057,tilt,sheen,s.light*.0012*definition,'screen')
- for(const eye of cached.shadeEyes)eye.shadeEye(ctx,s,power)
+ for(const eye of cached.shadeEyes)eye.shadeEye(ctx,s,power,face.adaptLids)
  ctx.restore()
  ctx.save()
  ctx.globalCompositeOperation='destination-in'

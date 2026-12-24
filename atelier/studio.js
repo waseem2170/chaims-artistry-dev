@@ -5,9 +5,9 @@ import {setupCamera} from './camera.js?v=atelier55'
 import {showcase} from './showcase.js?v=atelier48'
 import {match} from './inspiration.js?v=atelier51'
 import {canvas,photo,detect} from './photo.js?v=atelier55'
-import {paint,reviewMask} from './paint.js?v=atelier55'
+import {paint,reviewMask} from './paint.js?v=atelier56'
 import {looks,preset,groups,blushShades,foundationShades,proFoundations,foundationRGB} from './looks.js?v=atelier54'
-import {prepareView,resetZoom,output,clearDownloads} from './preview.js?v=atelier55'
+import {prepareView,resetZoom,output,clearDownloads} from './preview.js?v=atelier56'
 const $=id=>document.getElementById(id)
 $('lookCount').textContent=looks.length
 const artist=parent!==window&&new URLSearchParams(location.search).has('consultation')
@@ -258,7 +258,13 @@ async function load(file,framePhoto,prepared){
   source=c;face={...f,adaptLids:imported};thumbs.clear()
   for(const target of [original,result]){target.width=c.width;target.height=c.height}
   original.getContext('2d').drawImage(source,0,0)
-  $('intro').hidden=true;$('edit').hidden=false;prepareView(imported?face:null)
+  $('intro').hidden=true;$('edit').hidden=false
+  prepareView(imported?face:null,enabled=>{
+   face.adaptLids=enabled
+   thumbs.clear()
+   render()
+   refreshLookRail()
+  })
   render();controls();notice('')
  }catch(e){notice(e.message)}
  finally{stopLoading();$('edit').inert=false}
@@ -681,6 +687,7 @@ async function discard(){
  for(const c of [source,original,result])c.width=c.height=0
  for(const input of ['capture','library','refs'])$(input).value=''
  selectAction($('browse'))
+ prepareView(null)
  source=face=replaceAt=null
  referenceId=0;advanced=false;tab='Looks';Object.assign(activeProduct,defaults);look=preset()
  collapse()

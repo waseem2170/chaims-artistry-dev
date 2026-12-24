@@ -5,14 +5,19 @@ const split=$('split'),frame=$('frame'),zoom=$('zoom')
 let scale=1,x=0,y=0,start,initial
 const points=new Map()
 const framing=$('framing')
-let bounds,automatic=false
+let bounds,automatic=false,prepared=false,onPrepare
 framing.onclick=()=>{
- automatic=scale===1
+ prepared=!prepared
+ automatic=prepared
  scale=1;x=y=0
  position()
+ onPrepare?.(prepared)
 }
-export function prepareView(face){
+export function prepareView(face,change){
  bounds=face?portraitBounds(face.points):null
+ onPrepare=change
+ prepared=!!bounds
+ framing.hidden=!bounds
  resetZoom()
 }
 function bound(value,limit){
@@ -25,8 +30,9 @@ function position(){
  if(automatic&&view){
   scale=view.scale;x=view.x;y=view.y
  }
- framing.hidden=!view||(scale===1&&view.scale===1)
- framing.textContent=scale>1?'Full photo':'Face view'
+ framing.setAttribute('aria-pressed',String(prepared))
+ framing.querySelector('span').textContent=prepared?'Prepared':'Original'
+ framing.title=prepared?'Switch to original framing and blending':'Prepare framing and adapt shadows'
  const ratio=Math.min(w/img.width,h/img.height)*scale
  x=bound(x,Math.max(0,(ratio*img.width-w)/2))
  y=bound(y,Math.max(0,(ratio*img.height-h)/2))
@@ -78,7 +84,7 @@ split.onpointerup=split.onpointercancel=split.onlostpointercapture=e=>{
  if(!start&&e.type==='pointerup')divider(100*(e.clientX-frame.getBoundingClientRect().left)/frame.clientWidth)
  if(!points.size)start=null
 }
-export function resetZoom(){automatic=!!bounds;points.clear();start=null;scale=1;x=y=0;divider(0);position()}
+export function resetZoom(){automatic=prepared;points.clear();start=null;scale=1;x=y=0;divider(0);position()}
 const downloads=new Set()
 function release(url){
  if(downloads.delete(url))URL.revokeObjectURL(url)

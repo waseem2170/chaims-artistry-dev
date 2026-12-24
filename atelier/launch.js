@@ -87,7 +87,7 @@ function openStudio(service){
   frame.allowFullscreen=true
   frame.allow="camera 'self'"
   frame.title='Chaims Atelier Lite'
-  frame.src=new URL('studio.html?v=atelier55&service='+(service||'guest'),import.meta.url)
+  frame.src=new URL('studio.html?v=atelier56&service='+(service||'guest'),import.meta.url)
   dialog.append(frame)
  }else if(service)frame.contentWindow.postMessage({service},location.origin)
  history.pushState({atelier:true},'',location.href)

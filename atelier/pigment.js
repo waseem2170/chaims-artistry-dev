@@ -200,7 +200,8 @@ export function prepareEye(image,lid,lower,brow,tilt,side,level,softness,adaptLi
    }
   }
  }
- function shadeEye(target,s,power){
+ function shadeEye(target,s,power,prepared=adaptLids){
+  const correction=prepared?relief:0
   const type=s.edits?.design||(s.matchId||s.wash?'wash':s.design||'classic')
   const [wing,reach,focus,width]=designs[type]||designs.classic
   const outer=pigment(s.shadow),mid=pigment(s.crease),inner=pigment(s.inner)
@@ -250,7 +251,7 @@ export function prepareEye(image,lid,lower,brow,tilt,side,level,softness,adaptLi
     const chroma=inner[j]*brightWeight+mid[j]*transition+outer[j]*depth-grey
     pixels[k+j]=value*(1-boost*.17*darkWeight)+(src[k+j]-L)*(1-clamp(tint))+chroma*tint+detail[i]*.16
    }
-   pixels[k+3]=255*clamp(amount*density)*coverage*(1-relief*shade*(1-.5*exposed))
+   pixels[k+3]=255*clamp(amount*density)*coverage*(1-correction*shade*(1-.5*exposed))
   }
   if(s.glitterAmount){
    const density=s.glitterAmount/100,metal=pigment(s.glitter)
