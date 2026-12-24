@@ -1,6 +1,6 @@
 import {faceOutline,skinWeight,foundationLift,cheekOutline,faceTurn} from './complexion.mjs?v=atelier50'
-import {lookPower,foundationRGB} from './looks.js?v=atelier48'
-import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier48'
+import {lookPower,foundationRGB} from './looks.js?v=atelier53'
+import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier53'
 import {canvas} from './photo.js?v=atelier38'
 const lips=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146]
 const mouth=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95]
@@ -47,7 +47,7 @@ function cheekLayer(skin,p,d,tilt,turn){
  mc.globalAlpha=1
  mc.globalCompositeOperation='destination-in'
  mc.drawImage(skin,0,0)
- const layer=canvas(w,h),brush=layer.getContext('2d')
+ const layer=canvas(w,h),brush=layer.getContext('2d',{willReadFrequently:true})
  brush.translate(-left,-top)
  return {apply(ctx,draw){
   brush.globalCompositeOperation='copy'
@@ -68,7 +68,7 @@ export function paint(source,face,s,target){
  const tilt=Math.atan2(p[263][1]-p[33][1],p[263][0]-p[33][0])
  const turn=faceTurn(p,d,tilt)
  const warmth=Math.max(0,Math.min(1,(185-face.level)/100))
- const sheen='#ff'+[222-42*warmth,185-71*warmth].map(n=>Math.round(n).toString(16)).join('')
+ const sheen=s.highlightTint||'#ff'+[222-42*warmth,185-71*warmth].map(n=>Math.round(n).toString(16)).join('')
  const power=lookPower(s),adapt=Math.min(1.18,.88+(190-face.level)/420)
  // Start again from the untouched photo, including any transparent pixels.
  ctx.clearRect(0,0,w,h)
@@ -248,11 +248,13 @@ export function paint(source,face,s,target){
    const outer=inward(at(i?345:116)),apple=inward(at(i?425:205))
    const round=s.placement==='apple',sun=s.placement==='sun',lifted=s.placement==='lifted'
    const center=mix(apple,outer,round?.10:sun?.25:lifted?.74:s.placement==='sweep'?.45:.32+s.lift*.035)
-   const cheek=lifted?mix(center,at(i?263:33),.17):center
+   const lift=(lifted?.17:0)+((s.height??50)-50)*.004
+   const cheek=mix(center,at(i?263:33),lift)
+   const size=.5+(s.spread??50)/100
    const cheekbone=mix(center,at(i?263:33),.33)
    // Vary the pigment footprint independently from the contour and light.
-   const rx=round?.247:sun?.36:lifted?.32:.394
-   const ry=round?.242:sun?.168:lifted?.146:.175
+   const rx=size*(round?.247:sun?.36:lifted?.32:.394)
+   const ry=size*(round?.242:sun?.168:lifted?.146:.175)
    const sweep=tilt-side*(round?0:sun?.06:lifted?.72:.42)
    const hollow=mix(inward(at(i?427:207)),outer,.38)
    const shadeStrength=(1-.32*cached.softness)*Math.min(1,face.level/145)
@@ -260,10 +262,10 @@ export function paint(source,face,s,target){
    // Multiply preserves the local light and cannot leave a pale stripe.
    const bronze=s.bronze*.0034/Math.max(1,power)
    const temple=mix(at(i?284:54),at(i?356:127),.56)
-   glow(brush,temple,.28,.46,angle,'#d59b78',bronze,'multiply')
-   glow(brush,mix(hollow,outer,.55),.42,.235,tilt-side*.48,'#d59673',bronze,'multiply')
-   glow(brush,outer,.39,.255,angle,'#c27a5c',bronze*.64,'color')
-   glow(brush,hollow,.37,.22,angle,'#ab6853',s.sculpt*.0024*shadeStrength*definition,'soft-light')
+   glow(brush,temple,.28,.46,angle,s.bronzeTint||'#d59b78',bronze,'multiply')
+   glow(brush,mix(hollow,outer,.55),.42,.235,tilt-side*.48,s.bronzeTint||'#d59673',bronze,'multiply')
+   glow(brush,outer,.39,.255,angle,s.bronzeTint||'#c27a5c',bronze*.64,'color')
+   glow(brush,hollow,.37,.22,angle,s.contourTint||'#ab6853',s.sculpt*.0024*shadeStrength*definition,'soft-light')
    glow(brush,cheek,rx,ry,sweep,s.blush,s.cheeks*.0046*cheekGain,'color')
    // A soft second pass maintains blush contrast on similarly coloured bases.
    if(baseOpacity&&s.cheeks)glow(brush,cheek,rx*1.1,ry*1.1,sweep,s.blush,s.cheeks*.0021*baseOpacity/Math.max(1,power),'source-over')

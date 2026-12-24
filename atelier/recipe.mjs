@@ -1,4 +1,4 @@
-import {looks,preset,foundationShades} from './looks.js?v=atelier48'
+import {looks,preset,proFoundations} from './looks.js?v=atelier53'
 
 const placements={apple:'Round',sweep:'Cheekbone sweep',lifted:'Lifted',sun:'Sun-kissed'}
 
@@ -17,18 +17,32 @@ export function describe(s,service){
   'Blush '+s.blush+' '+s.cheeks+'% ('+placements[s.placement||'sweep']+')',
   'Concealer '+s.concealer+'%','Powder '+s.powder+'%','Bronzer '+s.bronze+'%',
   'Contour '+s.sculpt+'%','Highlight '+s.light+'%',
+  ...(s.mascaraTint?['Mascara tint '+s.mascaraTint]:[]),
+  ...(s.browTint?['Brow tint '+s.browTint]:[]),
+  ...(s.highlightTint?['Highlight tint '+s.highlightTint]:[]),
+  ...(s.bronzeTint?['Bronzer tint '+s.bronzeTint]:[]),
+  ...(s.contourTint?['Contour tint '+s.contourTint]:[]),
+  ...(s.spread!=null?['Brush size '+s.spread+'%']:[]),
+  ...(s.height!=null?['Blush height '+s.height+'%']:[]),
   ...(s.name==='Matched look'?['Base '+looks[s.index][0]]:[])
  ].join(' · ')
 }
 
 const fields=[
+ [/^Mascara tint (#[a-f0-9]{6})$/, 'mascaraTint'],
+ [/^Brow tint (#[a-f0-9]{6})$/, 'browTint'],
+ [/^Highlight tint (#[a-f0-9]{6})$/, 'highlightTint'],
+ [/^Bronzer tint (#[a-f0-9]{6})$/, 'bronzeTint'],
+ [/^Contour tint (#[a-f0-9]{6})$/, 'contourTint'],
+ [/^Brush size (\d+)%$/, 'spread'],
+ [/^Blush height (\d+)%$/, 'height'],
  [/^Intensity (\d+)%$/, 'strength'],
  [/^Lips (#[a-f0-9]{6}) (Satin|Matte) (\d+)%$/, 'lip finish lipAmount'],
  [/^Lip gloss (\d+)%$/, 'gloss'],
  [/^Lip liner (#[a-f0-9]{6}) (\d+)%$/, 'edgeColor edge'],
  [/^Shadow (?:(wing|ombré|petal|halo|smudge|spotlight|cut crease|smoke) )?(#[a-f0-9]{6})\/(#[a-f0-9]{6})\/(#[a-f0-9]{6}) (shimmer|matte) (\d+)%$/, 'design inner crease shadow shimmer shade'],
  [/^Glitter (#[a-f0-9]{6}) (\d+)%$/, 'glitter glitterAmount'],
- [/^Liner #000000 (Classic|Cat eye|Siren) (\d+)%$/, 'shape width'],
+ [/^Liner (#[a-f0-9]{6}) (Classic|Cat eye|Siren) (\d+)%$/, 'liner shape width'],
  [/^Lashes (Natural|Medium|Dramatic|XL) (open|wispy|flared) weight (\d+)% mascara (\d+)% lower lashes (\d+)%$/, 'lashes lashStyle thickness lashAmount lowerLashes'],
  [/^Brow pencil (\d+)% gel (\d+)%$/, 'brow gel'],
  [/^Foundation (\w+) (\d+)%$/, 'foundation coverage'],
@@ -61,7 +75,7 @@ export function restore(note){
      const shape=Object.keys(placements).find(k=>placements[k]===value)
      if(shape)s.placement=shape
     }else if(key==='foundation'){
-     if(foundationShades.includes(value))s.foundation=value
+     if(proFoundations.includes(value))s.foundation=value
     }else if(key==='shimmer')s.shimmer=value==='shimmer'
     else if(/^\d+$/.test(value)){if(+value<=100)s[key]=+value}
     else s[key]=value

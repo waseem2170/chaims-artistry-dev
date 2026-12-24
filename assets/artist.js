@@ -1,7 +1,7 @@
 import {setupScanner} from '../atelier/qr-draft.mjs?v=52'
 import {matchPhoto,readDraft} from '../atelier/draft.mjs?v=atelier51'
 import {studioCost,dollars} from './studio-cost.mjs?v=51'
-import {describe,restore} from '../atelier/recipe.mjs?v=atelier51'
+import {describe,restore} from '../atelier/recipe.mjs?v=atelier53'
 import {bookingAttestation} from './firebase-attestation.js?v=20261210recovery'
 
 const service='https://chaims-studio-dev.waseem-malik1999.workers.dev'
@@ -68,6 +68,7 @@ export function setupStudio({guard,getUser}){
  function clearDraft(){
   stopScanner()
   revision++
+  $('pro-message').classList.remove('matching')
   recipe=null
   $('pro-preview').hidden=true
   $('pro-thumbnail').removeAttribute('src')
@@ -126,13 +127,17 @@ export function setupStudio({guard,getUser}){
   clearDraft()
   $('pro-code').value=''
   const id=revision
-  $('pro-message').textContent='Matching makeup colours…'
+  const message=$('pro-message'),logo=new Image()
+  logo.src='atelier/pro.png'
+  logo.alt='CHAIMS Atelier Pro'
+  message.classList.add('matching')
+  message.replaceChildren(logo,'Matching makeup colours…')
   try{
    const look=await matchPhoto(file)
    if(id===revision)preview(describe(look,'guest'),file)
   }catch(err){
-   if(id===revision)$('pro-message').textContent=err.message
-  }
+   if(id===revision)message.textContent=err.message
+  }finally{if(id===revision)message.classList.remove('matching')}
  }
  $('pro-continue').onclick=()=>{if(recipe)open(recipe)}
  function expanded(active){
@@ -255,14 +260,14 @@ export function setupStudio({guard,getUser}){
   if(session||!getUser())return
   const frame=document.createElement('iframe')
   const s=session={seed,frame,urls:[],versions:[],costs:[],opened:performance.now()}
-  loader('Loading Chaims Atelier Pro…')
+  loader('Welcome Chaima!')
   dialog.showModal()
   frame.title='Chaims Atelier Pro'
   frame.allow="camera 'self'"
   frame.allowFullscreen=true
   frame.hidden=true
   const kind=seed.split(' · ')[1]==='bridal'?'bridal':'guest'
-  frame.src=new URL('../atelier/studio.html?v=atelier51&consultation=1&service='+kind,import.meta.url)
+  frame.src=new URL('../atelier/studio.html?v=atelier53&consultation=1&service='+kind,import.meta.url)
   dialog.append(frame)
   s.timer=setTimeout(()=>failed(s),30000)
  }
@@ -486,7 +491,12 @@ export function setupStudio({guard,getUser}){
    }
   }
  }
- return {home,reset(){
+ return {home,welcome(){
+  const welcome=$('pro-welcome')
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  welcome.hidden=false
+  setTimeout(()=>welcome.hidden=true,900)
+ },reset(){
   end()
   home()
   usageRequest?.abort()

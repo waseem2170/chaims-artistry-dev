@@ -5,15 +5,36 @@ document.body.append(dialog)
 const wait=document.createElement('div')
 wait.className='studioWait'
 wait.innerHTML=`
+ <img src="atelier/lite.png" alt="CHAIMS Atelier Lite">
  <div class="booking-busy-mark" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><circle class="busy-orbit" cx="32" cy="32" r="29"/><path class="busy-star" d="M32 17c0 10-5 15-15 15 10 0 15 5 15 15 0-10 5-15 15-15-10 0-15-5-15-15Z"/></svg></div>
- <strong role="status">Welcome to Chaims Atelier Lite</strong>
+ <strong role="status">Preparing Studio...</strong>
  <span class="booking-busy-line" aria-hidden="true"></span>`
 const status=wait.querySelector('strong')
 const dismiss=document.createElement('button')
 dismiss.textContent='Close'
 dismiss.onclick=()=>history.back()
 dialog.append(wait)
-let frame,scrollTop,booking,previousNote,timeout
+let frame,scrollTop,booking,previousNote,timeout,opened,hasDraft=false,closing=false
+const dock=document.createElement('div')
+dock.id='studioDock'
+dock.hidden=true
+dock.innerHTML='<button aria-label="Resume draft"><span aria-hidden="true">✦</span> Draft</button><button aria-label="Hide draft button">×</button>'
+document.body.append(dock)
+dock.firstChild.onclick=()=>openStudio()
+dock.lastChild.onclick=()=>dock.hidden=true
+
+// Animate the existing dialog so a portrait never needs to be copied or saved.
+function fly(reverse=false){
+ if(!dialog.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ const dest=dock.getBoundingClientRect(),src=dialog.getBoundingClientRect()
+ const x=dest.left+dest.width/2-src.width/2,y=dest.top+dest.height/2-src.height/2
+ return dialog.animate([
+  {transform:'none',opacity:1,borderRadius:'0'},
+  {transform:'translateY(-2%) scale(.91)',offset:.22,borderRadius:'30px'},
+  {transform:'translate('+x*.78+'px,'+y*.61+'px) scale(.38,.47) rotate(-4deg)',opacity:.95,offset:.7},
+  {transform:'translate('+x+'px,'+y+'px) scale('+dest.width/src.width+','+dest.height/src.height+')',borderRadius:'50%',opacity:0}
+ ],{duration:420,easing:'cubic-bezier(.36,.03,.35,1)',direction:reverse?'reverse':'normal'})
+}
 function failed(){
  clearTimeout(timeout)
  frame?.remove()
@@ -24,12 +45,17 @@ function failed(){
  dismiss.focus()
 }
 function withoutPrevious(value){return value.split("\n").filter(line=>line!==previousNote).join("\n").trim()}
-function close(){
- if(!dialog.open)return
+async function close(){
+ if(!dialog.open||closing)return
+ closing=true
  frame?.contentWindow?.postMessage({action:'suspend'},location.origin)
  clearTimeout(timeout)
  if(!wait.hidden){frame?.remove();frame=null}
+ dock.hidden=!frame||!hasDraft
+ if(!dock.hidden&&!booking)await fly()?.finished.catch(()=>{})
  dialog.close()
+ closing=false
+ if(!dock.hidden&&!booking)dock.firstChild.focus({preventScroll:true})
  window.scrollTo({top:scrollTop,behavior:'instant'})
  if(booking){
   const field=document.querySelector('#person-makeup-0'), notes=document.querySelector('#booking-note')
@@ -45,33 +71,47 @@ function close(){
 }
 window.addEventListener('popstate',close)
 dialog.oncancel=e=>{e.preventDefault();history.back()}
-document.querySelectorAll('[data-atelier]').forEach(button=>button.onclick=()=>{
+document.querySelectorAll('[data-atelier]').forEach(button=>button.onclick=()=>openStudio(button.dataset.atelier))
+function openStudio(service){
+ if(dialog.open)return
+ const resume=!dock.hidden
  scrollTop=scrollY
  if(!frame){
   dialog.setAttribute('aria-busy','true')
   wait.hidden=false
-  status.textContent='Welcome to Chaims Atelier Lite'
+  status.textContent='Preparing Studio...'
   dismiss.remove()
+  opened=performance.now()
   timeout=setTimeout(failed,30000)
   frame=document.createElement('iframe')
   frame.allowFullscreen=true
   frame.allow="camera 'self'"
   frame.title='Chaims Atelier Lite'
-  frame.src=new URL('studio.html?v=atelier52&service='+button.dataset.atelier,import.meta.url)
+  frame.src=new URL('studio.html?v=atelier53&service='+(service||'guest'),import.meta.url)
   dialog.append(frame)
- }else frame.contentWindow.postMessage({service:button.dataset.atelier},location.origin)
+ }else if(service)frame.contentWindow.postMessage({service},location.origin)
  history.pushState({atelier:true},'',location.href)
  dialog.showModal()
-})
+ if(resume)fly(true)
+ dock.hidden=true
+}
 window.addEventListener('message',e=>{
- if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin||!dialog.open)return
+ if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin)return
  const {action,service,note}=e.data
+ if(action==='draft'||action==='discard'){
+  hasDraft=action==='draft'
+  if(!dialog.open)dock.hidden=!hasDraft
+  return
+ }
+ if(!dialog.open||closing)return
  if(action==='ready'){
   clearTimeout(timeout)
-  wait.hidden=true
-  dialog.setAttribute('aria-busy','false')
-  frame.focus()
-  frame.contentWindow.postMessage({action:'enter'},location.origin)
+  timeout=setTimeout(()=>{
+   wait.hidden=true
+   dialog.setAttribute('aria-busy','false')
+   frame.focus()
+   frame.contentWindow.postMessage({action:'enter'},location.origin)
+  },Math.max(0,500-performance.now()+opened))
   return
  }
  if(action==='failed')return failed()
@@ -82,7 +122,7 @@ window.addEventListener('message',e=>{
    return
   }
   booking={service,note}
- }else if(action==='clear'){frame.remove();frame=null}
+ }else if(action==='clear'){hasDraft=false;frame.remove();frame=null}
  else if(action!=='close')return
  history.back()
 })

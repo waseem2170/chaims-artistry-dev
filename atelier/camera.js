@@ -28,7 +28,8 @@ export function setupCamera(onCapture){
  }
  function message(text,retry=false){
   release()
-  status.textContent=text
+  status.querySelector('strong').textContent=text
+  status.classList.toggle('retry',retry)
   status.hidden=false
   flip.disabled=true
   shutter.disabled=!retry

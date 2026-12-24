@@ -1,18 +1,24 @@
+import {artistTools} from './pro-tools.js?v=atelier53'
 import {draftCode,draftLink,matchPhoto} from './draft.mjs?v=atelier51'
-import {describe,restore} from './recipe.mjs?v=atelier51'
-import {setupCamera} from './camera.js?v=atelier42'
+import {describe,restore} from './recipe.mjs?v=atelier53'
+import {setupCamera} from './camera.js?v=atelier53'
 import {showcase} from './showcase.js?v=atelier48'
 import {match} from './inspiration.js?v=atelier51'
 import {canvas,photo,detect} from './photo.js?v=atelier51'
-import {paint} from './paint.js?v=atelier50'
-import {looks,preset,groups,blushShades,foundationShades,foundationRGB} from './looks.js?v=atelier48'
+import {paint} from './paint.js?v=atelier53'
+import {looks,preset,groups,blushShades,foundationShades,proFoundations,foundationRGB} from './looks.js?v=atelier53'
 import {resetZoom,output,clearDownloads} from './preview.js?v=atelier31'
 const $=id=>document.getElementById(id)
 $('lookCount').textContent=looks.length
 const artist=parent!==window&&new URLSearchParams(location.search).has('consultation')
+for(const logo of document.querySelectorAll('.studioBrand')){
+ logo.src=artist?'pro.png':'lite.png'
+ if(artist)logo.alt='CHAIMS Atelier Pro'
+}
 let initialLook
 const featured=showcase()
 if(artist){
+ $('proInvite').hidden=true
  $('shareDraft').hidden=true
  $('book').textContent='Render look'
  $('camera').lastChild.textContent=' Take a portrait'
@@ -243,6 +249,7 @@ async function load(file,framePhoto,prepared){
    past.length=future.length=0
   }
   if(artist)send('newPortrait')
+  else send('draft')
   source=c;face=f;thumbs.clear()
   for(const target of [original,result]){target.width=c.width;target.height=c.height}
   original.getContext('2d').drawImage(source,0,0)
@@ -358,15 +365,29 @@ function browse(){
 }
 const base=()=>preset(look.index)
 function range(parent,key,label){
- const update=value=>({[key]:value})
+ const update=value=>{
+  const patch={[key]:value}
+  if(artist&&value){
+   if(key==='lashAmount'&&!look.thickness)patch.thickness=50
+   if(key==='thickness'&&!look.lashAmount)patch.lashAmount=82
+  }
+  return patch
+ }
  const row=el(parent,'div','','row')
  el(row,'span',label)
- const input=el(row,'input'),value=el(row,'output',look[key]+'%')
- input.type='range';input.value=look[key];input.setAttribute('aria-label',label)
+ const amount=look[key]??50
+ const input=el(row,'input'),value=el(row,'output',amount+'%')
+ input.type='range';input.value=amount;input.setAttribute('aria-label',label)
  let first=true
  input.oninput=()=>{
   value.textContent=input.value+'%'
-  edit(update(+input.value),first,false);first=false
+  const patch=update(+input.value)
+  edit(patch,first,false);first=false
+  if(artist&&Object.keys(patch).length>1){
+   const other=parent.querySelector(key==='lashAmount'?'[aria-label="Lash weight"]':'[aria-label="Mascara"][type=range]')
+   other.value=key==='lashAmount'?patch.thickness:patch.lashAmount
+   other.nextElementSibling.textContent=other.value+'%'
+  }
  }
  input.onchange=()=>{
   first=true
@@ -385,7 +406,16 @@ function range(parent,key,label){
 }
 function choices(parent,key,values){
  const row=el(parent,'div','','row choices')
- for(const [label,value] of Object.entries(values))button(row,label,()=>edit({[key]:value}),look[key]===value)
+ for(const [label,value] of Object.entries(values))button(row,label,()=>{
+  const patch={[key]:value}
+  if(artist){
+   if(['lashes','lashStyle'].includes(key)){patch.lashAmount=look.lashAmount||82;patch.thickness=look.thickness||50}
+   if(['shimmer','design'].includes(key)&&!look.shade)patch.shade=52
+   if(key==='shape'&&!look.width)patch.width=48
+   if(key==='finish'&&!look.lipAmount)patch.lipAmount=60
+  }
+  edit(patch)
+ },look[key]===value)
 }
 function colours(parent,key,label){
  const names=key==='blush'?blushShades:{'#bd7362':'Rosewood','#e39180':'Peach','#bb5267':'Berry','#a22b40':'Cherry','#731730':'Wine','#b88553':'Caramel','#714336':'Mocha','#492638':'Plum','#231315':'Espresso','#101016':'Black','#243951':'Navy','#16584b':'Emerald'}
@@ -445,21 +475,22 @@ function switcher(parent,names){
  },activeProduct[tab]===name)
 }
 function complexion(parent){
- switcher(parent,['Foundation','Blush'])
+ if(!artist)switcher(parent,['Foundation','Blush'])
  if(activeProduct.Face==='Blush'){
   colours(parent,'blush','Blush')
   blushPicker(parent)
   range(parent,'cheeks','Blush')
  }else{
   const title=el(parent,'small')
+  const shades=artist?proFoundations:foundationShades
   const strip=el(parent,'div','','strip foundationShades')
   function mark(){
    title.textContent='Shade · '+(look.foundation==='Match'?'Skin match':look.foundation)
    for(const [i,b] of Array.from(strip.children).entries()){
-    b.setAttribute('aria-pressed',String(foundationShades[i]===look.foundation))
+    b.setAttribute('aria-pressed',String(shades[i]===look.foundation))
    }
   }
-  for(const shade of foundationShades){
+  for(const shade of shades){
    const b=button(strip,'',()=>{
     if(!look.coverage)return edit({foundation:shade,coverage:base().coverage})
     edit({foundation:shade},true,false)
@@ -483,6 +514,7 @@ function complexion(parent){
  }
 }
 function products(parent){
+ if(!advanced)button(parent,'More +',()=>{advanced=true;modal(tab==='Eyes'?'Eyes & brows':tab);controls()}).className='adjust'
  if(tab==='Lips'){
   switcher(parent,['Lipstick','Lip liner'])
   if(activeProduct.Lips==='Lip liner'){
@@ -585,8 +617,8 @@ function controls(){
   refreshLookRail()
   range(parent,'strength','Intensity')
  }else{
-  if(!advanced)button(parent,'More +',()=>{advanced=true;modal(tab==='Eyes'?'Eyes & brows':tab);controls()}).className='adjust'
-  products(parent)
+  if(artist)artistTools(parent,tab,activeProduct[tab],()=>look,{el,button,switcher,range,choices,edit,blushPicker,complexion})
+  else products(parent)
  }
  parent.scrollTop=y
  parent.querySelectorAll('.strip').forEach((r,i)=>{
@@ -607,6 +639,7 @@ $('deletePhoto').onclick=()=>{
  button(options,'Cancel',()=>sheet.close()).className='cancelDelete'
 }
 async function discard(){
+ if(!artist)send('discard')
  if(artist)send('newPortrait')
  if(busy||!source)return
  busy=true

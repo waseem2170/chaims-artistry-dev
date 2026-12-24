@@ -256,9 +256,15 @@ const undertones={
  Olive:[-3,2,-2],Light:[16,16,17]
 }
 export const foundationShades=['Match',...Object.keys(browns),...Object.keys(undertones).slice(1)]
+// Extra depth and undertone steps for the artist, relative to the sampled skin.
+const artistShades={
+ Porcelain:[21,19,17],Ivory:[14,11,8],Sand:[9,5,0],Honey:[8,2,-5],
+ Almond:[-6,-8,-10],Amber:[-4,-13,-18],Umber:[-17,-20,-22],Walnut:[-24,-26,-28]
+}
+export const proFoundations=[...foundationShades,...Object.keys(artistShades)]
 export function foundationRGB(rgb,shade){
  const gains=browns[shade]
  if(gains)return rgb.map((value,i)=>Math.round(value*gains[i]))
- const offsets=undertones[shade]||undertones.Match
+ const offsets=undertones[shade]||artistShades[shade]||undertones.Match
  return rgb.map((value,i)=>Math.round(Math.max(value*.74,Math.min(255,value+offsets[i]))))
 }

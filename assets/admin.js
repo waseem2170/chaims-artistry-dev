@@ -6,7 +6,7 @@ import {requestTime,requestAge} from './admin-time.mjs';
 import {bucket,bookingPage,sortBookings} from './admin-list.mjs?v=20261213payment';
 import {ADMIN_SESSION_MS,requireFreshAdmin} from './admin-session.mjs';
 import {sendBookingEmail} from './booking-email.js?v=20261207attested';
-import {setupStudio} from './artist.js?v=atelier52';
+import {setupStudio} from './artist.js?v=atelier53';
 import {bookingConfig} from './booking-config.js';
 const $=id=>document.getElementById(id),status=t=>$('admin-status').textContent=t;
 let api,currentUser,bookings=[],activeTab='new',sessionVersion=0,page=1,search='',expiryTimer;
@@ -60,6 +60,10 @@ for(const button of document.querySelectorAll('[data-view]'))button.onclick=()=>
  const view=button.dataset.view;
  for(const id of ['studio','appointments','vacation'])$(id+'-view').hidden=id!==view;
  studio.home();
+ const brand=document.querySelector('.admin-brand img');
+ brand.src=view==='studio'?'atelier/pro.png':'assets/logo-transparent.png';
+ brand.alt=view==='studio'?'CHAIMS Atelier Pro':'CHAIMS Artistry';
+ if(view==='studio')studio.welcome();
  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
  document.querySelector('.admin-menu').open=false;
  if(view==='vacation'){availability.open();vacation.list();}

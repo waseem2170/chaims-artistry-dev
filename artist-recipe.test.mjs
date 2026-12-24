@@ -41,3 +41,16 @@ test('invalid codes and added instructions are refused',()=>{
  const recipe=describe(preset(),'guest')
  for(const v of ['CA1-abc','x'.repeat(5000),draftCode(recipe+' · added instructions'),draftCode(recipe.replace('64%','invalid').replace('50%','300%'))])assert.equal(readDraft(v),null)
 })
+
+test('Pro colour and brush changes survive review and invalidate previous renders',()=>{
+ const base=preset(2)
+ const edits={foundation:'Honey',liner:'#197799',mascaraTint:'#141212',browTint:'#775544',highlightTint:'#ffeedd',contourTint:'#833819',bronzeTint:'#d59977',spread:0,height:100}
+ for(const [key,value] of Object.entries(edits)){
+  assert.notEqual(describe({...base,[key]:value},'guest'),describe(base,'guest'))
+ }
+ const note=describe({...base,...edits},'guest')
+ const result=restore(note)
+ for(const [key,value] of Object.entries(edits))assert.equal(result[key],value)
+ assert.equal(describe(result,'guest'),note)
+ assert.equal(restore(note.replace('Blush height 100%','Blush height 175%')).height,undefined)
+})

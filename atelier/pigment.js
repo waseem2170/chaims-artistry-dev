@@ -190,7 +190,7 @@ export function prepareEye(image,lid,lower,brow,tilt,side,level,softness){
   }
  }
  function shadeEye(target,s,power){
-  const type=s.matchId||s.wash?'wash':s.design||'classic'
+  const type=s.edits?.design||(s.matchId||s.wash?'wash':s.design||'classic')
   const [wing,reach,focus,width]=designs[type]||designs.classic
   const outer=pigment(s.shadow),mid=pigment(s.crease),inner=pigment(s.inner)
   const dark=s.depth==='full',smoke=type==='smoke',halo=type==='halo'
@@ -362,6 +362,7 @@ function prepareBrow(image,brow,side,tilt,level){
  return (target,s,power)=>{
   if(!s.brow&&!s.gel)return
   pixels.fill(0)
+  const tint=s.browTint&&pigment(s.browTint)
   const fill=(s.brow||0)*.007,gel=(s.gel||0)*.01
   for(let i=0;i<light.length;i++){
    const k=i*4,ink=gel*fibres[i]
@@ -371,6 +372,10 @@ function prepareBrow(image,brow,side,tilt,level){
    const total=depth+glint
    pixels[k+3]=255*clamp(total*power)
    if(!total)continue
+   if(tint){
+    for(let j=0;j<3;j++)pixels[k+j]=(tint[j]*depth+level*.91*glint)/total
+    continue
+   }
    const colour=(Math.min(38,level*.215)*depth+level*.91*glint)/total
    pixels[k]=colour*1.12;pixels[k+1]=colour*.89;pixels[k+2]=colour*.80
   }
@@ -431,7 +436,7 @@ function prepareLashes(area,span,end,upper,bottom,ceiling,side,tilt,origin,softn
  pen.scale(-side*span,-span)
  let last
  return function drawLashes(target,s,power){
-  const key=[s.shape,s.width,s.depth,s.lashes,s.lashStyle,s.thickness,s.lashAmount,s.lowerLashes].join('/')
+  const key=[s.liner,s.mascaraTint,s.shape,s.width,s.depth,s.lashes,s.lashStyle,s.thickness,s.lashAmount,s.lowerLashes].join('/')
   if(last!==key){
    last=key
    pen.save()
@@ -447,7 +452,7 @@ function prepareLashes(area,span,end,upper,bottom,ceiling,side,tilt,origin,softn
     const lift=(siren?.5:.84)*length
     const line=x=>thickness*(.75+.28*Math.sin(Math.PI*x))*(siren?.19+.81*smooth(1,.46,x):smooth(1,.46,x))
     // Keep the edge rooted in the lashes, tapering to the tear duct.
-    pen.fillStyle='#000'
+    pen.fillStyle=s.liner||'#000'
     pen.globalAlpha=.7+.24*width
     pen.beginPath()
     pen.moveTo(0,0)
@@ -477,7 +482,7 @@ function prepareLashes(area,span,end,upper,bottom,ceiling,side,tilt,origin,softn
     const weight=profile.weight,clusters=11+Math.round(weight*6)
     let seed=812+side
     const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-    pen.fillStyle='#000'
+    pen.fillStyle=s.mascaraTint||'#000'
     for(let n=0;n<clusters;n++){
      const centre=(n+.42+rand()*.22)/clusters
      // A longer centre fibre and shorter crossing fibres form a tapered
@@ -510,7 +515,7 @@ function prepareLashes(area,span,end,upper,bottom,ceiling,side,tilt,origin,softn
     const count=bold?17:14
     let seed=501+side
     const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-    pen.fillStyle='#100808'
+    pen.fillStyle=s.mascaraTint||'#100808'
     for(let n=0;n<count;n++){
      const t=.055+.83*(n+rand()*.65)/count
      const x=t*end,y=bottom(x)-.008

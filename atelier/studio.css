@@ -83,10 +83,10 @@ footer button{font-size:clamp(11px,3vw,13px);padding:0 5px}
 @media(max-width:360px){footer .gold{padding:9px 5px}footer{gap:4px}}
 #loading{inset:0;margin:auto;background:#26070c;border:0;border-radius:0;width:100%;height:100%;max-width:none;max-height:none;padding:0}
 #loading[open]{display:grid;place-items:center;text-align:center}
-#loading span{display:block;color:var(--gold);font:36px/72px Georgia;position:relative;width:72px;margin:auto}
-#loading span:before{content:'';position:absolute;inset:0;border:1px solid transparent;border-bottom-color:currentColor;border-left-color:currentColor;border-radius:50%;animation:orbit 2.4s linear infinite}
-#loading strong{display:block;font:500 clamp(26px,6vw,42px)/1.2 Georgia;margin:24px 0}
-#loading i{display:block;width:148px;height:2px;margin:auto;background:linear-gradient(90deg,#704542,#ffdba8,#704542);background-size:200%;animation:sweep 1.6s ease-in-out infinite alternate}
+#loading span,#cameraStatus span{display:block;color:var(--gold);font:36px/72px Georgia;position:relative;width:72px;margin:auto}
+#loading span:before,#cameraStatus span:before{content:'';position:absolute;inset:0;border:1px solid transparent;border-bottom-color:currentColor;border-left-color:currentColor;border-radius:50%;animation:orbit 2.4s linear infinite}
+#loading strong,#cameraStatus strong{display:block;font:500 clamp(26px,6vw,42px)/1.2 Georgia;margin:24px 0}
+#loading i,#cameraStatus i{display:block;width:148px;height:2px;margin:auto;background:linear-gradient(90deg,#704542,#ffdba8,#704542);background-size:200%;animation:sweep 1.6s ease-in-out infinite alternate}
 @keyframes orbit{to{transform:rotate(360deg)}}@keyframes sweep{to{background-position:100%}}
 #sheet::backdrop{background:transparent}
 #sheet{overscroll-behavior:contain;padding-bottom:max(20px,env(safe-area-inset-bottom))}
@@ -386,3 +386,122 @@ body:has(#intro:not([hidden])) #shareDraft,body:not(.pro) :is(#addInspiration,#o
 .chosen #portraitPreview{object-fit:contain}
 #portraitSetup span{position:absolute;bottom:10px;left:10px;background:#240406c9;padding:5px 12px;border-radius:20px;font-size:12px}
 #options .draftQR{display:block;width:min(78vw,42dvh,350px);height:auto;margin:12px auto;image-rendering:pixelated}
+
+/* Each edition carries its own mark through the portrait and editor. */
+body{grid-template-rows:clamp(56px,8.5dvh,82px) minmax(0,1fr)}
+body:has(#intro:not([hidden])){grid-template-rows:clamp(68px,11dvh,114px) minmax(0,1fr)}
+header .studioBrand{height:88%;width:auto;max-width:44vw;object-fit:contain}
+body:has(#intro:not([hidden])) header .studioBrand{max-width:60vw}
+#loading img,#cameraStatus img{display:block;width:min(68vw,330px,60dvh);margin:0 auto 30px}
+#proInvite{color:#f4dccc;font-size:13px;text-wrap:balance;line-height:1.55;margin:5px auto 16px}
+#proInvite strong{font-weight:500;color:#ffdd9e}
+.pro #tools{padding:0 2px 12px;scrollbar-width:thin;scrollbar-color:#ad7965 transparent}
+.pro .faceProducts{position:sticky;z-index:2;top:0;background:var(--wine);flex-wrap:wrap;gap:4px;padding-block:9px}
+.pro .faceProducts button,.pro .choices button{
+ flex:auto;border:1px solid var(--rule);border-radius:9px;min-height:40px;
+ padding:0 8px;white-space:nowrap;font-size:13px
+}
+.pro :is(.faceProducts,.choices) button[aria-pressed=true]{background:#f8d3a9;color:#300a10;border-color:transparent;box-shadow:none}
+.pro .pigmentLabel{display:flex;align-items:center;justify-content:space-between;font-size:15px;margin-top:5px;color:#ffe4bf}
+.pro .pigmentLabel label{display:flex;align-items:center;gap:9px;cursor:pointer;font:12px monospace;letter-spacing:.04em}
+.pro .pigmentLabel input{appearance:none;cursor:pointer;padding:0;border:none;width:38px;height:38px;background:none;border-radius:10px}
+.pro .pigmentLabel input::-webkit-color-swatch{border-radius:8px;border:1px solid #fff4}
+.pro .pigments,.pro #tools .foundationShades{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;overflow:visible;margin:5px 0 13px}
+.pro .pigments button,.pro #tools .foundationShades button{
+ position:relative;min-width:0;min-height:0;width:100%;height:auto;aspect-ratio:1;padding:0;
+ background:none;border:0;outline-offset:-2px;border-radius:50%;box-shadow:none
+}
+.pro .pigments button:before,.pro #tools .foundationShades button:before{content:'';position:absolute;inset:10%;border-radius:50%;background:var(--c);border:1px solid #fff3}
+.pro .pigments button[aria-pressed=true]{outline:1.5px solid var(--gold)}
+.pro .pigments button[aria-pressed=true]:after,.pro #tools .foundationShades button[aria-pressed=true]:after{
+ content:'✓';position:absolute;inset:0;display:grid;place-content:center;font:17px Arial;color:white;text-shadow:0 1px 3px #210407
+}
+.pro #tools .row:not(.choices){display:grid;grid-template-columns:minmax(85px,34%) 1fr 38px;min-height:46px;gap:8px;border-top:1px solid var(--rule)}
+.pro #tools .row input[type=range]{width:100%;min-width:0;margin:0}
+.pro .row output{text-align:right;font-variant-numeric:tabular-nums;color:#ffdcac}
+.pro .choices{margin:5px 0 10px;gap:5px}
+.pro #tools .blushShapes{margin-bottom:14px}
+.pro #tools .blushShapes button{flex:1}
+.pro #book{background:linear-gradient(112deg,#ffe2b7,#eab97a);font-weight:600;letter-spacing:.06em}
+@media(min-width:760px){
+ .pro #intro .home{display:grid;width:92%;grid-template-columns:minmax(0,1.3fr) minmax(310px,1fr);column-gap:5vw;grid-template-rows:1fr auto auto auto 1fr;padding:20px 0}
+ .pro #portraitSetup{grid-column:1;grid-row:1/6;margin:0}
+ .pro #portraitPreview{height:calc(100dvh - 170px);min-height:370px}
+ .pro #intro h1{grid-area:2/2;font-size:clamp(38px,4.2vw,72px);text-wrap:balance;margin:0 0 20px}
+ .pro #intro .actions{grid-row:4;grid-column:2;margin:0 auto;max-width:540px}
+ .pro #intro .lead{grid-area:3/2;margin:0 auto 16px}
+ .pro #edit{grid-template-columns:minmax(0,1fr) clamp(360px,39vw,620px);grid-template-rows:100%}
+ .pro #panel{padding:0 clamp(16px,1.8vw,32px);border-left:1px solid var(--rule);grid-template-rows:auto auto minmax(0,1fr) auto}
+ .pro #preview{background:radial-gradient(ellipse,#3f1918,#130405 80%)}
+ .pro #frame{--inset:18px}
+ .pro #close{right:2vw;width:auto;border:1px solid #deb88c70;border-radius:28px;padding:0 20px}
+ .pro .services{padding-block:8px}
+ .pro #currentLook{font-size:clamp(24px,2.1vw,34px)}
+ .pro #tabs button{font-size:16px;min-height:52px}
+ .pro #tools{padding-top:0;font-size:15px}
+ .pro .faceProducts{gap:6px;padding-block:16px}
+ .pro .faceProducts button,.pro .choices button{min-height:44px;font-size:14px}
+ .pro #tools .row{font-size:15px;margin-top:0}
+ .pro #tools .row:not(.choices){min-height:56px}
+ .pro #tools .lookRail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px 9px;overflow:visible;padding:16px 5px}
+ .pro #tools .lookRail img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;margin-bottom:7px;border-radius:12px}
+ .pro #tools .lookRail button{min-width:0;font-size:13px}
+ .pro #tools .lookRail+.row{position:sticky;bottom:-12px;background:var(--wine);box-shadow:0 -8px 18px #29070cb3}
+ .pro #tools .lookRail .palette{display:flex}
+ .pro footer{padding:14px 0}
+ .pro #book,.pro #lookActions{border-radius:14px;min-height:48px}
+}
+@media(max-width:759px) and (orientation:portrait){
+ .pro #edit:has(#tools .faceProducts){grid-template-rows:minmax(0,1fr) min(51dvh,410px)}
+ .pro .faceProducts{position:static}
+ .pro .faceProducts button{padding-inline:6px;font-size:12px}
+ .pro .pigments,.pro #tools .foundationShades{grid-template-columns:repeat(auto-fit,minmax(39px,1fr))}
+}
+@media(max-height:500px){
+ body,body:has(#intro:not([hidden])){grid-template-rows:46px minmax(0,1fr)}
+ .pro .faceProducts{position:static}
+ .pro .services{padding:0}
+ .pro #tabs button{min-height:36px}
+ .pro footer{padding:4px 0}
+}
+
+#cameraStatus{position:relative;text-align:center;max-width:100%}
+#cameraStatus.retry :is(span,i){display:none}
+#cameraStatus.retry strong{font:16px/1.5 'DM Sans',Arial,sans-serif;max-width:320px}
+@media(prefers-reduced-motion:reduce){#cameraStatus span:before,#cameraStatus i{animation:none}}
+.pro #tools .faceProducts:has(button:nth-child(5)){display:grid;grid-template-columns:repeat(5,auto)}
+.pro #tools .faceProducts:has(button:nth-child(5)) button{padding-inline:3px;font-size:clamp(11px,1.12vw,15px)}
+.pro .tag.after{right:var(--right);left:auto}
+@media(min-width:760px){
+ .pro .tag{font-size:13px;padding:6px 12px}
+ .pro #tools .pigments button:hover:before{border-color:var(--gold)}
+ .pro #lookAction{letter-spacing:.02em;font-size:12px}
+ .pro #tools .faceProducts{gap:4px}
+}
+@media(min-width:760px) and (max-aspect-ratio:4/5){
+ .pro #edit{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) clamp(390px,39dvh,530px)}
+ .pro #panel{grid-template-columns:minmax(168px,24%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:0 24px;padding:0 24px}
+ .pro .services{grid-column:1/-1}
+ .pro #tabs{flex-direction:column;border-bottom:0;gap:6px;justify-content:start;padding-top:14px}
+ .pro #tabs button{flex:none;width:100%;text-align:left;padding-left:14px;border:1px solid var(--rule);border-radius:11px}
+ .pro #tabs button[aria-pressed=true]{background:#ffe0aa12;box-shadow:none;border-color:var(--gold)}
+ .pro #tools .lookRail{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .pro #tools .pigments,.pro #tools .foundationShades{grid-template-columns:repeat(10,1fr)}
+ .pro #tools:has(.blushShapes){display:grid;grid-template-columns:1fr 1fr;column-gap:18px;align-content:start}
+ .pro #tools:has(.blushShapes) .faceProducts{grid-column:1/-1}
+ .pro #tools:has(.blushShapes) .pigmentLabel{grid-area:2/1;margin:0}
+ .pro #tools:has(.blushShapes) .pigments{grid-area:3/1/6/2;grid-template-columns:repeat(6,1fr);margin:0;align-content:start}
+ .pro #tools:has(.blushShapes) .blushShapes{grid-area:2/2;margin:0 0 6px}
+ .pro #tools:has(.blushShapes) .row{grid-column:2;min-height:48px;grid-template-columns:78px 1fr 38px;font-size:13px}
+ .pro #tools:has(.blushShapes) .row:last-child{grid-row:5}
+
+ .pro #tools .faceProducts:has(button:nth-child(5)) button{font-size:14px}
+ .pro footer{grid-column:1/-1;padding-block:10px}
+ .pro #intro .home{display:block;width:90%}
+ .pro #portraitPreview{height:calc(100dvh - 510px)}
+ .pro #intro .actions{margin-top:14px}
+}
+@media(max-width:365px),(orientation:landscape) and (max-height:500px){
+ .pro #tools .faceProducts:has(button:nth-child(5)){display:flex}
+}
+@media(max-width:360px){body:not(.pro):has(#edit:not([hidden])) header .studioBrand{max-width:38vw}}
