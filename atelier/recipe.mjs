@@ -78,7 +78,7 @@ export function restore(note){
   for(const [pattern,keys] of fields){
    const match=part.match(pattern)
    if(!match)continue
-   keys.split(' ').forEach((key,i)=>{
+   String(keys).split(' ').forEach((key,i)=>{
     const value=match[i+1]
     if(!value)return
     if(key==='placement'){

@@ -6,10 +6,10 @@ Render look requests consent before the first paid request per portrait. Change 
 
 The review keeps the latest 12 AI versions plus the local draft. Session estimates include all successful responses with usage metadata, including earlier portraits. The provider enforces spending limits. Temporary throttling permits retry. A quota response stops paid actions for that session. Ending a session discards the images, notes and totals, so download first.
 
-Deploy from artist-worker with Wrangler or paste the generated dashboard.js into the chaims-studio-dev dashboard editor. Regenerate it from the repository root with the following command.
+Deploy from artist-worker with Wrangler or paste the generated dashboard.js into the chaims-studio-dev dashboard editor. Regenerate it from the repository root using esbuild 0.28.2 on PATH and the locked email-worker dependencies. The build reproduces the type checks for the Cloudflare dashboard without modifying the installed library.
 
 ```sh
-esbuild artist-worker/worker.mjs --bundle --platform=browser --format=esm --charset=utf8 --outfile=artist-worker/dashboard.js --banner:js="/*! $(cat email-worker/node_modules/jose/LICENSE.md) */"
+node artist-worker/build.mjs
 ```
 
 ## Monthly usage

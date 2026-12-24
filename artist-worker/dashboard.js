@@ -261,7 +261,7 @@ accents["Lilac Jade"] = { ...accents["Lilac Haze"], glitter: "#85d5cc", glitterA
 var featured = [...picks, ...recent, "Timeless Bride", "Modern Bride", "Golden Bride", "Moroccan Bride", "Soft Glam", "Rose Satin", "Bronze Halo", "Rosewood", "Champagne Dust", "Black Cherry"];
 var mixes = ["Peach Amethyst", "Lagoon Gold", "Rose Cobalt", "Fig & Copper", "Pearl Sage", "Mango Orchid", "Iced Denim", "Copper Moss"];
 var rank = new Map(featured.map((name, i) => [name, i]));
-looks.sort(([a], [b]) => (rank.get(a) ?? rank.size) - (rank.get(b) ?? rank.size));
+looks.sort(([a], [b]) => (rank.get(String(a)) ?? rank.size) - (rank.get(String(b)) ?? rank.size));
 var select = (test) => looks.flatMap((row, i) => test(row) ? [i] : []);
 var groups = {
   All: looks.map((_, i) => i),
@@ -275,7 +275,7 @@ var groups = {
 function preset(index = 0) {
   const row = looks[index], name = row[0];
   const [inner, crease] = palettes[name] || ["#ffe1b9", "#b47854"];
-  const bold = row[6] >= 90;
+  const bold = Number(row[6]) >= 90;
   const lashes = accents[name]?.lashes || row[5];
   return {
     index,
@@ -286,11 +286,11 @@ function preset(index = 0) {
     crease,
     strength: 50,
     foundation: "Match",
-    coverage: Math.round(30 + 0.7 * row[7]),
-    bronze: Math.round(15 + 0.85 * row[9]),
-    concealer: Math.round(32 + 0.56 * row[7]),
-    powder: Math.round((row[4] === "Matte" ? 38 : 17) + 0.46 * row[7]),
-    gel: Math.round(24 + 0.69 * row[16]),
+    coverage: Math.round(30 + 0.7 * Number(row[7])),
+    bronze: Math.round(15 + 0.85 * Number(row[9])),
+    concealer: Math.round(32 + 0.56 * Number(row[7])),
+    powder: Math.round((row[4] === "Matte" ? 38 : 17) + 0.46 * Number(row[7])),
+    gel: Math.round(24 + 0.69 * Number(row[16])),
     finish: row[4] === "Matte" ? "Matte" : "Satin",
     gloss: row[4] === "Glossy" ? 72 : 0,
     lipAmount: bold ? 70 : 61,
@@ -424,7 +424,7 @@ function restore(note) {
     for (const [pattern, keys3] of fields) {
       const match = part.match(pattern);
       if (!match) continue;
-      keys3.split(" ").forEach((key, i) => {
+      String(keys3).split(" ").forEach((key, i) => {
         const value = match[i + 1];
         if (!value) return;
         if (key === "placement") {
@@ -505,7 +505,9 @@ var JOSEError = class extends Error {
     super(message2, options);
     this.code = "ERR_JOSE_GENERIC";
     this.name = this.constructor.name;
-    Error.captureStackTrace?.(this, this.constructor);
+    if ("captureStackTrace" in Error && typeof Error.captureStackTrace === "function") {
+      Error.captureStackTrace(this, this.constructor);
+    }
   }
 };
 JOSEError.code = "ERR_JOSE_GENERIC";
@@ -909,15 +911,12 @@ var parse = async (jwk) => {
     throw new TypeError('"alg" argument is required when "jwk.alg" is not present');
   }
   const { algorithm, keyUsages } = subtleMapping(jwk);
-  const rest = [
-    algorithm,
-    jwk.ext ?? false,
-    jwk.key_ops ?? keyUsages
-  ];
   const keyData = { ...jwk };
   delete keyData.alg;
   delete keyData.use;
-  return webcrypto_default.subtle.importKey("jwk", keyData, ...rest);
+  return webcrypto_default.subtle.importKey(
+    "jwk", keyData, algorithm, jwk.ext ?? false, jwk.key_ops ?? keyUsages
+  );
 };
 var jwk_to_key_default = parse;
 

@@ -193,7 +193,7 @@ accents['Lilac Jade']={...accents['Lilac Haze'],glitter:'#85d5cc',glitterAmount:
 const featured=[...picks,...recent,'Timeless Bride','Modern Bride','Golden Bride','Moroccan Bride','Soft Glam','Rose Satin','Bronze Halo','Rosewood','Champagne Dust','Black Cherry']
 const mixes=['Peach Amethyst','Lagoon Gold','Rose Cobalt','Fig & Copper','Pearl Sage','Mango Orchid','Iced Denim','Copper Moss']
 const rank=new Map(featured.map((name,i)=>[name,i]))
-looks.sort(([a],[b])=>(rank.get(a)??rank.size)-(rank.get(b)??rank.size))
+looks.sort(([a],[b])=>(rank.get(String(a))??rank.size)-(rank.get(String(b))??rank.size))
 const select=test=>looks.flatMap((row,i)=>test(row)?[i]:[])
 export const groups={
  All:looks.map((_,i)=>i),
@@ -207,13 +207,13 @@ export const groups={
 export function preset(index=0){
  const row=looks[index],name=row[0]
  const [inner,crease]=palettes[name]||['#ffe1b9','#b47854']
- const bold=row[6]>=90
+ const bold=Number(row[6])>=90
  const lashes=accents[name]?.lashes||row[5]
  return {index,lashStyle:row[14]?'flared':'wispy',depth:bold?'full':'soft',...Object.fromEntries(keys.map((k,i)=>[k,row[i]])),inner,crease,
   strength:50,foundation:'Match',
-  coverage:Math.round(30+.7*row[7]),bronze:Math.round(15+.85*row[9]),
-  concealer:Math.round(32+.56*row[7]),powder:Math.round((row[4]==='Matte'?38:17)+.46*row[7]),
-  gel:Math.round(24+.69*row[16]),
+  coverage:Math.round(30+.7*Number(row[7])),bronze:Math.round(15+.85*Number(row[9])),
+  concealer:Math.round(32+.56*Number(row[7])),powder:Math.round((row[4]==='Matte'?38:17)+.46*Number(row[7])),
+  gel:Math.round(24+.69*Number(row[16])),
   finish:row[4]==='Matte'?'Matte':'Satin',gloss:row[4]==='Glossy'?72:0,lipAmount:bold?70:61,edge:bold?52:37,edgeColor:'#693c36',liner:'#000000',
   lashAmount:bold?97:88,lowerLashes:bold?78:55,thickness:{Natural:32,Medium:51,Dramatic:74,XL:88}[lashes],
   shape:row[14]?'Cat eye':'Classic',glitter:'#ffedc8',glitterAmount:accents[name]?.glitter?58:0,...accents[name]}
