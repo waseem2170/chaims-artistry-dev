@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import {describe} from '../atelier/recipe.mjs'
-import {preset} from '../atelier/looks.js'
+import {looks,preset} from '../atelier/looks.js'
 import assert from 'node:assert/strict'
 import worker from './worker.mjs'
 import {validToken,jwk} from '../email-worker/app-check-fixture.mjs'
@@ -147,6 +147,38 @@ test('the prompt carries the validated recipe and retains previous changes',asyn
  assert.match(prompt,/Softer lashes/)
  assert.doesNotMatch(prompt,/guest|Private note|Never forward/)
 })
+test('dashboard build forwards every preset and Pro control to the image edit',async t=>{
+ const {edits}=setup(t)
+ const {default:dashboard}=await import('./dashboard.js')
+ const custom={...preset(),name:'Custom look',strength:71,
+  lip:'#761622',finish:'Matte',lipAmount:79,gloss:12,glossTint:'#eedddd',edgeColor:'#721311',edge:43,
+  design:'ombré',inner:'#ffeaaa',crease:'#8a4c32',shadow:'#583623',shimmer:false,shade:62,
+  glitter:'#ffe4aa',glitterAmount:13,liner:'#2e1911',shape:'Siren',width:21,
+  lashes:'XL',lashStyle:'open',thickness:42,lashAmount:61,lowerLashes:0,mascaraTint:'#201815',
+  brow:65,gel:67,browTint:'#775544',gelTint:'#413532',
+  foundation:'Walnut',coverage:81,foundationHex:'#572f21',blush:'#c05651',cheeks:51,placement:'lifted',
+  spread:0,height:100,concealer:22,concealerTint:'#623324',powder:31,powderTint:'#512a20',
+  bronze:33,bronzeTint:'#7f4527',sculpt:24,contourTint:'#482919',light:14,highlightTint:'#ffeedd'}
+ for(const look of [...looks.map((_,i)=>preset(i)),custom]){
+  const recipe=describe(look,'bridal')
+  const res=await dashboard.fetch(request('yes',{},{recipe}),env)
+  assert.equal(res.status,200,look.name)
+  const body=edits.at(-1).body
+  assert.deepEqual(body.getAll('image[]').map(f=>f.name),['before.jpg','after.jpg'])
+  assert.equal(body.get('prompt').split('Editor settings. ')[1],recipe.split(' · ').slice(3).join('. '))
+ }
+ const prompt=edits.at(-1).body.get('prompt')
+ for(const setting of [
+  'Intensity 71%', 'Lips #761622 Matte 79%', 'Lip gloss 12%', 'Gloss tint #eedddd', 'Lip liner #721311 43%',
+  'Shadow ombré #ffeaaa/#8a4c32/#583623 matte 62%', 'Glitter #ffe4aa 13%', 'Liner #2e1911 Siren 21%',
+  'Lashes XL open weight 42% mascara 61% lower lashes 0%', 'Mascara tint #201815',
+  'Brow pencil 65% gel 67%', 'Brow tint #775544', 'Brow gel tint #413532',
+  'Foundation Walnut 81%', 'Foundation tint #572f21', 'Blush #c05651 51% (Lifted)', 'Brush size 0%', 'Blush height 100%',
+  'Concealer 22%', 'Concealer tint #623324', 'Powder 31%', 'Powder tint #512a20',
+  'Bronzer 33%', 'Bronzer tint #7f4527', 'Contour 24%', 'Contour tint #482919', 'Highlight 14%', 'Highlight tint #ffeedd'
+ ])assert.ok(prompt.includes(setting),setting)
+})
+
 test('numbers transfer settings only, require owner to read and expire',async t=>{
  const db=new DatabaseSync(':memory:')
  t.after(()=>db.close())

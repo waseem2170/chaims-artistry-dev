@@ -5,7 +5,7 @@ document.body.append(dialog)
 const wait=document.createElement('div')
 wait.className='studioWait'
 wait.innerHTML=`
- <img src="atelier/lite.png" alt="CHAIMS Atelier Lite">
+ <img src="atelier/lite.png?v=57" alt="CHAIMS Atelier Lite">
  <div class="booking-busy-mark" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><circle class="busy-orbit" cx="32" cy="32" r="29"/><path class="busy-star" d="M32 17c0 10-5 15-15 15 10 0 15 5 15 15 0-10 5-15 15-15-10 0-15-5-15-15Z"/></svg></div>
  <strong role="status">Preparing Studio...</strong>
  <span class="booking-busy-line" aria-hidden="true"></span>`
@@ -87,7 +87,7 @@ function openStudio(service){
   frame.allowFullscreen=true
   frame.allow="camera 'self'"
   frame.title='Chaims Atelier Lite'
-  frame.src=new URL('studio.html?v=atelier56&service='+(service||'guest'),import.meta.url)
+  frame.src=new URL('studio.html?v=atelier57&service='+(service||'guest'),import.meta.url)
   dialog.append(frame)
  }else if(service)frame.contentWindow.postMessage({service},location.origin)
  history.pushState({atelier:true},'',location.href)

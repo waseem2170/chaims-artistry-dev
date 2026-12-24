@@ -5,14 +5,14 @@ import {setupCamera} from './camera.js?v=atelier55'
 import {showcase} from './showcase.js?v=atelier48'
 import {match} from './inspiration.js?v=atelier51'
 import {canvas,photo,detect} from './photo.js?v=atelier55'
-import {paint,reviewMask} from './paint.js?v=atelier56'
+import {paint,reviewMask} from './paint.js?v=atelier57'
 import {looks,preset,groups,blushShades,foundationShades,proFoundations,foundationRGB} from './looks.js?v=atelier54'
 import {prepareView,resetZoom,output,clearDownloads} from './preview.js?v=atelier56'
 const $=id=>document.getElementById(id)
 $('lookCount').textContent=looks.length
 const artist=parent!==window&&new URLSearchParams(location.search).has('consultation')
 for(const logo of document.querySelectorAll('.studioBrand')){
- logo.src=artist?'pro.png':'lite.png'
+ logo.src=artist?'pro.png?v=57':'lite.png?v=57'
  if(artist)logo.alt='CHAIMS Atelier Pro'
 }
 let initialLook
@@ -850,7 +850,9 @@ $('book').onclick=async()=>{
  if(!artist)return send('book',describe(look,bookingService))
  if(!source||busy)return
  const named=look.coverage&&look.foundation!=='Match'&&!look.foundation.startsWith('#')
- const note=describe({...look,foundationHex:named?shadeHex(look.foundation):null},bookingService)
+ // Include the brush defaults shown in Pro even when the sliders haven't moved.
+ const note=describe({...look,spread:look.spread??50,height:look.height??50,
+  foundationHex:named?shadeHex(look.foundation):null},bookingService)
  render()
  $('edit').inert=true
  try{

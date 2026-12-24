@@ -151,7 +151,7 @@ export function setupStudio({guard,getUser}){
   $('pro-code').value=''
   const id=revision
   const message=$('pro-message'),logo=new Image()
-  logo.src='atelier/pro.png'
+  logo.src='atelier/pro.png?v=57'
   logo.alt='CHAIMS Atelier Pro'
   message.classList.add('matching')
   message.replaceChildren(logo,'Matching makeup colours…')
@@ -290,7 +290,7 @@ export function setupStudio({guard,getUser}){
   frame.allowFullscreen=true
   frame.hidden=true
   const kind=seed.split(' · ')[1]==='bridal'?'bridal':'guest'
-  frame.src=new URL('../atelier/studio.html?v=atelier54&consultation=1&service='+kind,import.meta.url)
+  frame.src=new URL('../atelier/studio.html?v=atelier57&consultation=1&service='+kind,import.meta.url)
   dialog.append(frame)
   s.timer=setTimeout(()=>failed(s),30000)
  }

@@ -396,7 +396,8 @@ body:has(#intro:not([hidden])) #shareDraft,body:not(.pro) :is(#addInspiration,#o
 /* Each edition carries its own mark through the portrait and editor. */
 body{grid-template-rows:clamp(56px,8.5dvh,82px) minmax(0,1fr)}
 body:has(#intro:not([hidden])){grid-template-rows:clamp(68px,11dvh,114px) minmax(0,1fr)}
-header .studioBrand{height:88%;width:auto;max-width:44vw;object-fit:contain}
+.studioBrand{mix-blend-mode:lighten}
+header .studioBrand{height:96%;width:auto;max-width:44vw;object-fit:contain}
 body:has(#intro:not([hidden])) header .studioBrand{max-width:60vw}
 #loading img,#cameraStatus img{display:block;width:min(68vw,330px,60dvh);margin:0 auto 30px}
 #proInvite{color:#f4dccc;font-size:13px;text-wrap:balance;line-height:1.55;margin:5px auto 16px}

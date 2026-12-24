@@ -217,6 +217,16 @@ test('Skin stays covered in side lighting while hair and glare fade out',()=>{
  }
 })
 
+test('custom and restored looks use the shadow design sent for rendering',()=>{
+ const {shadeEye}=features(portrait())
+ const look={...base,design:'cut crease'}
+ const expected=capture(shadeEye,look)
+ for(const imported of [{matchId:-1},{matchId:2},{wash:true}]){
+  const pixels=capture(shadeEye,{...look,...imported})
+  check(pixels.every((value,i)=>value===expected[i]))
+ }
+})
+
 test('Shadow reaches the inner lid and lower lash line while leaving the eye clear',()=>{
  const {shadeEye}=features(portrait())
  for(const i of groups.All){

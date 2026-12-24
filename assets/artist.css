@@ -21,6 +21,7 @@ body:has(#consultation[open]){overflow:hidden}
 #consultation [hidden]{display:none!important}
 #consult-loading{display:grid;place-content:center;justify-items:center;gap:22px;min-height:100%;text-align:center;padding:24px;
  background:radial-gradient(ellipse at center,#411017,#250609 65%)}
+img[src^="atelier/pro.png"]{mix-blend-mode:lighten}
 #consult-loading img,#pro-welcome img{width:min(68vw,330px,60dvh);margin-bottom:20px}
 #consult-loading span,#pro-welcome span{color:#efd1aa;font:36px/72px Georgia;position:relative;width:72px}
 #consult-loading span:before,#pro-welcome span:before{content:'';position:absolute;inset:0;border:1px solid transparent;border-bottom-color:currentColor;border-left-color:currentColor;border-radius:50%;animation:studio-orbit 2.4s linear infinite}
