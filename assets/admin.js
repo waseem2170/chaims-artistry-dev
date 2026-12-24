@@ -6,11 +6,27 @@ import {requestTime,requestAge} from './admin-time.mjs';
 import {bucket,bookingPage,sortBookings} from './admin-list.mjs?v=20261213payment';
 import {ADMIN_SESSION_MS,requireFreshAdmin} from './admin-session.mjs';
 import {sendBookingEmail} from './booking-email.js?v=20261207attested';
-import {setupStudio} from './artist.js?v=atelier57';
+import {setupStudio} from './artist.js?v=atelier58';
 import {bookingConfig} from './booking-config.js';
 const $=id=>document.getElementById(id),status=t=>$('admin-status').textContent=t;
 let api,currentUser,bookings=[],activeTab='new',sessionVersion=0,page=1,search='',expiryTimer;
-async function guard(){try{await requireFreshAdmin(currentUser);await api.requireAdmin();}catch(e){await api.signOut();status(e.message);throw e;}}
+let expiresAt=0;
+async function guard(){
+ const version=sessionVersion;
+ try{
+  if(!currentUser||Date.now()>=expiresAt)throw Error('Please sign in again.');
+  await requireFreshAdmin(currentUser);
+  if(version!==sessionVersion)throw Error('Session changed.');
+  await api.requireAdmin();
+  if(version!==sessionVersion||Date.now()>=expiresAt)throw Error('Please sign in again.');
+ }catch(e){
+  if(currentUser&&version===sessionVersion){
+   if(Date.now()>=expiresAt)expireAdmin();
+   else {await api.signOut();status(e.message);}
+  }
+  throw e;
+ }
+}
 
 const date=t=>new Intl.DateTimeFormat(locale(),{timeZone:'Europe/Brussels',dateStyle:'full',timeStyle:'short'}).format(new Date(t));
 function text(tag,value,className){const el=document.createElement(tag);el.textContent=value;if(tag==='dd'||tag==='h2')el.setAttribute('translate','no');if(className)el.className=className;return el;}
@@ -54,7 +70,8 @@ for(const tab of document.querySelectorAll('[data-tab]')){tab.onclick=async()=>{
 $('admin-search').oninput=e=>{search=e.target.value.trim().toLowerCase();page=1;render();};
 $('admin-prev').onclick=()=>{page--;render();};$('admin-next').onclick=()=>{page++;render();};
 $('admin-login').onclick=async()=>{if(!api)return;const button=$('admin-login');button.disabled=true;button.classList.add('is-loading');try{await api.signIn();}catch(e){status('Google sign-in did not finish. Please try again.');}finally{button.disabled=false;button.classList.remove('is-loading');}};
-$('admin-logout').onclick=()=>api.signOut();$('admin-refresh').onclick=async()=>{const button=$('admin-refresh');button.disabled=true;button.classList.add('is-loading');try{await guard();await load();}catch(e){$('admin-bookings').textContent=e.message;}finally{button.disabled=false;button.classList.remove('is-loading');}};
+$('admin-logout').onclick=()=>{studio.reset();return api.signOut();};
+$('admin-refresh').onclick=async()=>{const button=$('admin-refresh');button.disabled=true;button.classList.add('is-loading');try{await guard();await load();}catch(e){$('admin-bookings').textContent=e.message;}finally{button.disabled=false;button.classList.remove('is-loading');}};
 const availability=setupAvailability({getApi:()=>api});
 for(const button of document.querySelectorAll('[data-view]'))button.onclick=()=>{
  const view=button.dataset.view;
@@ -70,24 +87,101 @@ for(const button of document.querySelectorAll('[data-view]'))button.onclick=()=>
  else availability.close();
  if(view==='appointments'&&currentUser)load().catch(()=>{$('admin-bookings').textContent='Could not refresh requests. Please try Refresh.'});
 };
-try{api=await(await import('./firebase-booking.js?v=studio51')).connectBooking(bookingConfig,async user=>{
- availability.close();studio.reset();clearTimeout(expiryTimer);const version=++sessionVersion;currentUser=user;bookings=[];$('admin-bookings').replaceChildren();$('admin-tools').hidden=true;$('admin-brandbar').hidden=true;$('admin-profile').hidden=true;$('admin-profile').open=false;$('admin-gate').hidden=false;$('admin-login').disabled=!api;
- if(!user)return status('');status('Checking admin access…');
- try{await requireFreshAdmin(user);const token=await user.getIdTokenResult();expiryTimer=setTimeout(()=>{expireAdmin();},Math.max(0,Date.parse(token.authTime)+ADMIN_SESSION_MS-Date.now()));if(!await api.isAdmin()){status('This Google account does not have admin access.');$('admin-login').textContent='Use another Google account';return;}if(version!==sessionVersion)return;$('admin-account').textContent=user.email;$('admin-avatar').textContent=(user.displayName||user.email||'C').slice(0,1).toUpperCase();$('admin-profile').hidden=false;$('admin-tools').hidden=false;$('admin-brandbar').hidden=false;$('admin-gate').hidden=true;status('');
+function hideAdmin(){
+ clearTimeout(expiryTimer);
+ sessionVersion++;
+ currentUser=null;
+ expiresAt=0;
+ availability.close();
+ bookings=[];
+ $('admin-bookings').replaceChildren();
+ $('admin-tools').hidden=$('admin-brandbar').hidden=$('admin-profile').hidden=true;
+ $('admin-profile').open=false;
+ $('admin-gate').hidden=false;
+ $('studio-paused').hidden=!studio.paused;
+ const logo=document.querySelector('.admin-login-logo');
+ logo.src=studio.paused?'atelier/pro.png?v=57':'assets/logo-transparent.png';
+ logo.alt=studio.paused?'CHAIMS Atelier Pro':'CHAIMS Artistry';
+ $('admin-gate').querySelector('h1').textContent=studio.paused?'Studio locked':'Admin access';
+ $('admin-login').disabled=!api;
+}
+const expiredMessage=()=>studio.paused?'Your 30-minute session has ended.':'Your 30-minute admin session has expired. Please sign in again.';
+function expireAdmin(){
+ if(!currentUser)return;
+ if(!studio.pause(currentUser.uid))studio.reset();
+ hideAdmin();
+ const version=sessionVersion;
+ $('admin-login').disabled=true;
+ status(expiredMessage());
+ api.signOut().catch(()=>{}).finally(()=>{
+  if(sessionVersion===version)$('admin-login').disabled=false;
+ });
+}
+async function authChanged(user){
+ // Firebase may also sign out from a second tab or during a request at expiry.
+ // Never reopen the consultation until both identity and owner access are checked.
+ if(currentUser&&Date.now()>=expiresAt)studio.pause(currentUser.uid);
+ if(!studio.paused)studio.reset();
+ hideAdmin();
+ const version=sessionVersion;
+ if(!user)return status(studio.paused?expiredMessage():'');
+ status('Checking admin access…');
+ try{
+  // connectBooking reports the initial identity before it returns the API.
+  const connection=await connected;
+  if(version!==sessionVersion)return;
+  await requireFreshAdmin(user);
+  const token=await user.getIdTokenResult();
+  const deadline=Date.parse(token.authTime)+ADMIN_SESSION_MS;
+  if(version!==sessionVersion)return;
+  const allowed=await connection.isAdmin();
+  if(version!==sessionVersion)return;
+  if(!allowed){
+   status('This Google account does not have admin access.');
+   $('admin-login').textContent='Use another Google account';
+   return;
+  }
+  if(!Number.isFinite(deadline)||deadline<=Date.now())throw Error('Expired');
+  currentUser=user;
+  expiresAt=deadline;
+  expiryTimer=setTimeout(()=>{if(sessionVersion===version)expireAdmin();},deadline-Date.now());
+  $('admin-account').textContent=user.email;
+  $('admin-avatar').textContent=(user.displayName||user.email||'C').slice(0,1).toUpperCase();
+  $('admin-profile').hidden=$('admin-tools').hidden=$('admin-brandbar').hidden=false;
+  $('admin-gate').hidden=true;
+  status('');
+  $('admin-login').textContent='Continue with Google';
+  if(studio.resume(user.uid))return;
+  if(studio.paused)studio.reset();
   if(location.hash.startsWith('#draft=')){
    document.querySelector('[data-view=studio]').click();
    studio.fromLink(location.hash);
    history.replaceState(null,'',location.pathname+location.search);
   }else await load().catch(()=>{$('admin-bookings').textContent='Could not refresh requests. Please try Refresh.'});
- }catch{await api.signOut();status('Please sign in again to start a fresh 30-minute admin session.');}
-});$('admin-login').disabled=false;}catch{status('Could not connect securely. Please refresh.');}
-// Recheck after sleep/backgrounding; timers may be suspended on mobile.
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentUser)guard().catch(()=>{});});
+ }catch{
+  if(version!==sessionVersion)return;
+  await api.signOut();
+  status('Please sign in again to start a fresh 30-minute admin session.');
+ }
+}
+const connected=import('./firebase-booking.js?v=studio51').then(({connectBooking})=>connectBooking(bookingConfig,authChanged));
+try{api=await connected;$('admin-login').disabled=false;}
+catch{status('Could not connect securely. Please refresh.');}
 
-// Hide customer details immediately at expiry, even while sign-out is completing.
-function expireAdmin(){availability.close();studio.reset();sessionVersion++;currentUser=null;bookings=[];document.getElementById('admin-bookings').replaceChildren();document.getElementById('admin-tools').hidden=true;document.getElementById('admin-brandbar').hidden=true;document.getElementById('admin-profile').hidden=true;document.getElementById('admin-gate').hidden=false;api.signOut().finally(()=>status('Your 30-minute admin session has expired. Please sign in again.'));}
-window.addEventListener('focus',()=>{if(currentUser)guard().catch(()=>{});});
-setInterval(()=>{if(currentUser)requireFreshAdmin(currentUser).catch(()=>expireAdmin());},15000);
+// Timers may be suspended during sleep. Lock before waiting for a network check.
+function recheck(){
+ if(!currentUser)return;
+ if(Date.now()>=expiresAt)expireAdmin();
+ else guard().catch(()=>{});
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)recheck();});
+window.addEventListener('focus',recheck);
+setInterval(()=>{
+ if(!currentUser)return;
+ if(Date.now()>=expiresAt)return expireAdmin();
+ const version=sessionVersion;
+ requireFreshAdmin(currentUser).catch(()=>{if(version===sessionVersion)expireAdmin();});
+},15000);
 
 const vacation=setupVacation({getApi:()=>api,getUser:()=>currentUser,guard,refreshBookings:load});
 

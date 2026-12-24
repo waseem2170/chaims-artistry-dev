@@ -15,7 +15,7 @@ export function setupStudio({guard,getUser}){
  const stage=$('consult-stage'),split=$('consult-split'),expand=$('consult-expand')
  const adjust=$('consult-adjust'),change=$('consult-change'),download=$('consult-download')
  const status=message=>$('consult-availability').textContent=message
- let session,recipe,thumbnail,revision=0
+ let session,recipe,thumbnail,paused,revision=0
  const stopScanner=setupScanner($('pro-scan'),$('pro-reader'),text=>$('pro-message').textContent=text,value=>{
   clearDraft()
   preview(value)
@@ -33,7 +33,7 @@ export function setupStudio({guard,getUser}){
   const spend=$('pro-spend'),note=$('pro-usage-note'),bar=$('pro-usage').querySelector('progress')
   if(bar.hidden)spend.textContent='Checking…'
   const user=getUser()
-  if(!user||$('studio-view').hidden||$('pro-home').hidden||session||document.hidden)return
+  if(!user||$('admin-tools').hidden||$('studio-view').hidden||$('pro-home').hidden||session||document.hidden)return
   const timer=setTimeout(()=>controller.abort(),12000)
   try{
    const [token,check]=await Promise.all([user.getIdToken(),bookingAttestation()])
@@ -258,6 +258,33 @@ export function setupStudio({guard,getUser}){
   dialog.close()
   home()
  }
+ // Closing a dialog keeps its iframe mounted. Only end/reset releases the
+ // portrait, history and object URLs. A submitted render may finish while locked.
+ function pause(uid){
+  if(paused)return true
+  if(!uid||(!session&&($('studio-view').hidden||$('pro-draft').hidden)))return false
+  paused={uid,scroll:dialog.scrollTop,pageY:window.scrollY,expanded:stage.classList.contains('expanded')}
+  stopScanner()
+  usageRequest?.abort()
+  session?.frame.contentWindow?.postMessage({action:'suspend'},location.origin)
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
+  if(permission.open)permission.close()
+  dialog.close()
+  return true
+ }
+ function resume(uid){
+  if(!paused||paused.uid!==uid)return false
+  const saved=paused
+  paused=null
+  window.scrollTo(0,saved.pageY)
+  if(session){
+   dialog.showModal()
+   if(saved.expanded)expanded(true)
+   dialog.scrollTop=saved.scroll
+   if(session.pending!=null)permission.showModal()
+  }
+  return true
+ }
  function requestEnd(){
   if(session?.sending&&!confirm('End this session? The render may still be charged and the image will be lost.'))return
   end()
@@ -269,7 +296,7 @@ export function setupStudio({guard,getUser}){
  }
  $('consult-end').onclick=requestEnd
  loading.querySelector('button').onclick=requestEnd
- window.addEventListener('pagehide',()=>{end();home()})
+ window.addEventListener('pagehide',()=>{paused=null;end();home()})
 
  function loader(title){
   loading.querySelector('strong').textContent=title
@@ -454,9 +481,10 @@ export function setupStudio({guard,getUser}){
   }
   s.request=null
   controls(s)
+  if(paused&&s.consent){status('Your look is ready. Choose Render to continue.');return}
   if(s.consent)return render(s,adjustment)
   s.pending=adjustment
-  permission.showModal()
+  if(!paused)permission.showModal()
  }
  permission.oncancel=()=>{if(session)session.pending=null}
  $('consult-local').onclick=()=>{session.pending=null;permission.close()}
@@ -475,7 +503,7 @@ export function setupStudio({guard,getUser}){
   prepare(session,notes.value.trim())
  }
  async function render(s,adjustment){
-  if(!s.consent||s.request||s.quota)return
+  if(paused||!s.consent||s.request||s.quota)return
   const base=s.selected
   const request=s.request=new AbortController()
   s.sending=true
@@ -486,8 +514,10 @@ export function setupStudio({guard,getUser}){
   try{
    await guard()
    if(!current())return
-   const token=await getUser().getIdToken(),check=await bookingAttestation()
+   const user=getUser()
+   const token=await user.getIdToken(),check=await bookingAttestation()
    if(!current())return
+   if(paused||user!==getUser())throw Error()
    const form=new FormData()
    form.set('consent','yes')
    form.set('aspect',String(s.aspect))
@@ -539,16 +569,17 @@ export function setupStudio({guard,getUser}){
     controls(s)
     if(message)status(message)
     if(message)$('consult-availability').scrollIntoView({block:'nearest'})
-    split.focus({preventScroll:true})
+    if(!paused)split.focus({preventScroll:true})
    }
   }
  }
- return {home,welcome(){
+ return {home,pause,resume,get paused(){return !!paused},welcome(){
   const welcome=$('pro-welcome')
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
   welcome.hidden=false
   setTimeout(()=>welcome.hidden=true,900)
  },reset(){
+  paused=null
   end()
   home()
   usageRequest?.abort()

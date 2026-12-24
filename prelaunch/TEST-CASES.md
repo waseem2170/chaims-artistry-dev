@@ -93,6 +93,8 @@ Use synthetic names/addresses and an authorised test inbox only. Record case ID,
 | ADMIN-02 | Approve/decline twice or from two admin tabs | One valid transition, clear animation; no duplicate customer email or Calendar event |
 | ADMIN-03 | Queue reviewed request awaiting payment | Status/ref shown clearly; no approval email until actual approval |
 | ADMIN-04 | Calendar creation fails after approval email | UI exposes partial failure and retry; reconciles without second event/email |
+| ADMIN-05 | Let Studio time out during editing, consent, comparison and a paid render. Sign back in with the same account. | The login screen hides the portrait. The same draft, settings, selected image, notes and slider return without a second charge. An outstanding render can finish while locked. |
+| ADMIN-06 | Cancel login, try an unauthorised account, then a different authorised artist. Sign out manually. | The first two attempts leave Studio locked. A different artist starts fresh. Manual sign-out clears the draft. |
 | VAC-01 | Single days; continuous 14-day range crossing month/year | Correct inclusive selection, bounded maximum, clear summary. Pure range tests pass |
 | VAC-02 | Mobile date fields, desktop side-by-side review, 5+ affected appointments | No overflow/overlap, list scrollable, Review scrolls to affected appointments |
 | VAC-03 | Confirm vacation with paid and unpaid requests | Exact affected set; notices once; locks released; refund flagged for manual handling |
