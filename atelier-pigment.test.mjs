@@ -33,11 +33,11 @@ function capture(render,s){
  }},s,1)
  return pixels
 }
-function features(image){
+function features(image,adapt=false,level=147){
  const ring=(w,h)=>Array.from({length:20},(_,i)=>[200-w*Math.cos(i*.1*Math.PI),290-h*Math.sin(i*.1*Math.PI)])
  const lips=prepareLips(image,ring(100,48),ring(82,15),147,.23)
  const arch=(x,y,n,dy,span)=>Array.from({length:n},(_,i)=>[x+i*span/(n-1),y+dy*Math.sin(i*Math.PI/(n-1))])
- const eye=prepareEye(image,arch(110,145,9,-19,100),arch(110,145,9,13,100).slice(1,-1).reverse(),[...arch(100,91,5,-11,110),...arch(100,107,5,-11,110).reverse()],0,-1,147,.23)
+ const eye=prepareEye(image,arch(110,145,9,-19,100),arch(110,145,9,13,100).slice(1,-1).reverse(),[...arch(100,91,5,-11,110),...arch(100,107,5,-11,110).reverse()],0,-1,level,.23,adapt)
  return {lips,...eye}
 }
 const base=preset(looks.findIndex(l=>l[0]==='Blue Hour'))
@@ -318,4 +318,56 @@ test('Turned faces extend the far cheek only, following roll and preserving chin
    }
   }
  }
+})
+
+import {faceView,portraitBounds} from './atelier/framing.mjs'
+test('Lite frames distant portraits, maintains full closeups and limits magnification',()=>{
+ const points=Array.from({length:468},()=>[540,800])
+ points[10]=[540,510];points[152]=[540,1090];points[234]=[310,800];points[454]=[770,800]
+ const image={width:1080,height:1440}
+ const far=faceView(portraitBounds(points),image,393,358)
+ assert.ok(far.scale>1.5&&far.scale<1.6)
+ assert.equal(far.x,0)
+ assert.ok(far.y<0)
+ const close=faceView({x:540,y:720,width:750,height:950},image,393,358)
+ assert.deepEqual(close,{scale:1,x:0,y:0})
+ const tiny=faceView({x:540,y:720,width:130,height:180},image,393,358)
+ assert.equal(tiny.scale,2.2)
+})
+test('Lite softens smoky pigments on shadowed lids while retaining tone in even light',()=>{
+ const mocha=preset(looks.findIndex(l=>l[0]==='Mocha Smoke'))
+ const pigment=(image,adapt,level)=>capture(features(image,adapt,level).shadeEye,mocha)
+   .reduce((n,v,i)=>n+(i%4===3?v:0),0)
+ const dim=portrait(75),original=dim.data.slice()
+ const full=pigment(dim,false,154),soft=pigment(dim,true,154)
+ assert.ok(soft<full*.95&&soft>full*.55)
+ assert.equal(pigment(dim,true,64),pigment(dim,false,64))
+ assert.deepEqual(dim.data,original)
+})
+
+test('Full photo and Face view keep the comparison in place without resizing the original',async()=>{
+ const nodes={
+  original:{width:1080,height:1440},frame:{clientWidth:393,clientHeight:358,classList:{toggle(){}},style:{setProperty(){}}},
+  zoom:{style:{setProperty(key,value){this[key]=value}}},framing:{},split:{value:0}
+ }
+ const preview=await load('preview.js')
+ const imports=preview.replace(/^import .*$/gm,'')
+ const framing=await load('framing.mjs')
+ const init=await dataModule(framing+'\nexport function init(nodes){const document={getElementById:id=>nodes[id]},ResizeObserver=class{observe(){}};'+imports.replaceAll('export ','')+';return prepareView}')
+ const setup=init.init(nodes)
+ const points=Array.from({length:468},()=>[540,800])
+ points[10]=[540,510];points[152]=[540,1090];points[234]=[310,800];points[454]=[770,800]
+ setup({points})
+ const focused=nodes.zoom.style.transform
+ assert.equal(nodes.framing.textContent,'Full photo')
+ nodes.split.value=50
+ nodes.framing.onclick()
+ assert.equal(nodes.framing.textContent,'Face view')
+ assert.equal(nodes.zoom.style.transform,'translate(0px,0px) scale(1)')
+ nodes.framing.onclick()
+ assert.equal(nodes.zoom.style.transform,focused)
+ assert.equal(nodes.zoom.style['--pos'],'50%')
+ assert.deepEqual(nodes.original,{width:1080,height:1440})
+ setup(null)
+ assert.equal(nodes.framing.hidden,true)
 })

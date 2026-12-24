@@ -1,14 +1,32 @@
+import {portraitBounds,faceView} from './framing.mjs?v=55'
 import {canvas} from './photo.js?v=atelier29'
 const $=id=>document.getElementById(id)
 const split=$('split'),frame=$('frame'),zoom=$('zoom')
 let scale=1,x=0,y=0,start,initial
 const points=new Map()
+const framing=$('framing')
+let bounds,automatic=false
+framing.onclick=()=>{
+ automatic=scale===1
+ scale=1;x=y=0
+ position()
+}
+export function prepareView(face){
+ bounds=face?portraitBounds(face.points):null
+ resetZoom()
+}
 function bound(value,limit){
  return Math.max(-limit,Math.min(limit,value))
 }
 function position(){
  const img=$('original'),w=frame.clientWidth,h=frame.clientHeight
- if(!w||!h)return
+ if(!w||!h||!img.width||!img.height)return
+ const view=bounds&&faceView(bounds,img,w,h)
+ if(automatic&&view){
+  scale=view.scale;x=view.x;y=view.y
+ }
+ framing.hidden=!view||(scale===1&&view.scale===1)
+ framing.textContent=scale>1?'Full photo':'Face view'
  const ratio=Math.min(w/img.width,h/img.height)*scale
  x=bound(x,Math.max(0,(ratio*img.width-w)/2))
  y=bound(y,Math.max(0,(ratio*img.height-h)/2))
@@ -47,6 +65,7 @@ split.onpointermove=e=>{
  if(!points.has(e.pointerId))return
  points.set(e.pointerId,e)
  if(points.size===2){
+  automatic=false
   const g=gesture()
   scale=Math.max(1,Math.min(3,start.scale*g.distance/start.distance))
   x=g.x-(start.x-start.x0)*scale/start.scale
@@ -59,7 +78,7 @@ split.onpointerup=split.onpointercancel=split.onlostpointercapture=e=>{
  if(!start&&e.type==='pointerup')divider(100*(e.clientX-frame.getBoundingClientRect().left)/frame.clientWidth)
  if(!points.size)start=null
 }
-export function resetZoom(){points.clear();start=null;scale=1;x=y=0;divider(0);position()}
+export function resetZoom(){automatic=!!bounds;points.clear();start=null;scale=1;x=y=0;divider(0);position()}
 const downloads=new Set()
 function release(url){
  if(downloads.delete(url))URL.revokeObjectURL(url)

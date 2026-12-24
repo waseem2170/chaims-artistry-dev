@@ -1,7 +1,7 @@
 import {faceOutline,skinWeight,foundationLift,cheekOutline,faceTurn} from './complexion.mjs?v=atelier50'
 import {lookPower,foundationRGB} from './looks.js?v=atelier54'
-import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier54'
-import {canvas} from './photo.js?v=atelier38'
+import {photoSoftness,prepareEye,prepareLips} from './pigment.js?v=atelier55'
+import {canvas} from './photo.js?v=atelier55'
 const lips=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146]
 const mouth=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95]
 const eyes=[[33,246,161,160,159,158,157,173,133],[263,466,388,387,386,385,384,398,362]]
@@ -109,7 +109,7 @@ export function paint(source,face,s,target){
   sc.drawImage(source,0,0,w,h)
   const image=sc.getImageData(0,0,w,h)
   const softness=masks.get(source)?.softness??photoSoftness(image,p[1],d)
-  const shadeEyes=eyes.map((eye,i)=>prepareEye(image,eye.map(at),lower[i].map(at),brows[i].map(at),tilt,i?1:-1,face.level,softness))
+  const shadeEyes=eyes.map((eye,i)=>prepareEye(image,eye.map(at),lower[i].map(at),brows[i].map(at),tilt,i?1:-1,face.level,softness,face.adaptLids))
   const shadeLips=prepareLips(image,lips.map(at),mouth.map(at),face.level,softness)
   // Compare each pixel with two neighbourhoods, sized to the face.
   // Local colour follows side lighting. Fine detail survives the correction.

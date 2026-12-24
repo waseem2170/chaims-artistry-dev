@@ -17,6 +17,7 @@ export async function photo(file,sample){
   const scale=Math.min(1,(sample==='reference'?720:1440)/Math.max(w,h))
   const c=canvas(Math.round(w*scale),Math.round(h*scale))
   const ctx=c.getContext('2d')
+  ctx.imageSmoothingQuality='high'
   // Keep the orientation decoded by the browser for both camera and library photos.
   ctx.drawImage(img,0,!file&&sample==='bridal'?h:0,w,h,0,0,c.width,c.height)
   return c

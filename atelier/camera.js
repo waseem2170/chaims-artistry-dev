@@ -1,4 +1,4 @@
-import {canvas,photo} from './photo.js?v=atelier38'
+import {canvas,photo} from './photo.js?v=atelier55'
 
 export function setupCamera(onCapture){
  const $=id=>document.getElementById(id)

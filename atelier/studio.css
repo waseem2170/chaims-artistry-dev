@@ -514,3 +514,7 @@ body:has(#intro:not([hidden])) header .studioBrand{max-width:60vw}
  .pro #tools .faceProducts:has(button:nth-child(5)){display:flex}
 }
 @media(max-width:360px){body:not(.pro):has(#edit:not([hidden])) header .studioBrand{max-width:38vw}}
+
+#framing{position:absolute;z-index:3;top:var(--top);left:var(--inset);padding:0 14px;border:1px solid #ffe4bf45;background:#23080ac4;color:#ffe4bf;border-radius:22px;font-size:13px}
+#frame:has(#pin) #framing,.discarding #framing{display:none}
+@container (height < 236px){#framing{top:55px;min-height:36px}}

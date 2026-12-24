@@ -127,7 +127,7 @@ const designs={
  wash:[.22,.91,.55,.38]
 }
 
-export function prepareEye(image,lid,lower,brow,tilt,side,level,softness){
+export function prepareEye(image,lid,lower,brow,tilt,side,level,softness,adaptLids=false){
  const span=Math.max(1,Math.hypot(lid[0][0]-lid[8][0],lid[0][1]-lid[8][1]))
  const area=patch(image,lid[0],tilt,-side,span,[-.48,1.17,-.64,1.1])
  const {local,light,detail,pixels,src}=area
@@ -161,6 +161,17 @@ export function prepareEye(image,lid,lower,brow,tilt,side,level,softness){
   u[i]=t;v[i]=height;mask[i]=opacity;under[i]=line;socket[i]=depth
   usable.push(i)
  })
+ // Measure each lid against this person's skin, independently of skin depth.
+ // Leave the original pixels alone and reduce extra dark pigment in deep shade.
+ let relief=0
+ if(adaptLids){
+  let sum=0,weight=0
+  for(const i of usable){
+   if(under[i]||v[i]<.14||v[i]>.57||u[i]<.18||u[i]>.82)continue
+   sum+=light[i]*mask[i];weight+=mask[i]
+  }
+  if(weight)relief=.4*smooth(.82,.43,sum/(weight*level))
+ }
  // Scatter fine particles once per portrait. Their position, size and
  // brightness stay stable as the intensity slider reveals more of them.
  let seed=side===1?1387:9401
@@ -239,7 +250,7 @@ export function prepareEye(image,lid,lower,brow,tilt,side,level,softness){
     const chroma=inner[j]*brightWeight+mid[j]*transition+outer[j]*depth-grey
     pixels[k+j]=value*(1-boost*.17*darkWeight)+(src[k+j]-L)*(1-clamp(tint))+chroma*tint+detail[i]*.16
    }
-   pixels[k+3]=255*clamp(amount*density)*coverage
+   pixels[k+3]=255*clamp(amount*density)*coverage*(1-relief*shade*(1-.5*exposed))
   }
   if(s.glitterAmount){
    const density=s.glitterAmount/100,metal=pigment(s.glitter)

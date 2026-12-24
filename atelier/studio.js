@@ -1,13 +1,13 @@
 import {artistTools} from './pro-tools.js?v=atelier54'
 import {draftLink,matchPhoto} from './draft.mjs?v=atelier51'
 import {describe,restore} from './recipe.mjs?v=atelier54'
-import {setupCamera} from './camera.js?v=atelier54'
+import {setupCamera} from './camera.js?v=atelier55'
 import {showcase} from './showcase.js?v=atelier48'
 import {match} from './inspiration.js?v=atelier51'
-import {canvas,photo,detect} from './photo.js?v=atelier51'
-import {paint,reviewMask} from './paint.js?v=atelier54'
+import {canvas,photo,detect} from './photo.js?v=atelier55'
+import {paint,reviewMask} from './paint.js?v=atelier55'
 import {looks,preset,groups,blushShades,foundationShades,proFoundations,foundationRGB} from './looks.js?v=atelier54'
-import {resetZoom,output,clearDownloads} from './preview.js?v=atelier54'
+import {prepareView,resetZoom,output,clearDownloads} from './preview.js?v=atelier55'
 const $=id=>document.getElementById(id)
 $('lookCount').textContent=looks.length
 const artist=parent!==window&&new URLSearchParams(location.search).has('consultation')
@@ -254,10 +254,11 @@ async function load(file,framePhoto,prepared){
   }
   if(artist)send('newPortrait')
   else send('draft')
-  source=c;face=f;thumbs.clear()
+  const imported=!artist&&!!(file||framePhoto)
+  source=c;face={...f,adaptLids:imported};thumbs.clear()
   for(const target of [original,result]){target.width=c.width;target.height=c.height}
   original.getContext('2d').drawImage(source,0,0)
-  $('intro').hidden=true;$('edit').hidden=false;resetZoom()
+  $('intro').hidden=true;$('edit').hidden=false;prepareView(imported?face:null)
   render();controls();notice('')
  }catch(e){notice(e.message)}
  finally{stopLoading();$('edit').inert=false}
